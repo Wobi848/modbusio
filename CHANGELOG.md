@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- A point's details read in the order of the work: the value, then *Change value …*, *Watch* and *Record*
+  in one row, then how it is read (type, word order, scale, raw registers, the readings in the other
+  word orders, *Show in Registers*), the details, and the technical details folded. The address shows
+  in both conventions and is copied with a click.
+
 ### Added
 
 - Registers: *Read every* reads the addresses found again every 0.5 to 10 s (*Read again*), marks a value
