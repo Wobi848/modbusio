@@ -44,7 +44,7 @@ export default {
     "pts.filter": "Datenpunkte suchen", "pts.count": "{n} von {all}", "pts.live": "Live", "pts.readAgain": "Neu lesen",
     "pts.failed": "{n} Datenpunkte konnten nicht gelesen werden: Der Grund steht bei jedem.", "pts.failedOne": "1 Datenpunkt konnte nicht gelesen werden: Der Grund steht dabei.", "pts.none": "Kein Datenpunkt passt zur Suche.",
     "pts.writable": "schreibbar", "pts.watched": "beobachtet",
-    "pt.type": "Typ", "pt.scale": "Skalierung", "pt.raw": "Register", "pt.states": "Zustände", "pt.description": "Beschreibung",
+    "pt.type": "Typ", "pt.raw": "Register", "pt.states": "Zustände", "pt.description": "Beschreibung",
     "pt.group": "Gruppe", "pt.factor": "Faktor", "pt.offset": "Offset", "pt.scaleRegister": "Skalierungsregister", "pt.unit": "Einheit",
     "pt.min": "Kleinster Wert", "pt.max": "Grösster Wert", "pt.writable": "Darf geschrieben werden",
     "pt.watch": "Beobachten", "pt.record": "Aufzeichnen",

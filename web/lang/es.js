@@ -46,7 +46,7 @@ export default {
     "pts.filter": "Buscar puntos", "pts.count": "{n} de {all}", "pts.live": "En vivo", "pts.readAgain": "Leer de nuevo",
     "pts.failed": "{n} puntos no se pudieron leer: el motivo aparece en cada uno.", "pts.failedOne": "1 punto no se pudo leer: el motivo aparece junto a él.", "pts.none": "Ningún punto coincide con la búsqueda.",
     "pts.writable": "escribible", "pts.watched": "vigilado",
-    "pt.type": "Tipo", "pt.scale": "Escala", "pt.raw": "Registros", "pt.states": "Estados", "pt.description": "Descripción",
+    "pt.type": "Tipo", "pt.raw": "Registros", "pt.states": "Estados", "pt.description": "Descripción",
     "pt.group": "Grupo", "pt.factor": "Factor", "pt.offset": "Desplazamiento", "pt.scaleRegister": "Registro de escala", "pt.unit": "Unidad",
     "pt.min": "Valor mínimo", "pt.max": "Valor máximo", "pt.writable": "Se puede escribir",
     "pt.watch": "Vigilar", "pt.record": "Registrar",

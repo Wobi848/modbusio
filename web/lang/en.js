@@ -43,7 +43,7 @@ export default {
     "pts.filter": "Search points", "pts.count": "{n} of {all}", "pts.live": "Live", "pts.readAgain": "Read again",
     "pts.failed": "{n} points could not be read: see the reason at each.", "pts.failedOne": "1 point could not be read: see the reason at it.", "pts.none": "No point matches the search.",
     "pts.writable": "writable", "pts.watched": "watched",
-    "pt.type": "Type", "pt.scale": "Scaling", "pt.raw": "Registers", "pt.states": "States", "pt.description": "Description",
+    "pt.type": "Type", "pt.raw": "Registers", "pt.states": "States", "pt.description": "Description",
     "pt.group": "Group", "pt.factor": "Factor", "pt.offset": "Offset", "pt.scaleRegister": "Scale register", "pt.unit": "Unit",
     "pt.min": "Lowest value", "pt.max": "Highest value", "pt.writable": "May be written",
     "pt.watch": "Watch", "pt.record": "Record",
