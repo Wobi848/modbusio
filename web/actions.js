@@ -13,6 +13,8 @@ import { analyserActions, analyserField } from "./analyser-actions.js";
 import { refreshSession } from "./session.js";
 import { setUpdateCheck } from "./update.js";
 import { nextSort } from "./sorting.js";
+import { refreshFoldTitles } from "./shell.js";
+import { toggleExplanations, toggleFold } from "./search-folds.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -64,6 +66,11 @@ export function otherSettingsRequest(search) {
 }
 
 /** Asks how long the search at other settings would take, and puts the question in the dialog. */
+/** The answer of a tool of the line shows where one tapped, also when the dialog scrolls (a phone). */
+function showLineResult() {
+  document.querySelector(".search-settings .line-tools > :last-child")?.scrollIntoView({ block: "nearest" });
+}
+
 async function askOtherSettings() {
   const request = otherSettingsRequest(state.search);
   if (request.error) { toast(request.error, true); return; }
@@ -72,6 +79,7 @@ async function askOtherSettings() {
   state.findingSettings = false;
   state.asking = { kind: "other-settings", minutes: Math.max(1, Math.round(check.estimate_seconds / 60)), settings: check.settings };
   render();
+  showLineResult();
 }
 
 export async function pollScan() {
@@ -210,10 +218,13 @@ export const actions = {
   },
   "search-dialog": async () => {
     state.menu = "search";
+    state.searchFolds = {};
     render();
     await attempt(loadSearchChoices);
     render();
   },
+  explanations: () => { toggleExplanations(state); render(); },
+  "search-fold": (element) => { toggleFold(state, element); render(); },
   "search-mode": (element) => { state.search.mode = element.dataset.mode; state.findingSettings = false; remember(); render(); },
   search: () => {
     const request = searchRequest(state.search);
@@ -233,6 +244,7 @@ export const actions = {
     state.listened = await attempt(() => api.listen(state.search.serialPort, 1.5));
     state.busy = null;
     render();
+    showLineResult();
   },
   "stop-search": () => attempt(api.stopScan),
   "other-settings-ask": () => askOtherSettings(),
@@ -474,7 +486,7 @@ export const actions = {
 /** Fields that change the state as they are typed or chosen. */
 export function onField(element) {
   const { dataset } = element;
-  if (dataset.search) { state.search[dataset.search] = element.value; remember(); return false; }
+  if (dataset.search) { state.search[dataset.search] = element.value; remember(); refreshFoldTitles(state.search); return false; }
   if (dataset.searchCheck) {
     state.search[dataset.searchCheck] = element.checked;
     remember();

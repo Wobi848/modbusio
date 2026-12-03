@@ -71,6 +71,7 @@ export default {
     "search.listen": "Ascolta prima", "search.findSettings": "Trova velocità e frame", "search.start": "Cerca", "search.open": "Cerca apparecchi …", "search.again": "Cerca di nuovo",
     "search.badTimeout": "L'attesa deve essere da 50 a 10000 ms.", "search.badPort": "La porta deve essere da 1 a 65535.", "search.badRange": "Le unità vanno da 1 a 247, la prima non sopra l'ultima.",
     "search.badRetries": "Al massimo 5 tentativi in più.", "search.needGateway": "Indicare l'indirizzo del gateway.", "search.needPort": "Scegliere una porta seriale.",
+    "search.explainShow": "Mostra le spiegazioni", "search.explainHide": "Nascondi le spiegazioni", "search.foldNarrow": "Restringi la ricerca", "search.foldSlow": "Apparecchi lenti", "search.foldFirst": "prima unità {unit}", "search.foldLast": "ultima unità {unit}", "search.foldWait": "attesa {ms} ms", "search.foldRetries": "tentativi {retries}",
     "listen.details": "Ciò che si è sentito a ogni impostazione", "listen.trial": "{frames} frame, {stray} byte sparsi", "listen.units": "ID unità nel traffico ascoltato: {units}. Un apparecchio non interrogato nel frattempo non vi compare.",
     "ex.lead": "Quali indirizzi esistono e cosa potrebbe significare ogni registro. Riportare ciò che si riconosce nel profilo dell'apparecchio.",
     "ex.area": "Area", "ex.start": "Dall'indirizzo", "ex.count": "Quanti", "ex.order": "Ordine delle parole", "ex.go": "Esplora", "ex.busy": "Esplorazione …",

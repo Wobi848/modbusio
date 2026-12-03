@@ -5,6 +5,7 @@ import { drawPointer } from "./chart.js";
 import { drawCursor } from "./cursor.js";
 import { codeText, t } from "./i18n.js";
 import { placeMenus } from "./menus.js";
+import { loadExplanations } from "./search-folds.js";
 
 export const AREAS = ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"];
 /** Pages reached from the sidebar's foot, outside the numbered areas. */
@@ -31,6 +32,10 @@ export const state = {
     serialPort: "", baud: "9600", frame: "8E1",
     from: "1", to: "247", timeout: "", retries: "0",
   },
+  /** Which folds of the search settings were opened or closed by hand, by name (search-folds.js); reset when the dialog opens. */
+  searchFolds: {},
+  /** Whether the search settings show their explanations; kept in this browser. */
+  explanations: loadExplanations(),
   listened: null,
   /** The device chosen in the workspace, by key; its points as read. */
   selected: null,

@@ -69,6 +69,7 @@ export default {
     "search.listen": "Zuerst mithören", "search.findSettings": "Geschwindigkeit und Frame finden", "search.start": "Suchen", "search.open": "Geräte suchen …", "search.again": "Erneut suchen",
     "search.badTimeout": "Die Wartezeit muss 50 bis 10000 ms sein.", "search.badPort": "Der Port muss 1 bis 65535 sein.", "search.badRange": "Units gehen von 1 bis 247, die erste nicht über der letzten.",
     "search.badRetries": "Höchstens 5 weitere Versuche.", "search.needGateway": "Die Adresse des Gateways angeben.", "search.needPort": "Einen seriellen Port wählen.",
+    "search.explainShow": "Erklärungen zeigen", "search.explainHide": "Erklärungen verbergen", "search.foldNarrow": "Suche eingrenzen", "search.foldSlow": "Langsame Geräte", "search.foldFirst": "erste Unit {unit}", "search.foldLast": "letzte Unit {unit}", "search.foldWait": "Warten {ms} ms", "search.foldRetries": "Versuche {retries}",
     "listen.details": "Was bei jeder Einstellung zu hören war", "listen.trial": "{frames} Frames, {stray} verirrte Bytes", "listen.units": "Unit-IDs im gehörten Verkehr: {units}. Ein Gerät, das in dieser Zeit nicht gefragt wurde, fehlt darin.",
     "ex.lead": "Welche Adressen es gibt und was jedes Register bedeuten könnte. Erkanntes ins Profil des Geräts übernehmen.",
     "ex.area": "Bereich", "ex.start": "Ab Adresse", "ex.count": "Wie viele", "ex.order": "Wortreihenfolge", "ex.go": "Erkunden", "ex.busy": "Erkunde …",
