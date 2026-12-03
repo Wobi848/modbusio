@@ -214,9 +214,9 @@ What modbusio adds:
    1, 2, 5, 10 s; on a serial line not below what a round takes) beside *Explore*. Only the
    addresses found are read, in the blocks learnt. A value that changed is marked for a few
    seconds, and a column *Changes* counts how often each one moved since the start: the register
-   that moves with the room temperature is found by looking. Stops when the page is left (also through the site search), the area changes, a new exploration
-   starts, or the
-   device chosen changes. Read requests only.
+   that moves with the room temperature is found by looking. Stops when the page is left (also
+   through the site search), the area or the device chosen changes, or a new exploration starts.
+   Read requests only.
 2. **Own traffic, seen in the program.** *Settings → Own traffic* (beside the capture): each
    request and its answer as bytes, side by side, with time, unit, function, answer time, and the
    exception or timeout in words; counters for requests, answers, exceptions, timeouts, damaged
