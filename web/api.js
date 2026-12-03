@@ -60,6 +60,7 @@ export const api = {
   read: (key, points) => call("POST", "/api/devices/read", points ? { key, points } : { key }),
   values: (items) => call("POST", "/api/values", { items }),
   explore: (request) => call("POST", "/api/explore", request),
+  exploreAgain: (request) => call("POST", "/api/explore/again", request),
   profiles: () => call("GET", "/api/profiles"),
   profile: (id) => call("GET", `/api/profiles/get?id=${encodeURIComponent(id)}`),
   saveProfile: (profile) => call("POST", "/api/profiles", profile),

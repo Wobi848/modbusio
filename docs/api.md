@@ -129,6 +129,16 @@ device refuses → `{rows: [{address, value, error, hex, signed, text, pairs: [{
 float, plausible}]}], order, found, stopped, limits, most_per_read, notes}`. `order` is the word order
 that makes the floats plausible, where one does.
 
+`POST /api/explore/again` `{key, area, addresses}` reads again 1 to 2000 addresses an exploration
+found with data (*Read every* in *Registers*), read requests only: consecutive addresses in blocks
+of at most what the device takes, never across an address left out, nothing halved or retried. →
+`{rows, found, stopped, took_ms, serial_line, notes}`, `rows` as above. The first sign that the
+device is gone (no answer, line closed, gateway without path) ends the round: `stopped` names it
+and the remaining rows carry its code, so a silent device costs one timeout per round.
+`serial_line` is true on a serial line or RTU over TCP, where the page reads no more often than
+`took_ms`. A block refused as too large (exception 03) lowers the device's limit for the next
+round (`notes`).
+
 ## Profiles
 
 `GET /api/profiles` → `[{id, name, vendor, model, origin, points, used_by}]`.

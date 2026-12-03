@@ -64,6 +64,79 @@ pub async fn explore(
     }
 }
 
+/// Reads again the `addresses` an exploration found with data (concept-bacnetio-sync-2.md, F.1):
+/// consecutive addresses in blocks of at most what the device takes, never across an address
+/// left out. Nothing is halved and nothing retried, so one round costs at most one timeout: the
+/// first error that says the device is gone (no answer, line closed, gateway without path) ends
+/// the round and marks the rest with it. A block refused for its size lowers `limits`, so the next
+/// round asks for less.
+pub async fn read_again(
+    links: &Links,
+    target: &Target,
+    area: Area,
+    addresses: &[u16],
+    limits: &mut Limits,
+    timeout: Duration,
+) -> Explored {
+    let blocks = runs(addresses, limits.most(area));
+    let mut cells = Vec::new();
+    let mut stopped = None;
+    for (address, count) in blocks {
+        if let Some(error) = &stopped {
+            cells.extend(failed(address, count, error));
+            continue;
+        }
+        match access::read(links, target, area, address, count, timeout).await {
+            Ok(values) => cells.extend(addresses_of(address, count).zip(values).map(
+                |(address, value)| Cell {
+                    address,
+                    value: Some(value),
+                    error: None,
+                },
+            )),
+            Err(error) => {
+                if count > 1 && matches!(error, LinkError::Exception(Exception::ILLEGAL_VALUE)) {
+                    limits.lower(area, count);
+                }
+                cells.extend(failed(address, count, &error));
+                if error == LinkError::Timeout || ends_exploration(&error) {
+                    stopped = Some(error);
+                }
+            }
+        }
+    }
+    Explored { cells, stopped }
+}
+
+/// Runs of consecutive addresses, each at most `most` long, in address order.
+fn runs(addresses: &[u16], most: u16) -> Vec<(u16, u16)> {
+    let mut sorted = addresses.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let most = most.max(1);
+    let mut runs: Vec<(u16, u16)> = Vec::new();
+    for address in sorted {
+        match runs.last_mut() {
+            Some((start, count))
+                if u32::from(*start) + u32::from(*count) == u32::from(address) && *count < most =>
+            {
+                *count += 1
+            }
+            _ => runs.push((address, 1)),
+        }
+    }
+    runs
+}
+
+fn failed(address: u16, count: u16, error: &LinkError) -> impl Iterator<Item = Cell> {
+    let code = error.code();
+    addresses_of(address, count).map(move |address| Cell {
+        address,
+        value: None,
+        error: Some(code.clone()),
+    })
+}
+
 /// Reads one block into `cells`, halving it where the device refuses. An error that ends the whole
 /// exploration (line closed, gateway without path) comes back as `Err`.
 #[allow(clippy::too_many_arguments)]
@@ -80,7 +153,7 @@ async fn block(
     let mut pending = vec![(address, count)];
     while let Some((address, count)) = pending.pop() {
         match access::read(links, target, area, address, count, timeout).await {
-            Ok(values) => cells.extend(addresses(address, count).zip(values).map(
+            Ok(values) => cells.extend(addresses_of(address, count).zip(values).map(
                 |(address, value)| Cell {
                     address,
                     value: Some(value),
@@ -97,7 +170,7 @@ async fn block(
                 pending.push((address, first));
             }
             Err(error) if ends_exploration(&error) => return Err(error),
-            Err(error) => cells.extend(addresses(address, count).map(|address| Cell {
+            Err(error) => cells.extend(addresses_of(address, count).map(|address| Cell {
                 address,
                 value: None,
                 error: Some(error.code()),
@@ -109,7 +182,7 @@ async fn block(
 
 /// The addresses of a block. Counted from its first one: a block may end at 65535, and the address
 /// after that does not exist.
-fn addresses(address: u16, count: u16) -> impl Iterator<Item = u16> {
+fn addresses_of(address: u16, count: u16) -> impl Iterator<Item = u16> {
     (0..count).map(move |offset| address + offset)
 }
 
@@ -230,6 +303,16 @@ mod tests {
             value,
             error: value.is_none().then(|| "exception_02".into()),
         }
+    }
+
+    #[test]
+    fn read_again_in_runs_never_across_a_gap_nor_above_the_limit() {
+        assert_eq!(
+            runs(&[103, 0, 1, 2, 3, 100, 101, 102, 2], 3),
+            [(0, 3), (3, 1), (100, 3), (103, 1)]
+        );
+        assert_eq!(runs(&[65534, 65535], 125), [(65534, 2)]);
+        assert!(runs(&[], 125).is_empty());
     }
 
     #[test]

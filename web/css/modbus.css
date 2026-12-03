@@ -8,6 +8,11 @@
 .row.registers { grid-template-columns: 90px 64px 64px 56px 48px minmax(90px, 1fr) minmax(90px, 1fr); min-height: 30px; }
 .row.registers.missing { grid-template-columns: 90px minmax(0, 1fr); color: var(--muted); }
 .row.registers .num { text-align: right; }
+/* read again: a column Changes, and a value that changed marked while it fades (explore-again.js) */
+.row.registers.counting { grid-template-columns: 90px 64px 64px 56px 48px minmax(90px, 1fr) minmax(90px, 1fr) 104px; }
+.row.registers.moved { animation: register-moved 3s ease-out forwards; }
+@keyframes register-moved { from { background: var(--warn-soft); box-shadow: inset 3px 0 0 var(--warn); } to { background: transparent; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .row.registers.moved { animation: none; background: var(--warn-soft); } }
 .row.mprofiles { grid-template-columns: minmax(160px, 2fr) minmax(110px, 1fr) 130px 110px; }
 .row.mprofile-points { grid-template-columns: minmax(140px, 2fr) minmax(84px, 1fr) 96px 64px 80px 84px 80px; min-height: 32px; }
 .row.mimport { grid-template-columns: minmax(140px, 2fr) 70px 80px 60px 50px minmax(90px, 1fr); min-height: 28px; }
@@ -48,6 +53,7 @@
 .explore-form, .profile-head { flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .explore-form .form-field input { width: 90px; }
 .explore-form .form-field select { max-width: 260px; }
+.explore-form .end { align-items: end; }
 .profile-head .form-field input { width: 180px; }
 .form-field.inline { display: inline-flex; align-items: center; gap: 8px; }
 label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -119,6 +125,8 @@ ul.plain { margin: 6px 0; padding-left: 18px; }
 @container (max-width: 620px) {
   .row.registers { grid-template-columns: 80px 60px minmax(0, 1fr); }
   .row.registers > :nth-child(n + 4):not(:nth-child(6)) { display: none; }
+  .row.registers.counting { grid-template-columns: 72px 56px 56px minmax(0, 1fr) 48px; }
+  .row.registers.counting > :nth-child(8) { display: block; }
 }
 @container (max-width: 590px) {
   .row.mprofiles { grid-template-columns: minmax(0, 1fr) auto; }

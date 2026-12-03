@@ -75,6 +75,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/devices/read", post(devices::read))
         .route("/api/values", post(devices::values))
         .route("/api/explore", post(devices::explore))
+        .route("/api/explore/again", post(devices::explore_again))
         .route("/api/profiles", get(profiles::list).post(profiles::save))
         .route("/api/profiles/get", get(profiles::get))
         .route("/api/profiles/delete", post(profiles::delete))
