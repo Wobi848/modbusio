@@ -266,10 +266,12 @@ export function dialogHtml(state) {
   const fields = mode === "serial" ? serialFields(state) : mode === "gateway" ? gatewayFields(state) : tcpFields(state);
   const groups = mode === "tcp" ? "" : foldedRangeFields(state, mode === "serial" ? "300" : "500");
   const lead = state.explanations ? `<p class="sub">${t(`search.lead.${mode}`)}</p>` : "";
+  // Safety: never behind "Show explanations"; a second master on a serial line collides.
+  const warning = mode === "serial" ? `<p class="line-warning" role="note">${t("search.lineWarning")}</p>` : "";
   return `<div class="modal"><div class="modal-box search-settings" role="dialog" aria-modal="true" aria-labelledby="search-title">
     <div class="settings-head"><h2 id="search-title">${t("search.title")}</h2>${explanationsButtonHtml(state)}</div>
     <div class="settings-body" data-keep="search-settings">
-      ${lead}
+      ${warning}${lead}
       <dl class="facts">${modeChoice(state)}${fields}</dl>
       ${groups}
       ${mode === "serial" ? lineToolsGroup(state) : ""}

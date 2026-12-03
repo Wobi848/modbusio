@@ -80,6 +80,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .modal-box h2 { font-size: 17px; }
 .modal-box ul { margin: 0; padding-left: 18px; }
 .modal-box .sub { margin: 0; color: var(--muted); }
+.modal-box .line-warning { margin: 0; padding: 8px 10px; border: 1px solid var(--warn, currentColor); border-radius: 6px; font-weight: 600; }
 .modal-box .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 /* the dialogs float above the page, outside the sidebar and its dark colours */
 .dialog-host { display: contents; }

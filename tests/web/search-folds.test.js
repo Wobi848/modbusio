@@ -69,3 +69,10 @@ test("the group of the line opens while it shows a result", () => {
   assert.equal(expanded(dialogHtml(stateOf({ mode: "serial" })), "line"), "false");
   assert.equal(expanded(dialogHtml(stateOf({ mode: "serial" }, { findingSettings: true, scan: { finished: false } })), "line"), "true");
 });
+
+test("the serial line warning shows without explanations, other modes have none", () => {
+  const warning = /Listen first: another master on the line would collide/;
+  assert.match(dialogHtml(stateOf({ mode: "serial" })), warning);
+  assert.doesNotMatch(dialogHtml(stateOf({ mode: "gateway" })), warning);
+  assert.doesNotMatch(dialogHtml(stateOf({ mode: "tcp" })), warning);
+});

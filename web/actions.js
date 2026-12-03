@@ -65,12 +65,12 @@ export function otherSettingsRequest(search) {
   return { body: { port: search.serialPort, baud: Number(search.baud), frame: search.frame, from, to, timeout_ms: timeoutMs, all_speeds: Boolean(search.allSpeeds) } };
 }
 
-/** Asks how long the search at other settings would take, and puts the question in the dialog. */
 /** The answer of a tool of the line shows where one tapped, also when the dialog scrolls (a phone). */
 function showLineResult() {
   document.querySelector(".search-settings .line-tools > :last-child")?.scrollIntoView({ block: "nearest" });
 }
 
+/** Asks how long the search at other settings would take, and puts the question in the dialog. */
 async function askOtherSettings() {
   const request = otherSettingsRequest(state.search);
   if (request.error) { toast(request.error, true); return; }
