@@ -354,6 +354,15 @@ export const actions = {
   "close-point": () => { state.selectedPoint = null; state.deviceDetailOpen = false; state.asking = null; render(); },
   "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; render(); },
   "toggle-live": () => { state.live = !state.live; render(); },
+  "toggle-fold": (element) => { state.pointFolds[element.dataset.fold] = !state.pointFolds[element.dataset.fold]; render(); },
+  "copy-text": async (element) => {
+    try {
+      await navigator.clipboard.writeText(element.dataset.copy);
+      toast(t("pt.copied", { text: element.dataset.copy }));
+    } catch {
+      toast(t("pt.copyFailed"), true);
+    }
+  },
   "toggle-watch": () => { setWatched(state.selected, state.selectedPoint, !isWatched(state.selected, state.selectedPoint)); render(); },
   "toggle-record": async () => {
     await setRecorded(state.selected, state.selectedPoint, !isRecorded(state.selected, state.selectedPoint));
