@@ -80,7 +80,7 @@ export default {
     "ex.addPoint": "Llevar al perfil …", "ex.savePoint": "Añadir punto", "ex.pointSaved": "{name} añadido a {profile}.", "ex.write": "Escribir …",
     "ex.badRange": "De 0 a 65535, de 1 a 2000 direcciones.",
     "ex.every": "Leer cada", "ex.seconds": "{seconds} s", "ex.againGo": "Releer", "ex.againStop": "Detener la lectura", "ex.changes": "Cambios",
-    "ex.againRunning": "Releyendo cada {every}, direcciones con datos: {count}. Un valor que cambia se marca y se cuenta.", "ex.againClamped": "Una ronda tarda {took} en esta línea: no se lee más a menudo.",
+    "ex.againRunning": "Releyendo cada {every}, direcciones con datos: {count}. Un valor que cambia se marca y se cuenta.", "ex.againClamped": "Una ronda tarda {took} en esta línea y luego la línea queda libre otro tanto para otros maestros: lectura cada {period}.",
     "ex.againFailing": "El equipo no responde ({reason}). Se sigue intentando al ritmo elegido.", "ex.againMissed": "Direcciones no leídas esta vez: {count}.",
     "ex.rawTitle": "Nuevo valor para {place}", "ex.rawHint": "Un número entero de 0 a 65535, escrito como un registro.",
     "ex.rawConfirm": "¿Escribir {value} en {place}?", "ex.rawWhy": "Ningún perfil nombra este registro: estar seguro de lo que hace. El valor anterior se lee primero y se anota.",

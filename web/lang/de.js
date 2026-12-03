@@ -78,7 +78,7 @@ export default {
     "ex.addPoint": "Ins Profil übernehmen …", "ex.savePoint": "Datenpunkt hinzufügen", "ex.pointSaved": "{name} zu {profile} hinzugefügt.", "ex.write": "Schreiben …",
     "ex.badRange": "Von 0 bis 65535, 1 bis 2000 Adressen.",
     "ex.every": "Lesen alle", "ex.seconds": "{seconds} s", "ex.againGo": "Wieder lesen", "ex.againStop": "Lesen stoppen", "ex.changes": "Änderungen",
-    "ex.againRunning": "Liest alle {every} wieder, Adressen mit Daten: {count}. Ein Wert, der sich ändert, wird markiert und gezählt.", "ex.againClamped": "Eine Runde dauert auf dieser Leitung {took}: nicht öfter gelesen als das.",
+    "ex.againRunning": "Liest alle {every} wieder, Adressen mit Daten: {count}. Ein Wert, der sich ändert, wird markiert und gezählt.", "ex.againClamped": "Eine Runde dauert auf dieser Leitung {took}, danach bleibt die Leitung ebenso lange frei für andere Master: gelesen wird alle {period}.",
     "ex.againFailing": "Das Gerät antwortet nicht ({reason}). Es wird im gewählten Takt weiter versucht.", "ex.againMissed": "Diesmal nicht gelesene Adressen: {count}.",
     "ex.rawTitle": "Neuer Wert für {place}", "ex.rawHint": "Eine ganze Zahl von 0 bis 65535, als ein Register geschrieben.",
     "ex.rawConfirm": "{value} auf {place} schreiben?", "ex.rawWhy": "Kein Profil nennt dieses Register: sicher sein, was es tut. Der alte Wert wird zuerst gelesen und protokolliert.",

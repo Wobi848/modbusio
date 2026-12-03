@@ -9,6 +9,8 @@ import { placeMenus } from "./menus.js";
 export const AREAS = ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"];
 /** Pages reached from the sidebar's foot, outside the numbered areas. */
 export const OTHER_AREAS = ["settings", "help"];
+/** The rates *Read every* in *Registers* offers, in seconds (explore-again.js). */
+export const RATES = ["0.5", "1", "2", "5", "10"];
 const MEMORY_KEY = "modbusio.memory";
 
 export const state = {
@@ -97,7 +99,9 @@ export function recall() {
     state.selected = memory.selected ?? null;
     Object.assign(state.search, memory.search ?? {});
     state.watch = Array.isArray(memory.watch) ? memory.watch : [];
+    const rate = state.explorer.every;
     Object.assign(state.explorer, memory.explorer ?? {});
+    if (!RATES.includes(state.explorer.every)) state.explorer.every = rate;
     Object.assign(state.analyser, memory.analyser ?? {});
   } catch {
     // a broken memory is ignored

@@ -6,7 +6,6 @@
 import { api } from "./api.js";
 import { render, state, stopReadingAgain } from "./store.js";
 
-export const RATES = ["0.5", "1", "2", "5", "10"];
 /** How long a changed value stays marked. */
 export const MARKED_MS = 3000;
 
@@ -34,11 +33,19 @@ export function takeAnswer(explorer, answer, now) {
   return answer.rows.length - fresh.size;
 }
 
-/** The time until the next round: the rate chosen, never shorter than a round on a serial line. */
-export function period(every, answer) {
+/**
+ * The pause after a round that took `elapsedMs`: what is left of the rate chosen. On a serial
+ * line or RTU over TCP the line is shared, so the pause is never shorter than the round took (the
+ * line stays at most half busy for other masters), and never shorter than the rate after a round
+ * the device did not answer. `clamped` says the rate chosen could not be kept.
+ */
+export function pause(every, answer, elapsedMs) {
   const chosen = Number(every) * 1000;
-  const clamped = answer.serial_line && answer.took_ms > chosen;
-  return { ms: clamped ? answer.took_ms : chosen, clamped };
+  const rest = Math.max(0, chosen - elapsedMs);
+  if (!answer?.serial_line) return { ms: rest, clamped: false };
+  const failed = Boolean(answer.stopped);
+  const ms = Math.max(answer.took_ms, failed ? chosen : rest);
+  return { ms, clamped: !failed && ms > rest };
 }
 
 /** Milliseconds since `address` changed, while it is still marked; else null. */
@@ -72,14 +79,13 @@ async function round(run) {
   // stopped meanwhile: what came is not shown, and no next round
   if (explorer.again !== run) return;
   run.rounds += 1;
-  let wait = Number(explorer.every) * 1000;
+  const elapsed = performance.now() - started;
   if (answer) {
     run.missed = takeAnswer(explorer, answer, Date.now());
     run.failure = answer.stopped;
-    const next = period(explorer.every, answer);
-    run.clamped = next.clamped ? next.ms : null;
-    wait = next.ms;
   }
+  const next = pause(explorer.every, answer, elapsed);
+  run.clamped = next.clamped ? { took: answer.took_ms, period: elapsed + next.ms } : null;
   render();
-  run.timer = setTimeout(() => round(run), Math.max(0, wait - (performance.now() - started)));
+  run.timer = setTimeout(() => round(run), next.ms);
 }

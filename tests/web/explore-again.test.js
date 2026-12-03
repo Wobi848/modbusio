@@ -6,7 +6,10 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
-const { MARKED_MS, addressesWithData, markedFor, period, takeAnswer } = await import("../../web/explore-again.js");
+const memory = {};
+globalThis.localStorage = { getItem: (key) => memory[key] ?? null, setItem: (key, value) => { memory[key] = value; } };
+const { MARKED_MS, addressesWithData, markedFor, pause, takeAnswer } = await import("../../web/explore-again.js");
+const { recall, state } = await import("../../web/store.js");
 
 const row = (address, value) => ({ address, value, error: value === null ? "exception_02" : null });
 const explorer = () => ({
@@ -39,8 +42,32 @@ test("a register that failed this time keeps its last value and is not counted",
   assert.equal(shown.result.rows[2].value, null, "a gap stays a gap");
 });
 
-test("on a serial line the period is never shorter than a round; on TCP it is the rate chosen", () => {
-  assert.deepEqual(period("0.5", { serial_line: true, took_ms: 1400 }), { ms: 1400, clamped: true });
-  assert.deepEqual(period("2", { serial_line: true, took_ms: 1400 }), { ms: 2000, clamped: false });
-  assert.deepEqual(period("0.5", { serial_line: false, took_ms: 1400 }), { ms: 500, clamped: false });
+test("on TCP the next round starts when the rate chosen is over", () => {
+  assert.deepEqual(pause("1", { serial_line: false, took_ms: 300 }, 300), { ms: 700, clamped: false });
+  assert.deepEqual(pause("0.5", { serial_line: false, took_ms: 1400 }, 1400), { ms: 0, clamped: false });
+  assert.deepEqual(pause("1", null, 200), { ms: 800, clamped: false }, "modbusio itself not reached");
+});
+
+test("on a serial line the pause after a round is never shorter than the round", () => {
+  assert.deepEqual(pause("0.5", { serial_line: true, took_ms: 1400 }, 1400), { ms: 1400, clamped: true }, "never right away");
+  assert.deepEqual(pause("1", { serial_line: true, took_ms: 600 }, 600), { ms: 600, clamped: true }, "the line stays at most half busy");
+  assert.deepEqual(pause("2", { serial_line: true, took_ms: 400 }, 400), { ms: 1600, clamped: false });
+});
+
+test("on a serial line a round without answer is followed by at least the rate chosen", () => {
+  const silent = { serial_line: true, took_ms: 1000, stopped: { code: "timeout", text: "no answer" } };
+  assert.deepEqual(pause("2", silent, 1000), { ms: 2000, clamped: false });
+  assert.deepEqual(pause("0.5", silent, 1000), { ms: 1000, clamped: false });
+});
+
+test("a rate remembered that is not offered falls back to 1 s", () => {
+  for (const every of ["0", "0.01", "abc", 3, null]) {
+    state.explorer.every = "1";
+    memory["modbusio.memory"] = JSON.stringify({ explorer: { every } });
+    recall();
+    assert.equal(state.explorer.every, "1", `remembered ${every}`);
+  }
+  memory["modbusio.memory"] = JSON.stringify({ explorer: { every: "5" } });
+  recall();
+  assert.equal(state.explorer.every, "5");
 });

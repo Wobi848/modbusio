@@ -5,9 +5,9 @@ import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { askHtml, unlockHtml } from "./asking.js";
 import { codeText, localNumber, noteText, t } from "./i18n.js";
-import { deviceName, registerView } from "./store.js";
+import { RATES, deviceName, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
-import { RATES, markedFor } from "./explore-again.js";
+import { markedFor } from "./explore-again.js";
 
 export const EXPLORE_AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 export const ORDERS = ["ABCD", "CDAB", "BADC", "DCBA"];
@@ -48,7 +48,7 @@ function againStrips(explorer) {
   const failure = run.failure && (run.failure.code ? codeText(run.failure.code) : run.failure.text);
   return [
     `<div class="strip info" data-strip="again">${t("ex.againRunning", { count: run.addresses.length, every: seconds(explorer.every) })}</div>`,
-    ...(run.clamped ? [`<div class="strip">${t("ex.againClamped", { took: seconds((run.clamped / 1000).toFixed(1)) })}</div>`] : []),
+    ...(run.clamped ? [`<div class="strip">${t("ex.againClamped", { took: seconds((run.clamped.took / 1000).toFixed(1)), period: seconds((run.clamped.period / 1000).toFixed(1)) })}</div>`] : []),
     ...(failure ? [`<div class="strip err" data-strip="again-failing">${t("ex.againFailing", { reason: h(failure) })}</div>`]
       : run.missed ? [`<div class="strip">${t("ex.againMissed", { count: run.missed })}</div>`] : []),
   ];

@@ -80,7 +80,7 @@ export default {
     "ex.addPoint": "Riporta nel profilo …", "ex.savePoint": "Aggiungi punto", "ex.pointSaved": "{name} aggiunto a {profile}.", "ex.write": "Scrivi …",
     "ex.badRange": "Da 0 a 65535, da 1 a 2000 indirizzi.",
     "ex.every": "Leggi ogni", "ex.seconds": "{seconds} s", "ex.againGo": "Rileggi", "ex.againStop": "Ferma la lettura", "ex.changes": "Variazioni",
-    "ex.againRunning": "Rilettura ogni {every}, indirizzi con dati: {count}. Un valore che cambia viene segnato e contato.", "ex.againClamped": "Un giro dura {took} su questa linea: non si legge più spesso.",
+    "ex.againRunning": "Rilettura ogni {every}, indirizzi con dati: {count}. Un valore che cambia viene segnato e contato.", "ex.againClamped": "Un giro dura {took} su questa linea, poi la linea resta libera altrettanto per gli altri master: lettura ogni {period}.",
     "ex.againFailing": "L'apparecchio non risponde ({reason}). Si riprova al ritmo scelto.", "ex.againMissed": "Indirizzi non letti questa volta: {count}.",
     "ex.rawTitle": "Nuovo valore per {place}", "ex.rawHint": "Un numero intero da 0 a 65535, scritto come un registro.",
     "ex.rawConfirm": "Scrivere {value} su {place}?", "ex.rawWhy": "Nessun profilo nomina questo registro: essere sicuri di cosa fa. Il valore precedente viene letto prima e registrato.",

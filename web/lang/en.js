@@ -77,7 +77,7 @@ export default {
     "ex.addPoint": "Add to profile …", "ex.savePoint": "Add point", "ex.pointSaved": "{name} added to {profile}.", "ex.write": "Write …",
     "ex.badRange": "From 0 to 65535, 1 to 2000 addresses.",
     "ex.every": "Read every", "ex.seconds": "{seconds} s", "ex.againGo": "Read again", "ex.againStop": "Stop reading", "ex.changes": "Changes",
-    "ex.againRunning": "Reading again every {every}, addresses with data: {count}. A value that changes is marked and counted.", "ex.againClamped": "One round takes {took} on this line: read no more often than that.",
+    "ex.againRunning": "Reading again every {every}, addresses with data: {count}. A value that changes is marked and counted.", "ex.againClamped": "One round takes {took} on this line, and the line is left free as long again for other masters: read every {period}.",
     "ex.againFailing": "The device does not answer ({reason}). Still trying at the rate chosen.", "ex.againMissed": "Addresses not read this time: {count}.",
     "ex.rawTitle": "New value for {place}", "ex.rawHint": "A whole number 0 to 65535, written as one register.",
     "ex.rawConfirm": "Write {value} to {place}?", "ex.rawWhy": "No profile names this register: be sure of what it does. The old value is read first and logged.",
