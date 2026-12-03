@@ -85,6 +85,7 @@ export default {
     steps: [
       "Das Gerät im Arbeitsbereich wählen und {btn:dev.explore} drücken.",
       "{btn:ex.area}, {btn:ex.start} und {btn:ex.count} einstellen, dann {btn:ex.go}.",
+      "{btn:ex.againGo} liest die gefundenen Register im Takt von {btn:ex.every} wieder; ein geänderter Wert wird markiert und gezählt.",
       "Ein Register wählen, das sich mit etwas Bekanntem ändert (eine Temperatur, ein Zähler).",
       "{btn:ex.order} durchprobieren, bis ein 32-Bit-Wert plausibel ist; unsinnige Werte sind abgeschwächt dargestellt.",
       "{btn:ex.addPoint} übernimmt das Register als Datenpunkt in ein Profil.",
