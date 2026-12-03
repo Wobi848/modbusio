@@ -1,7 +1,7 @@
 import { assert, chooseDevice, headsOverValues, open, SIM_PORT } from "./helpers.mjs";
 
 export default {
-  name: "explore: the drive's addresses, a point into a new profile, read in the workspace",
+  name: "explore: the drive's addresses, a point into a new profile, read in the workspace, registers read again",
   async setup(api) {
     await api("devices/add", "POST", { key: `tcp:127.0.0.2:${SIM_PORT}/1`, name: "Meter" });
     await api("devices/add", "POST", { key: `tcp:127.0.0.3:${SIM_PORT}/2`, name: "Drive" });
@@ -88,6 +88,46 @@ export default {
     assert.equal(kept.profile.points[0].description, "xz", "what was typed is saved too");
     await page.click("[data-act=close-profile]");
     await page.waitForSelector(".row.mprofiles:not(.head)");
+    // read again: the meter's energy counter moves each second, so it is marked and counted
+    const again = [];
+    page.on("request", (request) => { if (request.url().endsWith("/api/explore/again")) again.push(request.postDataJSON()); });
+    await page.keyboard.press("2");
+    await page.selectOption("#explore-key", `tcp:127.0.0.2:${SIM_PORT}/1`);
+    await page.selectOption("#explore-area", "input_register");
+    await page.fill("#explore-start", "0");
+    await page.fill("#explore-count", "30");
+    await page.click(".explore-form [data-act=explore]");
+    await page.waitForSelector(".row.registers[data-address='21']");
+    await page.selectOption("#explore-every", "0.5");
+    await page.click("[data-act=read-again]");
+    await page.waitForSelector("[data-strip=again]:has-text('Reading again every 0.5 s, addresses with data: 18')");
+    await page.waitForSelector(".row.registers.moved[data-address='21']");
+    await page.waitForFunction(() => Number(document.querySelector(".row.registers[data-address='21'] > :nth-child(8)")?.textContent) >= 2, null, { timeout: 10000 });
+    assert.equal((await page.textContent(".row.registers.head > :nth-child(8)")).trim(), "Changes");
+    assert.equal((await page.textContent(".row.registers[data-address='0'] > :nth-child(8)")).trim(), "0", "the voltage stands still");
+    assert.ok(again.every((request) => request.area === "input_register" && request.addresses.length === 18), "only the addresses with data");
+    await page.click("[data-act=stop-reading-again]");
+    await page.waitForSelector("[data-act=read-again]");
+    assert.equal(await page.$("[data-strip=again]"), null);
+    // leaving the area stops the requests
+    await page.click("[data-act=read-again]");
+    await page.waitForSelector("[data-strip=again]");
+    await page.keyboard.press("1");
+    await page.waitForTimeout(300);
+    const sent = again.length;
+    await page.waitForTimeout(1500);
+    assert.equal(again.length, sent, "no request after leaving Registers");
+    // leaving Registers through the site search stops them too
+    await page.keyboard.press("2");
+    await page.click("[data-act=read-again]");
+    await page.waitForSelector("[data-strip=again]");
+    await page.fill("#site-search", "meter");
+    await page.waitForSelector(".pagehead h1:has-text('Found on the site')");
+    await page.waitForTimeout(300);
+    const searched = again.length;
+    await page.waitForTimeout(1500);
+    assert.equal(again.length, searched, "no request after searching the site");
+    await page.fill("#site-search", "");
     assert.deepEqual(errors, [], "no errors in the page");
   },
 };

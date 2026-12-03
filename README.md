@@ -38,8 +38,11 @@ open a marked row, Escape to close.
   request, no reading across gaps, 06 for single registers).
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved
   until each address is known) and what each register could mean: u16, s16, hex, text, and with
-  the next register u32, s32 and float32 in each word order, the plausible order suggested. What
-  you recognise goes into the device's profile with one click.
+  the next register u32, s32 and float32 in each word order, the plausible order suggested.
+  *Read again* every 0.5 to 10 s reads the addresses found (read requests only; on a serial line
+  no faster than a round takes), marks a value that changed and counts its changes, so the
+  register that follows the room temperature is found by looking. What you recognise goes into the
+  device's profile with one click.
 - **Profiles**: what the registers of a kind of device mean: area, address, type, word order,
   factor and offset or a scale register, unit, state texts, writable with limits. **Import** the
   vendor's register list as CSV or Excel: the columns and the address convention (`40001`,

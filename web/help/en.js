@@ -87,6 +87,7 @@ export default {
     steps: [
       "Choose the device in the workspace and press {btn:dev.explore}.",
       "Set {btn:ex.area}, {btn:ex.start} and {btn:ex.count}, then {btn:ex.go}.",
+      "{btn:ex.againGo} reads the registers found again at the rate in {btn:ex.every}; a value that changed is marked and counted.",
       "Choose a register that changes with something you know (a temperature, a counter).",
       "Try {btn:ex.order} until a 32-bit value reads plausibly; values that make no sense are shown dimmed.",
       "{btn:ex.addPoint} keeps the register as a point of a profile.",

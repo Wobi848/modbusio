@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Registers: *Read every* reads the addresses found again every 0.5 to 10 s (*Read again*), marks a value
+  that changed and counts its changes; on a serial line it pauses after each round at least as long as
+  the round took. Read requests only.
+
 ## v0.1.0 (15.11.2026)
 
 First version, a pre-release: tested against the simulators in `examples/`, not yet on real

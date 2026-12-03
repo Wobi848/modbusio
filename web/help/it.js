@@ -85,6 +85,7 @@ export default {
     steps: [
       "Scegli il dispositivo nell’area di lavoro e premi {btn:dev.explore}.",
       "Imposta {btn:ex.area}, {btn:ex.start} e {btn:ex.count}, poi {btn:ex.go}.",
+      "{btn:ex.againGo} rilegge i registri trovati al ritmo di {btn:ex.every}; un valore cambiato viene segnato e contato.",
       "Scegli un registro che cambia con qualcosa di noto (una temperatura, un contatore).",
       "Prova {btn:ex.order} finché un valore a 32 bit è plausibile; i valori senza senso sono attenuati.",
       "{btn:ex.addPoint} conserva il registro come punto di un profilo.",

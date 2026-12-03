@@ -2,6 +2,7 @@
 //! live values), the register explorer, and who a device is.
 
 use std::collections::BTreeMap;
+use std::time::Instant;
 
 use axum::Json;
 use axum::extract::State;
@@ -228,6 +229,55 @@ pub async fn explore(
         "stopped": explored.stopped.map(|error| json!({ "code": error.code(), "text": error.to_string() })),
         "limits": limits,
         "most_per_read": if request.area.is_bits() { pdu::MOST_BITS } else { pdu::MOST_REGISTERS },
+        "notes": notes,
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct AgainRequest {
+    key: String,
+    area: Area,
+    addresses: Vec<u16>,
+}
+
+/// Reads again what an exploration found (concept-bacnetio-sync-2.md, F.1). Read requests only.
+pub async fn explore_again(
+    State(state): State<Shared>,
+    Json(request): Json<AgainRequest>,
+) -> Result<Json<Value>, ApiError> {
+    if request.addresses.is_empty() || request.addresses.len() > explore::MOST_ADDRESSES as usize {
+        return Err(ApiError::bad_request(format!(
+            "read 1 to {} addresses again at once",
+            explore::MOST_ADDRESSES
+        )));
+    }
+    let target = Target::parse_key(&request.key).map_err(ApiError::bad_request)?;
+    let before = state
+        .device(&request.key)
+        .ok()
+        .map(|(device, _)| device.limits)
+        .unwrap_or_default();
+    let mut limits = before;
+    let started = Instant::now();
+    let read = explore::read_again(
+        &state.links,
+        &target,
+        request.area,
+        &request.addresses,
+        &mut limits,
+        ANSWER_TIMEOUT,
+    )
+    .await;
+    let took = started.elapsed();
+    let (rows, _) = explore::interpret(&read.cells);
+    let notes = learnt(&before, &limits);
+    state.keep_limits(&request.key, before, limits)?;
+    Ok(Json(json!({
+        "rows": rows,
+        "found": read.cells.iter().filter(|cell| cell.value.is_some()).count(),
+        "stopped": read.stopped.map(|error| json!({ "code": error.code(), "text": error.to_string() })),
+        "took_ms": took.as_millis() as u64,
+        "serial_line": target.endpoint.is_serial_line(),
         "notes": notes,
     })))
 }

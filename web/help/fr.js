@@ -85,6 +85,7 @@ export default {
     steps: [
       "Choisissez l’appareil dans l’espace de travail et appuyez sur {btn:dev.explore}.",
       "Réglez {btn:ex.area}, {btn:ex.start} et {btn:ex.count}, puis {btn:ex.go}.",
+      "{btn:ex.againGo} relit les registres trouvés au rythme de {btn:ex.every} ; une valeur qui a changé est marquée et comptée.",
       "Choisissez un registre qui change avec quelque chose de connu (une température, un compteur).",
       "Essayez {btn:ex.order} jusqu’à ce qu’une valeur de 32 bits soit plausible ; les valeurs sans sens sont atténuées.",
       "{btn:ex.addPoint} garde le registre comme point d’un profil.",

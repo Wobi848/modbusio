@@ -373,6 +373,102 @@ async fn the_explorer_finds_the_addresses_and_the_limit() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+fn addresses_with_data(explored: &Value) -> Vec<u64> {
+    explored["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .filter(|row| !row["value"].is_null())
+        .map(|row| row["address"].as_u64().expect("address"))
+        .collect()
+}
+
+#[tokio::test]
+async fn what_was_explored_is_read_again_in_the_blocks_the_device_takes() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    let (_, explored) = call(
+        &app,
+        "POST",
+        "/api/explore",
+        Some(json!({ "key": key, "area": "holding_register", "start": 0, "count": 120 })),
+    )
+    .await;
+    let found = addresses_with_data(&explored);
+    let again = json!({ "key": key, "area": "holding_register", "addresses": found });
+    let (status, read) = call(&app, "POST", "/api/explore/again", Some(again)).await;
+    assert_eq!(status, StatusCode::OK, "{read}");
+    assert_eq!(read["found"], 8, "{read}");
+    assert_eq!(
+        addresses_with_data(&read),
+        found,
+        "only the addresses asked for"
+    );
+    assert_eq!(read["rows"][1]["value"], 2500);
+    assert!(read["stopped"].is_null());
+    assert_eq!(read["serial_line"], false);
+    assert!(read["took_ms"].is_u64());
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/explore/again",
+        Some(json!({ "key": key, "area": "holding_register", "addresses": [] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let too_many: Vec<u16> = (0..2001).collect();
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/explore/again",
+        Some(json!({ "key": key, "area": "holding_register", "addresses": too_many })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/explore/again",
+        Some(json!({ "key": "not a device", "area": "holding_register", "addresses": [0] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_register_that_moves_reads_otherwise_the_next_time() {
+    let app = app();
+    let key = format!("tcp:{}/1", common::meter(false).await);
+    let again = json!({ "key": key, "area": "input_register", "addresses": [20, 21] });
+    let (_, first) = call(&app, "POST", "/api/explore/again", Some(again.clone())).await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let (_, second) = call(&app, "POST", "/api/explore/again", Some(again)).await;
+    assert_ne!(
+        first["rows"][1]["value"], second["rows"][1]["value"],
+        "{first} {second}"
+    );
+}
+
+#[tokio::test]
+async fn a_silent_device_costs_one_timeout_per_round_and_says_so() {
+    let app = app();
+    let key = format!("rtu-tcp:{}/1", common::gateway_without_answer().await);
+    let again =
+        json!({ "key": key, "area": "holding_register", "addresses": [0, 1, 50, 100, 200] });
+    let (status, read) = call(&app, "POST", "/api/explore/again", Some(again)).await;
+    assert_eq!(status, StatusCode::OK, "{read}");
+    assert_eq!(read["stopped"]["code"], "timeout", "{read}");
+    assert_eq!(read["serial_line"], true);
+    assert_eq!(read["found"], 0);
+    let rows = read["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), 5);
+    assert!(rows.iter().all(|row| row["error"] == "timeout"), "{read}");
+    assert!(
+        read["took_ms"].as_u64().expect("took") < 3000,
+        "one timeout, not one per block: {read}"
+    );
+}
+
 #[tokio::test]
 async fn an_imported_list_is_previewed_with_values_from_the_device() {
     let app = app();

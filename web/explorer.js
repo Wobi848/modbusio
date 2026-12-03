@@ -5,8 +5,9 @@ import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { askHtml, unlockHtml } from "./asking.js";
 import { codeText, localNumber, noteText, t } from "./i18n.js";
-import { deviceName, registerView } from "./store.js";
+import { RATES, deviceName, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
+import { markedFor } from "./explore-again.js";
 
 export const EXPLORE_AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 export const ORDERS = ["ABCD", "CDAB", "BADC", "DCBA"];
@@ -26,40 +27,80 @@ function formHtml(state) {
     <label class="form-field">${t("ex.start")}<input id="explore-start" data-explorer="start" class="mono" inputmode="numeric" value="${h(explorer.start)}"></label>
     <label class="form-field">${t("ex.count")}<input id="explore-count" data-explorer="count" class="mono" inputmode="numeric" value="${h(explorer.count)}"></label>
     ${isBits(explorer.area) ? "" : `<label class="form-field">${t("ex.order")}<select id="explore-order" data-explorer="order">${orders}</select></label>`}
-    <div class="end"><button type="button" data-act="explore"${explorer.busy || !explorer.key ? " disabled" : ""}>${explorer.busy ? t("ex.busy") : t("ex.go")}</button></div></div>`;
+    <div class="end"><button type="button" data-act="explore"${explorer.busy || !explorer.key ? " disabled" : ""}>${explorer.busy ? t("ex.busy") : t("ex.go")}</button>${againHtml(explorer)}</div></div>`;
+}
+
+const seconds = (every) => t("ex.seconds", { seconds: localNumber(every) });
+
+/** *Read every* beside *Explore*: the rate, and the button that starts or stops reading again. */
+function againHtml(explorer) {
+  const rates = RATES.map((rate) => `<option value="${rate}"${rate === explorer.every ? " selected" : ""}>${seconds(rate)}</option>`).join("");
+  const button = explorer.again
+    ? `<button type="button" class="tonal" data-act="stop-reading-again">${t("ex.againStop")}</button>`
+    : `<button type="button" class="tonal" data-act="read-again"${explorer.busy || !explorer.result?.found ? " disabled" : ""}>${t("ex.againGo")}</button>`;
+  return `<label class="form-field">${t("ex.every")}<select id="explore-every" data-explorer="every">${rates}</select></label>${button}`;
+}
+
+/** What reading again is doing: running, slowed to the line, or not answered. */
+function againStrips(explorer) {
+  const run = explorer.again;
+  if (!run) return [];
+  const failure = run.failure && (run.failure.code ? codeText(run.failure.code) : run.failure.text);
+  return [
+    `<div class="strip info" data-strip="again">${t("ex.againRunning", { count: run.addresses.length, every: seconds(explorer.every) })}</div>`,
+    ...(run.clamped ? [`<div class="strip">${t("ex.againClamped", { took: seconds((run.clamped.took / 1000).toFixed(1)), period: seconds((run.clamped.period / 1000).toFixed(1)) })}</div>`] : []),
+    ...(failure ? [`<div class="strip err" data-strip="again-failing">${t("ex.againFailing", { reason: h(failure) })}</div>`]
+      : run.missed ? [`<div class="strip">${t("ex.againMissed", { count: run.missed })}</div>`] : []),
+  ];
 }
 
 const pair = (row, order) => row.pairs?.find((reading) => reading.order === order);
 
+/** The class and style of a row that can be chosen; a value that changed lately is marked, its
+ * fading carried on across drawings. */
+function rowAttributes(explorer, address) {
+  const active = explorer.row === address ? " active" : "";
+  const counting = explorer.changes ? " counting" : "";
+  const since = markedFor(explorer, address, Date.now());
+  if (since === null) return `class="row registers${active}${counting}"`;
+  return `class="row registers${active}${counting} moved" style="animation-delay: -${Math.round(since)}ms"`;
+}
+
+const changesHtml = (explorer, address) => (explorer.changes ? `<span class="mono num">${explorer.changes[address] ?? 0}</span>` : "");
+
 function rowHtml(state, row) {
   const explorer = state.explorer;
-  const active = explorer.row === row.address ? " active" : "";
+  const attributes = rowAttributes(explorer, row.address);
   if (row.value === null || row.value === undefined) {
     return `<div class="row registers missing" role="row"><span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="hint">${h(codeText(row.error))}</span></div>`;
   }
   if (isBits(explorer.area)) {
-    return `<div class="row registers${active}" data-act="explore-row" data-address="${row.address}" role="option"><span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="mono">${row.value ? t("on") : t("off")}</span></div>`;
+    return `<div ${attributes} data-act="explore-row" data-address="${row.address}" role="option"><span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="mono">${row.value ? t("on") : t("off")}</span>${changesHtml(explorer, row.address)}</div>`;
   }
   const reading = pair(row, explorer.order);
-  return `<div class="row registers${active}" data-act="explore-row" data-address="${row.address}" role="option">
+  return `<div ${attributes} data-act="explore-row" data-address="${row.address}" role="option">
     <span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="mono num">${row.value}</span><span class="mono num">${row.signed}</span>
     <span class="mono">${row.hex}</span><span class="mono">${h(row.text ?? "")}</span>
-    <span class="mono num${reading && !reading.plausible ? " dim" : ""}">${reading ? h(localNumber(reading.float)) : ""}</span><span class="mono num">${reading ? reading.u32 : ""}</span></div>`;
+    <span class="mono num${reading && !reading.plausible ? " dim" : ""}">${reading ? h(localNumber(reading.float)) : ""}</span><span class="mono num">${reading ? reading.u32 : ""}</span>${changesHtml(explorer, row.address)}</div>`;
 }
 
 function tableHtml(state) {
   const result = state.explorer.result;
   if (!result) return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.emptyLead")}</p></div>`;
   const bits = isBits(state.explorer.area);
+  const counting = state.explorer.changes;
+  const changes = counting ? `<span class="num">${t("ex.changes")}</span>` : "";
+  const headClass = `row registers head${counting ? " counting" : ""}`;
   const head = bits
-    ? `<div class="row registers head" role="row"><span>${t("col.address")}</span><span>${t("col.value")}</span></div>`
-    : `<div class="row registers head" role="row"><span>${t("col.address")}</span><span class="num">u16</span><span class="num">s16</span><span>hex</span><span>${t("ex.text")}</span><span class="num">f32 ${state.explorer.order}</span><span class="num">u32 ${state.explorer.order}</span></div>`;
+    ? `<div class="${headClass}" role="row"><span>${t("col.address")}</span><span>${t("col.value")}</span>${changes}</div>`
+    : `<div class="${headClass}" role="row"><span>${t("col.address")}</span><span class="num">u16</span><span class="num">s16</span><span>hex</span><span>${t("ex.text")}</span><span class="num">f32 ${state.explorer.order}</span><span class="num">u32 ${state.explorer.order}</span>${changes}</div>`;
   const shown = state.explorer.showMissing ? result.rows : result.rows.filter((row) => row.value !== null && row.value !== undefined);
   const missing = result.rows.length - result.found;
   const strips = [
     `<div class="strip info">${t("ex.found", { found: result.found, missing })} <button type="button" class="quiet" data-act="toggle-missing">${state.explorer.showMissing ? t("ex.hideMissing") : t("ex.showMissing")}</button></div>`,
     ...(result.notes ?? []).map((note) => `<div class="strip info">${h(noteText(note))}${note.code === "word_order" && note.order !== state.explorer.order ? ` <button type="button" class="quiet" data-act="explore-order" data-order="${note.order}">${t("ex.useOrder", { order: note.order })}</button>` : ""}</div>`),
     ...(result.stopped ? [`<div class="strip err">${h(codeText(result.stopped.code))}: ${h(result.stopped.text)}</div>`] : []),
+    ...againStrips(state.explorer),
   ].join("");
   return `<div class="strips">${strips}</div><div class="rows" data-keep="registers" role="listbox">${head}${shown.map((row) => rowHtml(state, row)).join("")}</div>`;
 }

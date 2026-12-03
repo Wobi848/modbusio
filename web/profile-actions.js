@@ -4,7 +4,8 @@ import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { parseStates } from "./profiles.js";
 import { refreshSession } from "./session.js";
-import { attempt, deviceName, go, remember, render, selectedDevice, state, toast } from "./store.js";
+import { startReadingAgain } from "./explore-again.js";
+import { attempt, deviceName, go, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 
 const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "max"];
 const OPTIONAL_FIELDS = ["scale_register", "min", "max"];
@@ -50,6 +51,13 @@ export function pointFromExplorer(adding, explorer, row, profileOrder) {
   };
 }
 
+/** Stops reading again and forgets what it counted: the rows shown are no longer those it read. */
+function forgetReadingAgain() {
+  stopReadingAgain();
+  state.explorer.changes = null;
+  state.explorer.moved = {};
+}
+
 async function runExplore() {
   const explorer = state.explorer;
   const start = Number(explorer.start);
@@ -58,13 +66,16 @@ async function runExplore() {
     toast(t("ex.badRange"), true);
     return;
   }
+  forgetReadingAgain();
   explorer.busy = true;
   explorer.row = null;
   explorer.adding = null;
   render();
-  const result = await attempt(() => api.explore({ key: explorer.key, area: explorer.area, start, count }));
+  const { key, area } = explorer;
+  const result = await attempt(() => api.explore({ key, area, start, count }));
   explorer.busy = false;
-  if (result) explorer.result = result;
+  // the device and area it was read from, for reading it again
+  if (result) explorer.result = { ...result, key, area };
   remember();
   render();
 }
@@ -213,6 +224,8 @@ export const profileActions = {
     go("explorer");
   },
   explore: () => runExplore(),
+  "read-again": () => startReadingAgain(),
+  "stop-reading-again": () => { stopReadingAgain(); render(); },
   "explore-row": (element) => {
     state.explorer.row = Number(element.dataset.address);
     state.explorer.adding = null;
@@ -332,7 +345,12 @@ export const profileActions = {
   /** Fields of the explorer, the profile editor and the import, as they are typed. */
   onField(element) {
     const { dataset } = element;
-    if (dataset.explorer) { state.explorer[dataset.explorer] = element.value; remember(); return dataset.explorer === "order" || dataset.explorer === "area"; }
+    if (dataset.explorer) {
+      state.explorer[dataset.explorer] = element.value;
+      remember();
+      if (dataset.explorer === "key" || dataset.explorer === "area") forgetReadingAgain();
+      return ["order", "area", "key", "every"].includes(dataset.explorer);
+    }
     if (dataset.adding) { state.explorer.adding[dataset.adding] = element.value; return false; }
     if (dataset.addingCheck) { state.explorer.adding[dataset.addingCheck] = element.checked; return false; }
     if (dataset.profile) { state.profileDraft[dataset.profile] = element.value; return changed() || dataset.profile === "order"; }

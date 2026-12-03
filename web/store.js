@@ -9,6 +9,8 @@ import { placeMenus } from "./menus.js";
 export const AREAS = ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"];
 /** Pages reached from the sidebar's foot, outside the numbered areas. */
 export const OTHER_AREAS = ["settings", "help"];
+/** The rates *Read every* in *Registers* offers, in seconds (explore-again.js). */
+export const RATES = ["0.5", "1", "2", "5", "10"];
 const MEMORY_KEY = "modbusio.memory";
 
 export const state = {
@@ -40,7 +42,7 @@ export const state = {
   pointFilter: "",
   selectedPoint: null,
   live: false,
-  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", result: null, busy: false, row: null, adding: null },
+  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, again: null, changes: null, moved: {} },
   profileId: null,
   profileDraft: null,
   pointIndex: null,
@@ -82,7 +84,7 @@ export function remember() {
   try {
     localStorage.setItem(MEMORY_KEY, JSON.stringify({
       area: state.area, selected: state.selected, search: state.search, watch: state.watch,
-      explorer: { key: state.explorer.key, area: state.explorer.area, start: state.explorer.start, count: state.explorer.count, order: state.explorer.order },
+      explorer: { key: state.explorer.key, area: state.explorer.area, start: state.explorer.start, count: state.explorer.count, order: state.explorer.order, every: state.explorer.every },
       analyser: { port: state.analyser.port, speed: state.analyser.speed, frame: state.analyser.frame },
     }));
   } catch {
@@ -97,7 +99,9 @@ export function recall() {
     state.selected = memory.selected ?? null;
     Object.assign(state.search, memory.search ?? {});
     state.watch = Array.isArray(memory.watch) ? memory.watch : [];
+    const rate = state.explorer.every;
     Object.assign(state.explorer, memory.explorer ?? {});
+    if (!RATES.includes(state.explorer.every)) state.explorer.every = rate;
     Object.assign(state.analyser, memory.analyser ?? {});
   } catch {
     // a broken memory is ignored
@@ -209,7 +213,14 @@ export async function attempt(action) {
   }
 }
 
+/** Ends the explorer's reading again (explore-again.js): its next round finds itself replaced. */
+export function stopReadingAgain() {
+  clearTimeout(state.explorer.again?.timer);
+  state.explorer.again = null;
+}
+
 export function go(area) {
+  if (area !== "explorer") stopReadingAgain();
   // the explorer starts with the device chosen in the workspace, unless it shows another one's result
   if (area === "explorer" && state.selected && !state.explorer.result && !state.explorer.busy) state.explorer.key = state.selected;
   state.area = area;

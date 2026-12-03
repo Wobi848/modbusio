@@ -2,7 +2,8 @@
 
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
-branch `concept-bacnetio-sync-2`. Nothing built yet.
+branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`). Nothing built yet.
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -198,7 +199,7 @@ kann!! oder noch besser und schneller sein". Compared with QModMaster's source
 | QModMaster | modbusio today |
 | --- | --- |
 | a block read by hand: slave, function code 01–04, start, count | the same in *Registers*, plus the search and the halving of refused blocks |
-| *Scan* with *Scan Rate (ms)*: the block read again and again | read once; `concept.md` section 5.3 promised it ("Live: rows read again every 1–2 s"), not built |
+| *Scan* with *Scan Rate (ms)*: the block read again and again | read once (on 3 December; built since as F.1) |
 | Bin, Dec, Hex, Signed, Float with precision; endian big or little | every reading side by side, four word orders, the plausible one suggested |
 | *Base Addr* 0 or 1 | both conventions shown, recognised on import |
 | write 05, 06, 0F, 10 from the table, floats too | a point by its profile; a raw register as one whole number |
@@ -210,11 +211,12 @@ kann!! oder noch besser und schneller sein". Compared with QModMaster's source
 What modbusio adds:
 
 1. **Registers, read again (first, it helps most in the field).** *Read every* `[1 s ▾]` (0.5,
-   1, 2, 5, 10 s; on a serial line not below what the block takes) beside *Explore*. Only the
+   1, 2, 5, 10 s; on a serial line not below what a round takes) beside *Explore*. Only the
    addresses found are read, in the blocks learnt. A value that changed is marked for a few
    seconds, and a column *Changes* counts how often each one moved since the start: the register
-   that moves with the room temperature is found by looking. Stops when the page is left or the
-   device chosen changes. Read requests only.
+   that moves with the room temperature is found by looking. Stops when the page is left (also
+   through the site search), the area or the device chosen changes, or a new exploration starts.
+   Read requests only.
 2. **Own traffic, seen in the program.** *Settings → Own traffic* (beside the capture): each
    request and its answer as bytes, side by side, with time, unit, function, answer time, and the
    exception or timeout in words; counters for requests, answers, exceptions, timeouts, damaged
@@ -292,7 +294,7 @@ Rows of `concept.md` section 3.2 that change place; updated there when built, no
 | New: selection, context menu, Ctrl+C, Ctrl+F, F5, F2 | — | every list | a new `ui/15-selection` |
 | New: *Map the device* | — | *Registers* | `explore.rs`, a simulator with ranges far apart, `ui/02-explore` |
 | New: narrowed search by addresses and several subnets | — | *Search settings*, *Narrow the search* | `scan.rs`, `api.rs` |
-| New: registers read again at a chosen rate, changes marked and counted | — | *Registers*, *Read every* | `ui/02-explore`, `tests/web/ui.test.js` |
+| New: registers read again at a chosen rate, changes marked and counted | — | *Registers*, *Read every*, *Read again* | `explore.rs`, `api.rs`, `tests/web/explore-again.test.js`, `ui/02-explore` |
 | New: own traffic as frames, counters, saved | — (capture for Wireshark only) | *Settings → Own traffic* | `capture.rs`, `api.rs`, a new `ui/16-own-traffic` |
 | New: Report Server ID (0x11) | — | *Device data*; the search | `crates/modbusio-protocol` (frame), `link.rs`, a simulator answering 0x11 |
 | New: several raw registers or coils written at once | — | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (refused without unlock, above the limits, in a gap), `ui/03-write` |
@@ -352,7 +354,8 @@ and step 6 both touch `web/explorer.js`; F1 goes first, 6 builds on it. The fiel
 1. **Everything of part A, or the parts the maintainer missed first?** *Recommendation:* all of A,
    in the order above; it is built and approved in bacnetio already, and two tools that look
    alike are learnt once.
-2. **Mockup first (step 0)?** *Recommendation:* yes, short: copy bacnetio's mockup and put Modbus
+2. **Mockup first (step 0)?** *Changed:* dropped by the maintainer on 3 December 2026, the design
+   is known from bacnetio. *Recommendation was:* yes, short: copy bacnetio's mockup and put Modbus
    data in it; judge A.1 to A.3 by clicking before step 5.
 3. **Map the device (B):** wanted, and in which form: a map of ranges only, or the readings at
    once? *Recommendation:* ranges only, then *Open in Registers* for one range; reading all of
