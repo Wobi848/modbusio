@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { showWhole } from "./chart.js";
 import { setAccent, setBackground, setTheme } from "./look.js";
 import { codeText, setLanguage, t } from "./i18n.js";
-import { attempt, deviceName, go, pickFile, remember, render, selectedDevice, state, toast } from "./store.js";
+import { attempt, deviceName, go, pickFile, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
 import { analyserActions, analyserField } from "./analyser-actions.js";
@@ -487,7 +487,8 @@ export function onField(element) {
   if (element.id === "site-search") {
     state.siteSearch = element.value;
     // the results are a page of their own while something is searched for
-    if (state.siteSearch.trim()) state.area = "search";
+    // leaving Registers this way ends its reading again as go() does
+    if (state.siteSearch.trim()) { stopReadingAgain(); state.area = "search"; }
     else if (state.area === "search") state.area = "workspace";
     return true;
   }

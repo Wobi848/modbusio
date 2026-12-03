@@ -117,6 +117,17 @@ export default {
     const sent = again.length;
     await page.waitForTimeout(1500);
     assert.equal(again.length, sent, "no request after leaving Registers");
+    // leaving Registers through the site search stops them too
+    await page.keyboard.press("2");
+    await page.click("[data-act=read-again]");
+    await page.waitForSelector("[data-strip=again]");
+    await page.fill("#site-search", "meter");
+    await page.waitForSelector(".pagehead h1:has-text('Found on the site')");
+    await page.waitForTimeout(300);
+    const searched = again.length;
+    await page.waitForTimeout(1500);
+    assert.equal(again.length, searched, "no request after searching the site");
+    await page.fill("#site-search", "");
     assert.deepEqual(errors, [], "no errors in the page");
   },
 };
