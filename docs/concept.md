@@ -101,6 +101,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Read a device's points by its profile, grouped, filtered, live | workspace | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
 | A point's value, address, type, order, scaling, raw registers, states | point details | `profile.rs`, `ui/03-write` |
 | Register explorer: addresses found by halving, readings in every order, plausible order | *Registers* | `explore.rs`, `api.rs` (explorer), `ui/02-explore` |
+| Registers read again at 0.5 to 10 s, only the addresses found, in the blocks the device takes; a changed value marked and counted; on a serial line a pause after each round at least as long as it took; stops on leaving (also by the site search), a change of device or area, a new exploration or *Stop* (`docs/concept-bacnetio-sync-2.md` F.1) | *Registers*, *Read every*, *Read again* | `explore.rs` (runs), `api.rs` (explore again), `tests/web/explore-again.test.js`, `ui/02-explore` |
 | A register into the device's profile, a new profile where it has none | *Registers*, *Add to profile …* | `ui/02-explore`, `tests/web/ui.test.js` |
 | Profiles: list, edit points, save, delete, CSV and Excel; closing with changes not saved asks first | *Profiles* | `api.rs`, `export.rs` (export imports back), `ui/02-explore` (closing), `tests/web/ui.test.js` |
 | Import a vendor's list (CSV, Excel), convention and columns recognised, preview from the device | *Profiles*, device details, *Import register list …* | `profile_import.rs`, `api.rs` (import), `ui/04-import` |
@@ -212,7 +213,8 @@ For a device without a profile, or to check a profile against the device:
 - **Plausibility:** for 32-bit values the order that gives plausible numbers across the range is
   suggested, not chosen silently. A single pair is marked plausible only in the chosen order: with
   swapped bytes two unrelated registers often make a float of a likely size.
-- Live: the rows on screen read again every 1–2 s, changes marked.
+- Read again: the addresses found, every 0.5 to 10 s as chosen, changes marked and counted
+  (`docs/concept-bacnetio-sync-2.md` part F.1).
 - Anything found becomes a point of the device's profile with one click (name, type, unit, scale).
 
 ## 6. Profiles (register maps)
