@@ -13,8 +13,8 @@ export default {
     await page.click("[data-act=toggle-watch]");
     await page.click("[data-act=toggle-record]");
     // both buttons keep their words and show the state
-    assert.equal(await page.getAttribute("[data-act=toggle-watch]", "aria-pressed"), "true");
-    assert.equal(await page.getAttribute("[data-act=toggle-record]", "aria-pressed"), "true");
+    await page.waitForSelector("[data-act=toggle-watch][aria-pressed=true]");
+    await page.waitForSelector("[data-act=toggle-record][aria-pressed=true]");
     await page.waitForSelector(".row.mpoints:has-text('watched')");
     await page.keyboard.press("4");
     await page.waitForSelector(".row.mwatch:has-text('24.98 Hz')");
