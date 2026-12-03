@@ -416,6 +416,23 @@ async fn what_was_explored_is_read_again_in_the_blocks_the_device_takes() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+    let too_many: Vec<u16> = (0..2001).collect();
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/explore/again",
+        Some(json!({ "key": key, "area": "holding_register", "addresses": too_many })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/explore/again",
+        Some(json!({ "key": "not a device", "area": "holding_register", "addresses": [0] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
