@@ -183,8 +183,10 @@ are one line, shown with *Show explanations* (kept in this browser).
 ### E. AI access over MCP (from `concept-ai.md`)
 
 The same as bacnetio, with Modbus tools: search, devices, read a device's points, explore
-registers, map a device (B), the bus analyser's units and registers, the notes. **Reading only;**
-no tool writes, ever. Off by default, listed in *Settings → AI access*. An AI could then do what
+registers, map a device (B), the bus analyser's units and registers, the notes. **Writing only
+when the user allows it** (changed by the maintainer on 4 December 2026: "MCP soll alles machen
+können wenn der user das freigibt"): a second switch *AI may write*, the session unlock and
+*Allow* in the browser for each write, every rule of section 3; bacnetio reads only. Off by default, listed in *Settings → AI access*. An AI could then do what
 the maintainer does on site: explore a device, suggest types and word orders, draft a profile for
 the maintainer to check. Its own concept (`docs/concept-ai.md`), copied from bacnetio's, before
 any code; after parts A and B (section 7, 4).
@@ -364,7 +366,8 @@ and step 6 both touch `web/explorer.js`; F1 goes first, 6 builds on it. The fiel
    once? *Recommendation:* ranges only, then *Open in Registers* for one range; reading all of
    65,536 addresses in four areas over a serial line takes too long to be the default.
 4. **AI access (E):** now, after the design, or not at all? *Recommendation:* after part A and
-   B, with its own concept; reading only. It helps most where modbusio is weakest without the
+   B, with its own concept; reading only (changed on 4 December 2026: writing when the user allows
+   it, `docs/concept-ai.md`). It helps most where modbusio is weakest without the
    vendor's list: guessing what a register means.
 5. **The app window (D) also on Linux?** *Recommendation:* yes, as bacnetio: Chrome or Chromium
    where installed, else the default browser.
