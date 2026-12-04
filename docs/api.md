@@ -50,7 +50,7 @@ on one line: `tcp:IP:PORT` (a gateway), `rtu-tcp:IP:PORT`, `serial:PORT:SPEED:FR
 serial port with units 1–10 (or the given ones) until one answers.
 
 `GET /api/scan` → the report of the running or last search: `{phase, done, total, devices: [{key,
-vendor, product, revision}], hosts: [{address, gateway, every_unit, answered}], notes, finished,
+vendor, product, revision, server_id}], hosts: [{address, gateway, every_unit, answered}], notes, finished,
 settings, estimate_seconds}`. When a search ends, its devices join the open site.
 
 `POST /api/scan/stop` ends the running search; what it found so far stays.
@@ -76,8 +76,10 @@ and writes there fail with `not sent`: modbusio sends nothing on a trunk it list
 ## Sites and devices
 
 `GET /api/site` → `{id, name, devices: [{key, name, kind, line, unit, profile, profile_name, points,
-vendor, product, revision, limits}]}`. `limits` is what modbusio learnt: `{most_registers,
-most_bits, no_holes, single_register_write}`.
+vendor, product, revision, server_id, limits}]}`. `limits` is what modbusio learnt: `{most_registers,
+most_bits, no_holes, single_register_write}`. `server_id` is what Report Server ID (0x11) told in
+one line: the server ID and the additional data, each as text where printable, else hex
+(`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02.
 
 `POST /api/site/rename` `{name}` → the site.
 
@@ -113,6 +115,17 @@ devices.
 `POST /api/devices/identify` `{key}` asks Read Device Identification (43/14) →
 `{objects: [{id, text}]}` and keeps vendor, product and version; `502` when the device does not
 offer it.
+
+`POST /api/devices/server-id` `{key}` asks Report Server ID (0x11, Application Protocol 1.1b3,
+6.13), a read request only, also on TCP, where many devices and gateways answer it →
+`{error: null, bytes, server_id: {hex, text}, run_indicator, additional: {hex, text}}` and keeps
+`server_id` on the device. `bytes` is all the answer after its byte count in hex; `text` has the
+printable ASCII characters, a dot for each other byte, empty when none is printable. The spec
+gives the server ID a device specific length and puts the run indicator after it, so the split
+is a guess: the first byte 00 or FF after at least one byte of server ID is taken as the run
+indicator (`"on"` FF, `"off"` 00); without one `run_indicator` is null and all bytes are the server
+ID. An exception or no answer → `{error: {code, text}}` with the codes of `stopped` in `/api/explore/again`
+(`exception_01`: the device does not offer the function); `404` for a device not on the site.
 
 ## Reading
 

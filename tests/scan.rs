@@ -110,6 +110,55 @@ async fn units_and_settings_are_found_on_a_serial_line() {
     assert_eq!(units, [1, 2, 5]);
 }
 
+#[tokio::test]
+async fn a_device_that_refuses_43_14_is_asked_report_server_id() {
+    let address = common::gateway().await;
+    let search = Arc::new(Search::default());
+    scan::search_units(
+        Arc::new(common::links()),
+        modbusio::endpoint::Endpoint::Tcp(address),
+        1,
+        5,
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    let report = search.report.lock().expect("report");
+    let server_id = |unit: u8| {
+        report
+            .devices
+            .iter()
+            .find(|device| device.target.unit == unit)
+            .unwrap_or_else(|| panic!("unit {unit} found: {report:?}"))
+            .server_id
+            .clone()
+    };
+    // the drive refuses 43/14 with exception 01 and answers 0x11
+    assert_eq!(server_id(2), Some("07 · FU-7 3.04".to_string()));
+    // the room controller refuses both: nothing is made up
+    assert_eq!(server_id(5), None);
+}
+
+#[tokio::test]
+async fn a_device_answering_43_14_is_not_asked_report_server_id() {
+    let address = common::meter(false).await;
+    let search = Arc::new(Search::default());
+    scan::search_units(
+        Arc::new(common::links()),
+        modbusio::endpoint::Endpoint::Tcp(address),
+        1,
+        1,
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    let report = search.report.lock().expect("report");
+    assert_eq!(report.devices[0].product.as_deref(), Some("EM-340"));
+    assert_eq!(report.devices[0].server_id, None);
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn listening_hears_another_master_without_sending() {

@@ -30,6 +30,9 @@ pub struct SiteDevice {
     pub product: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
+    /// What Report Server ID (0x11) told, in one line (`scan::server_id_text`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_id: Option<String>,
 }
 
 impl SiteDevice {
@@ -42,6 +45,7 @@ impl SiteDevice {
             vendor: None,
             product: None,
             revision: None,
+            server_id: None,
         }
     }
 }

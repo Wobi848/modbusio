@@ -72,6 +72,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/devices/remove", post(sites::remove_device))
         .route("/api/devices/remove-line", post(sites::remove_line))
         .route("/api/devices/identify", post(devices::identify))
+        .route("/api/devices/server-id", post(devices::server_id))
         .route("/api/devices/read", post(devices::read))
         .route("/api/values", post(devices::values))
         .route("/api/explore", post(devices::explore))

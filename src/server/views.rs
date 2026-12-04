@@ -25,6 +25,7 @@ pub struct DeviceView {
     pub vendor: Option<String>,
     pub product: Option<String>,
     pub revision: Option<String>,
+    pub server_id: Option<String>,
     pub limits: Limits,
 }
 
@@ -51,6 +52,7 @@ impl DeviceView {
             vendor: device.vendor.clone(),
             product: device.product.clone(),
             revision: device.revision.clone(),
+            server_id: device.server_id.clone(),
             limits: device.limits,
         })
     }

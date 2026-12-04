@@ -454,6 +454,7 @@ fn print_report(search: &Search) {
                 device.vendor.clone().unwrap_or_default(),
                 device.product.clone().unwrap_or_default(),
                 device.revision.clone().unwrap_or_default(),
+                device.server_id.clone().unwrap_or_default(),
                 device.key.clone(),
             ]
         })
@@ -467,6 +468,7 @@ fn print_report(search: &Search) {
                 "Vendor",
                 "Product",
                 "Version",
+                "Server ID",
                 "Key for read/write",
             ],
             &rows,
