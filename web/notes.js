@@ -5,8 +5,13 @@
 import { h } from "./html.js";
 import { counted, noteLine, noteText, t } from "./i18n.js";
 
-/** The fields that say which thing a note is about; measured values (counts, times) are not among them. */
-const IDENTITY_FIELDS = ["code", "subnet", "address", "line", "port", "unit", "area", "first", "last", "cause"];
+/**
+ * The fields that say which thing a note is about; measured values (counts, times) are not among
+ * them. A field that names what a note is about, added to `Note` in src/diagnosis.rs, belongs here
+ * too, or two such notes would share their Hide and Details.
+ */
+const IDENTITY_FIELDS = ["code", "subnet", "address", "line", "port", "unit", "area", "first", "last", "cause",
+  "after", "exception", "order", "settings", "trunk"];
 
 /** What names a note across redraws: its code and what it is about, never a value that changes from one reading to the next. */
 export function noteKey(note) {
