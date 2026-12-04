@@ -4,6 +4,9 @@
 
 ### Changed
 
+- modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
+  tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
+  `docs/manual.md`.
 - The network search stays fast and ends: gateways show *units not searched*, and *Search units
   behind gateways* (all or the chosen ones) asks the units behind them in the background, with
   progress and *Stop* in the status bar. *Narrow the search → Only these addresses* takes addresses,
