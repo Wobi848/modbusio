@@ -1,8 +1,8 @@
 # Concept: an AI that works with modbusio, and writes only when the user allows it
 
-Status: **proposal**, written on 4 December 2026 (branch `guardian/ai-concept`). Nothing is built;
-it waits for the maintainer's approval. Step 11 of
-[concept-bacnetio-sync-2.md](concept-bacnetio-sync-2.md) (part E, decision 4). Copied and adapted
+Status: **approved** on 4 December 2026 with every recommendation of the last section (the
+maintainer: "ok nach deinen empfehlungen"); to be built as step 11 (`guardian/mcp-access`).
+Step 11 of [concept-bacnetio-sync-2.md](concept-bacnetio-sync-2.md) (part E, decision 4). Copied and adapted
 from bacnetio's `docs/concept-ai.md` and `src/mcp_bridge.rs`; where modbusio differs, the text says
 so.
 
@@ -245,7 +245,7 @@ Each step leaves everything working; waits for approval.
    (raw writes), since `write_raw` is built on it.
 6. A hand test with Claude Code against the simulators; README and manual.
 
-## Open for the decision
+## Decisions (4 December 2026: each as recommended)
 
 1. **May the AI write at all?** The maintainer said yes, when the user allows it. *Recommendation:*
    as written above: two switches, the unlock, *Allow* per write, nothing unattended.
