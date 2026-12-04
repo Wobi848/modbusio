@@ -197,7 +197,7 @@ fn splits(error: &LinkError) -> bool {
     )
 }
 
-fn ends_exploration(error: &LinkError) -> bool {
+pub(crate) fn ends_exploration(error: &LinkError) -> bool {
     error.drops_connection()
         || matches!(error, LinkError::Exception(exception) if exception.from_gateway())
         || matches!(error, LinkError::Exception(Exception::ILLEGAL_FUNCTION))
