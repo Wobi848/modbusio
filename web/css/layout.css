@@ -13,15 +13,21 @@
   .side .head-more.open { display: contents; }
   .side .site-search { grid-column: 1 / -1; }
   .side .side-card { grid-column: 1 / -1; }
-  /* one line to swipe; the fade at the end says more tabs follow */
-  .side .tabs { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
-  .side .tabs::-webkit-scrollbar { display: none; }
-  .side .tabs a { flex: none; padding: 0 8px; border-radius: 0; border-bottom: 2px solid transparent; box-shadow: none; background: none; }
-  .side .tabs a[aria-current="page"] { border-bottom-color: var(--brand); background: none; }
-  .side .tabs .n { margin-left: 0; }
-  .side .settings-link { grid-row: 1; grid-column: 3; }
-  .side .settings-link.help-link { grid-column: 4; }
-  .side .settings-link .side-label { display: none; }
+  /* the site's card and search after the areas, so an open list stands right under its button */
+  .side .site-search, .side .side-card { order: 1; }
+  /* the word above and the area's name below, as bacnetio does, so a long name is not cut short */
+  .side .areas-button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; grid-column: 2 / -1; grid-row: 1; height: auto; min-height: 44px; min-width: 0; padding: 2px 10px; line-height: 1.25; text-align: left; }
+  .side .areas-button .cut { grid-row: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .side .areas-button .chevron { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .side .areas-word { color: var(--muted); font-size: 12px; font-weight: 500; }
+  /* the areas, Settings and Help as one list under their button, closed until the button opens it */
+  .side .tabs { display: none; grid-column: 1 / -1; flex-direction: column; }
+  .side .tabs.open { display: flex; }
+  .side .tabs a { flex: none; justify-content: flex-start; }
+  .side .tabs .n { margin-left: auto; }
+  .side-foot { display: none; grid-column: 1 / -1; gap: 8px; padding-bottom: 8px; }
+  .side-foot.open { display: flex; }
+  .side-foot .settings-link { flex: 1 1 0; justify-content: center; min-width: 0; }
   .nav-i { display: none; }
   .side .update-note { grid-column: 1 / -1; }
   .side .settings-link .nav-i { display: block; color: inherit; }
@@ -37,12 +43,15 @@
   .next-acts { flex: 1; justify-content: flex-end; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
-  .toolbar .end { margin-left: 0; }
+  .toolbar .end { margin-left: 0; order: 2; }
+  /* the views as a select field instead of buttons that would fill rows */
+  .toolbar .seg.point-views { display: none; }
+  .toolbar .view-select { display: block; flex: 1 1 40%; min-width: 130px; order: 2; }
   /* list over the whole width with the way back; the groups in the table stand in for the tree */
   .listwrap { border-right: 0; }
   /* the way back and the search share a row, so the points start higher */
   .phone-back { display: inline-flex; flex: none; }
-  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 0; }
+  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 140px; }
   .detail.open { inset: 0; width: auto; }
   .row.head { display: none; }
   /* without the head above them the groups stick at the top, or they cover the first row */

@@ -558,6 +558,7 @@ export async function onChange(element) {
     render();
     return;
   }
+  if (element.id === "view-select") { state.pointView = element.value; render(); return; }
   if (element.id === "language") { setLanguage(element.value); render(); return; }
   if (element.id === "update-check") { setUpdateCheck(element.checked); return; }
   await profileActions.onChange(element);

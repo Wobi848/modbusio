@@ -56,6 +56,23 @@ export function searchState(state) {
   return `<span class="state"><span class="dot on"></span>${n === 1 ? t("side.oneDevice") : t("side.devices", { n })}</span>`;
 }
 
+/** The name of the area the user is in, as its tab says it. */
+function areaName(state) {
+  if (state.area === "settings") return t("tab.settings");
+  if (state.area === "help") return t("help.title");
+  return t(`tab.${state.area}`);
+}
+
+/**
+ * On a phone the areas are one button with the current one's name; it opens the list of them.
+ * Copied from bacnetio (web/shell.js), adapted: the menu is called "area-list" here, because
+ * "areas" is the point list's filter by Modbus area.
+ */
+function areasButton(state) {
+  const open = state.menu === "area-list";
+  return `<button type="button" id="areas-button" class="quiet areas-button" data-act="area-list-menu" aria-expanded="${open}" aria-controls="areas"><span class="areas-word">${t("areas")}</span><span class="cut">${h(areaName(state))}</span>${CHEVRON}</button>`;
+}
+
 function siteMenu(state) {
   if (state.menu !== "sites") return "";
   const sites = state.sites.map((site) => {
@@ -70,6 +87,7 @@ function siteMenu(state) {
 export function sideHtml(state) {
   // the devices stand between the first area and the others; on a phone the tree is hidden (layout.css)
   const [devices, ...areas] = state.areas.map((area, index) => tab(state, area, index + 1));
+  const listOpen = state.menu === "area-list";
   const settingsCurrent = state.area === "settings" ? ' aria-current="page"' : "";
   return `<a class="brand" href="#/workspace"><img src="icon.svg" alt=""><span class="brand-name">modbusio</span></a>
     ${state.update?.newer ? `<a class="update-note" href="${h(state.update.url)}" target="_blank" rel="noopener">${t("update.new", { version: h(state.update.version) })}</a>` : ""}
@@ -81,9 +99,12 @@ export function sideHtml(state) {
     </section></div>
     <label class="site-search"><input id="site-search" type="search" placeholder="${t("found.search")}" aria-label="${t("found.search")}" aria-keyshortcuts="/" value="${h(state.siteSearch)}" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
     </div>
-    <nav class="tabs" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}</nav>
+    ${areasButton(state)}
+    <nav class="tabs${listOpen ? " open" : ""}" id="areas" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}</nav>
+    <div class="side-foot${listOpen ? " open" : ""}">
     <a class="quiet settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${state.areas.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
     <a class="quiet settings-link help-link" href="#/help" data-area="help"${state.area === "help" ? ' aria-current="page"' : ""} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
+    </div>
     ${resizeHandle("side")}`;
 }
 

@@ -12,6 +12,7 @@ const toggleMenu = (name) => () => {
 export const pointActions = {
   "more-menu": toggleMenu("more"),
   "areas-menu": toggleMenu("areas"),
+  "area-list-menu": toggleMenu("area-list"),
   "point-view": (element) => {
     state.pointView = element.dataset.view;
     render();

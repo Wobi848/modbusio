@@ -26,7 +26,7 @@ export default {
       assert.equal(await page.locator(".side #site-search").count(), 1);
       assert.deepEqual(await page.$$eval(".tabs > a", (tabs) => tabs.map((tab) => tab.dataset.area)), ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"]);
       assert.equal(await page.locator(".tabs > .tree").count(), 1, "the devices stand between the first area and the others");
-      assert.equal(await page.locator(".side > .settings-link").count(), 2, "Settings and Help at the foot");
+      assert.equal(await page.locator(".side > .side-foot > .settings-link").count(), 2, "Settings and Help at the foot");
       assert.equal(await page.locator(".workspace > .tree, .workspace .tree").count(), 0, "no tree column");
       assert.equal(await page.locator(".workspace > *").count() <= 2, true, "the list and the details only");
       assert.equal(await page.locator(".nextbar .pagehead h1").count(), 1);
@@ -93,7 +93,7 @@ export default {
     await page.keyboard.press("Escape");
 
     // the quiet list: only the search, the views and Areas above it; bold only for a fault or a change
-    assert.deepEqual(await page.$$eval(".listwrap .toolbar > :not(.phone-back)", (items) => items.map((item) => item.id || item.className.split(" ")[0])), ["point-filter", "seg", "end"]);
+    assert.deepEqual(await page.$$eval(".listwrap .toolbar > :not(.phone-back)", (items) => items.map((item) => item.id || item.className.split(" ")[0])), ["point-filter", "seg", "view-select", "end"]);
     assert.deepEqual(await page.locator(".toolbar .seg button").allTextContents(), ["All 3", "Faults 0", "Changed by you 0"]);
     const weight = (selector) => page.$eval(selector, (element) => Number(getComputedStyle(element).fontWeight));
     assert.equal(await weight(".row.mpoints:has-text('Run') .name"), 400);
@@ -178,6 +178,7 @@ export default {
 
     // a phone: the title bar of a device keeps name and facts, nothing runs sideways
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.click("#areas-button");
     await page.click(".tabs a[data-area=workspace]");
     await page.evaluate(async (key) => (await import("/actions.js")).actions["select-device"]({ dataset: { key } }), DRIVE);
     await page.waitForSelector(".row.mpoints:not(.head)");
