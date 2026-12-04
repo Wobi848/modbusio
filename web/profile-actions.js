@@ -8,6 +8,7 @@ import { parseStates } from "./profiles.js";
 import { refreshSession } from "./session.js";
 import { showNotesAgain } from "./notes.js";
 import { startReadingAgain } from "./explore-again.js";
+import { placeMoved } from "./write-many.js";
 import { attempt, deviceName, go, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 
 const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "max"];
@@ -156,18 +157,29 @@ async function saveSelected() {
   render();
 }
 
-/** The write of a register without a profile point, as the explorer asks it. */
+/** The write of a register without a profile point: the device, area and word order kept with
+ * the question, never what the explorer shows by the time it is sent. */
 function rawRequest() {
-  const explorer = state.explorer;
   const asking = state.asking;
-  const type = isBits(explorer.area) ? "bool" : "u16";
+  const type = isBits(asking.area) ? "bool" : "u16";
   return {
-    key: explorer.key, confirm_raw: true, value: asking.value,
-    raw: { area: explorer.area, address: asking.address, type, order: explorer.order, factor: 1 },
+    key: asking.key, confirm_raw: true, value: asking.value,
+    raw: { area: asking.area, address: asking.address, type, order: asking.order, factor: 1 },
   };
 }
 
+/** A raw write whose device, area or confirmed word order the explorer no longer shows is
+ * dropped, not sent: true when it was. */
+export function writeMovedAway() {
+  if (!placeMoved(state.asking, state.explorer)) return false;
+  state.asking = null;
+  toast(t("ex.writeMoved"), true);
+  render();
+  return true;
+}
+
 async function rawWrite() {
+  if (writeMovedAway()) return;
   const entry = await attempt(() => api.write(rawRequest()));
   state.asking = null;
   if (entry?.error) toast(t("write.refused", { reason: entry.error }), true);
@@ -303,13 +315,17 @@ export const profileActions = {
   "ask-raw-write": async () => {
     await refreshSession();
     const row = state.explorer.result?.rows.find((item) => item.address === state.explorer.row);
-    state.asking = { kind: "raw-write", address: state.explorer.row, step: "value", value: row?.value ?? "" };
+    const { key, area } = state.explorer;
+    state.asking = { kind: "raw-write", key, area, order: null, address: state.explorer.row, step: "value", value: row?.value ?? "" };
     render();
   },
   "raw-write-check": async () => {
-    if (String(state.asking.value).trim() === "") { toast(t("write.empty"), true); return; }
-    if (!(await attempt(() => api.write({ ...rawRequest(), check: true })))) return;
-    state.asking.step = "confirm";
+    const asking = state.asking;
+    if (writeMovedAway()) return;
+    if (String(asking.value).trim() === "") { toast(t("write.empty"), true); return; }
+    asking.order = state.explorer.order;
+    if (!(await attempt(() => api.write({ ...rawRequest(), check: true }))) || state.asking !== asking) return;
+    asking.step = "confirm";
     render();
   },
   "raw-write": () => rawWrite(),

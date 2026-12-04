@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { chosenIds } from "./choice.js";
 import { counted, t } from "./i18n.js";
-import { runExplore } from "./profile-actions.js";
+import { runExplore, writeMovedAway } from "./profile-actions.js";
 import { refreshSession } from "./session.js";
 import { attempt, render, state, toast } from "./store.js";
 import { MOST_WRITTEN, manyProblem, manyRequest, startAsking, withType } from "./write-many.js";
@@ -17,23 +17,26 @@ async function askWriteMany() {
   const problem = manyProblem(area, addresses);
   if (problem) { toast(t(problem, { most: MOST_WRITTEN[area] }), true); return; }
   await refreshSession();
-  state.asking = startAsking(area, addresses, rows());
+  state.asking = startAsking(state.explorer, addresses, rows());
   render();
   document.querySelector("[data-write-many]")?.focus();
 }
 
 async function checkWriteMany() {
   const asking = state.asking;
+  if (writeMovedAway()) return;
   if (asking.values.some((value) => String(value).trim() === "")) { toast(t("write.empty"), true); return; }
-  const checked = await attempt(() => api.writeMany({ ...manyRequest(state.explorer, asking), check: true }));
-  if (!checked) return;
+  asking.order = state.explorer.order;
+  const checked = await attempt(() => api.writeMany({ ...manyRequest(asking), check: true }));
+  if (!checked || state.asking !== asking) return;
   asking.checked = checked;
   asking.step = "confirm";
   render();
 }
 
 async function writeMany() {
-  const done = await attempt(() => api.writeMany(manyRequest(state.explorer, state.asking)));
+  if (writeMovedAway()) return;
+  const done = await attempt(() => api.writeMany(manyRequest(state.asking)));
   state.asking = null;
   const refused = done?.entries.find((entry) => entry.error);
   if (refused) toast(t("write.refused", { reason: refused.error }), true);

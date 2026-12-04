@@ -60,8 +60,19 @@ export default {
     await noSidewaysScroll(page);
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/write-many-phone.png" });
     await page.setViewportSize({ width: 1366, height: 900 });
+    // the explorer bar stays usable during the confirmation: another word order or area hides it
+    // and nothing is sent; back where it was asked, the write goes out as confirmed
+    const sent = [];
+    page.on("request", (request) => { if (request.url().endsWith("/api/write-many")) sent.push(request.postDataJSON()); });
+    await page.selectOption("#explore-order", "CDAB");
+    await page.waitForSelector(".write-many-list", { state: "detached" });
+    await page.selectOption("#explore-area", "coil");
+    assert.equal(await page.locator("[data-act=raw-write-many]").count(), 0);
+    await page.selectOption("#explore-area", "holding_register");
+    await page.selectOption("#explore-order", "ABCD");
     await page.click("[data-act=raw-write-many]");
     await page.waitForSelector(".toast:has-text('One value written')");
+    assert.deepEqual(sent.map((request) => [request.key, request.area, request.order, request.check]), [[DRIVE, "holding_register", "ABCD", undefined]]);
     const journal = await api("journal");
     assert.deepEqual(journal.entries.map((entry) => [entry.address, entry.before, entry.written]), [[2, [300], [7]], [3, [300], [9]], [2, [7, 9], [10, 10]]]);
 
@@ -78,5 +89,21 @@ export default {
     await page.waitForFunction(async () => (await (await fetch("/api/journal")).json()).standing === 0);
     const after = await api("explore", "POST", { key: DRIVE, area: "holding_register", start: 2, count: 2 });
     assert.deepEqual(after.rows.map((row) => row.value), [300, 300]);
+
+    // a single register written raw keeps the word order it was confirmed with as well
+    await page.keyboard.press("2");
+    await page.click(".row.registers[data-address='2']");
+    await page.click(".detail [data-act=ask-raw-write]");
+    await page.fill("#write-value", "5");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".ask [data-act=raw-write]");
+    const single = [];
+    page.on("request", (request) => { if (request.url().endsWith("/api/write")) single.push(request.postDataJSON()); });
+    await page.selectOption("#explore-order", "BADC");
+    await page.waitForSelector(".ask [data-act=raw-write]", { state: "detached" });
+    await page.selectOption("#explore-order", "ABCD");
+    await page.click(".ask [data-act=raw-write]");
+    await page.waitForSelector(".toast:has-text('Written')");
+    assert.deepEqual(single.map((request) => [request.key, request.raw.area, request.raw.order, request.check]), [[DRIVE, "holding_register", "ABCD", undefined]]);
   },
 };

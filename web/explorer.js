@@ -13,6 +13,7 @@ import { areaShort, chooseSeveralButton } from "./workspace.js";
 import { isBits } from "./point-details.js";
 import { markedFor } from "./explore-again.js";
 import { mapHtml } from "./device-map.js";
+import { placeMoved } from "./write-many.js";
 
 export const EXPLORE_AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 export const ORDERS = ["ABCD", "CDAB", "BADC", "DCBA"];
@@ -168,7 +169,7 @@ function detailHtml(state) {
 /** Writing a register without a profile point: unlock, value, a confirmation naming the address. */
 function rawWriteHtml(state, row) {
   const asking = state.asking;
-  if (asking?.kind !== "raw-write" || asking.address !== row.address) return "";
+  if (asking?.kind !== "raw-write" || asking.address !== row.address || placeMoved(asking, state.explorer)) return "";
   if (!state.unlocked) return unlockHtml();
   const place = `${areaShort(state.explorer.area)} ${row.address}`;
   if (asking.step === "confirm") {

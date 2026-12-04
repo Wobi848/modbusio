@@ -31,10 +31,21 @@ export function valueStarts(addresses, type) {
   return { starts: Array.from({ length: count }, (_, index) => addresses[index * words]), rest: addresses.length % words };
 }
 
-/** The question while it is filled in: one value per address, as the registers hold them now. */
-export function startAsking(area, addresses, rows) {
-  const type = isBits(area) ? "bool" : "u16";
-  return { kind: "raw-write-many", step: "value", addresses, type, values: currentValues(addresses, rows), checked: null };
+/** The question while it is filled in: one value per address, as the registers hold them now. The
+ * device and the area are kept with it; the word order is taken when the values are checked. */
+export function startAsking(explorer, addresses, rows) {
+  const type = isBits(explorer.area) ? "bool" : "u16";
+  return {
+    kind: "raw-write-many", step: "value", key: explorer.key, area: explorer.area, order: null,
+    addresses, type, values: currentValues(addresses, rows), checked: null,
+  };
+}
+
+/** Whether the explorer shows another device or area than a raw write was asked for, or, once
+ * confirmed, another word order: the confirmation no longer says what would be sent. */
+export function placeMoved(asking, explorer) {
+  return asking.key !== explorer.key || asking.area !== explorer.area
+    || (asking.step === "confirm" && asking.order !== explorer.order);
 }
 
 /** What each address holds as last read: the value a form for single addresses starts from. */
@@ -51,10 +62,10 @@ export function withType(asking, type, rows) {
   return { ...asking, type, values, checked: null };
 }
 
-/** The request of `/api/write-many` for the question. */
-export function manyRequest(explorer, asking) {
+/** The request of `/api/write-many` for the question: the device, area and word order kept with it. */
+export function manyRequest(asking) {
   return {
-    key: explorer.key, area: explorer.area, address: asking.addresses[0], type: asking.type, order: explorer.order,
+    key: asking.key, area: asking.area, address: asking.addresses[0], type: asking.type, order: asking.order,
     values: asking.values.map(String), confirm_raw: true,
   };
 }
@@ -106,7 +117,7 @@ function valueFormHtml(explorer, asking) {
 }
 
 function confirmHtml(explorer, asking) {
-  const lines = confirmLines(explorer.area, asking, explorer.result?.rows ?? []).map((line) =>
+  const lines = confirmLines(asking.area, asking, explorer.result?.rows ?? []).map((line) =>
     `<li><span class="mono">${line.place}</span><span class="mono">${h(line.before)} → ${h(line.after)}</span>${line.text ? `<span class="mono">= ${h(line.text)}</span>` : ""}</li>`).join("");
   return askHtml(t("ex.manyConfirm", { n: asking.addresses.length }), t("ex.manyWhy"), [["raw-write-many", t("write.do")]], `<ul class="write-many-list">${lines}</ul>`);
 }
@@ -114,7 +125,7 @@ function confirmHtml(explorer, asking) {
 /** The question of *Write …* below the details of the chosen registers, behind the session unlock. */
 export function writeManyHtml(state) {
   const asking = state.asking;
-  if (asking?.kind !== "raw-write-many") return "";
+  if (asking?.kind !== "raw-write-many" || placeMoved(asking, state.explorer)) return "";
   if (!state.unlocked) return unlockHtml();
   return asking.step === "confirm" ? confirmHtml(state.explorer, asking) : valueFormHtml(state.explorer, asking);
 }
