@@ -336,3 +336,25 @@ async fn the_units_behind_gateways_are_a_second_step_and_a_stop_keeps_what_was_f
     assert!(report.devices.len() >= 2, "{report:?}");
     assert!(report.lines_searched.is_empty());
 }
+
+#[tokio::test]
+async fn a_gateway_asked_for_part_of_its_units_still_counts_as_not_searched() {
+    let gateway = common::gateway_answering_after(Duration::from_millis(2)).await;
+    let search = Arc::new(Search::default());
+    scan::search_units(
+        Arc::new(common::links()),
+        Endpoint::Tcp(gateway),
+        1,
+        8,
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    let report = search.report.lock().expect("report");
+    assert!(!report.devices.is_empty(), "{report:?}");
+    assert!(
+        report.lines_searched.is_empty(),
+        "units 9 to 247 were never asked: {report:?}"
+    );
+}

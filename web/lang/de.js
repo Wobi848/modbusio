@@ -342,6 +342,8 @@ export default {
   },
   errors: {
     searchRunning: "Eine Suche läuft; zuerst stoppen.",
+    subnetOrAddresses: "Ein Subnetz oder Adressen angeben, nicht beides.",
+    noAddresses: "Mindestens eine Adresse, einen Bereich oder ein Subnetz angeben.",
     analyserListens: "Die Busanalyse hört auf $1 mit; zuerst beenden.",
     notCapture: "keine pcapng- oder pcap-Datei",
     noRtuFrames: "$1 enthält keine RTU-Rahmen ($2 Pakete anderer Art)",

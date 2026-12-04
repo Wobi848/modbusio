@@ -16,6 +16,8 @@ const STORAGE_KEY = "modbusio.language";
 /** Server errors by pattern; each language names the key's text with $1, $2 for the parts. */
 const ERROR_PATTERNS = [
   [/^a search is running; stop it first$/, "searchRunning"],
+  [/^give a subnet or addresses, not both$/, "subnetOrAddresses"],
+  [/^give at least one address, range or subnet$/, "noAddresses"],
   [/^the bus analyser listens on (.+); stop it first$/, "analyserListens"],
   [/^not a pcapng or pcap file$/, "notCapture"],
   [/^(.+) holds no RTU frames \((\d+) packets of other kinds\)$/, "noRtuFrames"],

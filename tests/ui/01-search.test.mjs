@@ -14,8 +14,8 @@ export default {
     assert.ok(notes.some((note) => note.includes("answers every unit ID")), notes.join(" | "));
     assert.ok(notes.some((note) => note.includes("is a gateway")), notes.join(" | "));
     await searchGateway(page, "127.0.0.3", false, 4);
-    // the search from the dialog asked the gateway to its last unit chosen: no row of its own then
-    assert.equal(await page.locator(".row.gateway-row").count(), 0);
+    // the dialog asked units 1 to 8 only: the gateway still says its units were not all searched
+    assert.match(await page.textContent(".row.gateway-row"), /units not searched/);
     await searchGateway(page, "127.0.0.4", true, 7);
     const site = await api("site");
     assert.ok(site.devices.some((device) => device.key === `rtu-tcp:127.0.0.4:${SIM_PORT}/5`));

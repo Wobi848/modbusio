@@ -402,7 +402,8 @@ enum LineEnd {
 }
 
 /// Asks each of `units` on one line, one after the other, and counts each in the report's `done`.
-/// A line asked to its end is named in the report's `lines_searched`.
+/// A line asked to its end over every unit a gateway can have is named in the report's
+/// `lines_searched`; a part of the units (the dialog's own range) leaves the gateway unsearched.
 async fn units_on_line(
     links: &Links,
     endpoint: &Endpoint,
@@ -450,7 +451,7 @@ async fn units_on_line(
             count: damaged,
         });
     }
-    if end == LineEnd::Asked {
+    if end == LineEnd::Asked && GATEWAY_UNITS.into_iter().all(|unit| units.contains(&unit)) {
         search.update(|report| report.lines_searched.push(endpoint.clone()));
     }
     end

@@ -348,6 +348,8 @@ export default {
   },
   errors: {
     searchRunning: "Une recherche est en cours ; l'arrêter d'abord.",
+    subnetOrAddresses: "Indiquer un sous-réseau ou des adresses, pas les deux.",
+    noAddresses: "Indiquer au moins une adresse, une plage ou un sous-réseau.",
     analyserListens: "L'analyse de bus écoute sur $1 ; l'arrêter d'abord.",
     notCapture: "pas un fichier pcapng ou pcap",
     noRtuFrames: "$1 ne contient aucune trame RTU ($2 paquets d'autres types)",

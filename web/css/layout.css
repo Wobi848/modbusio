@@ -45,7 +45,8 @@
   .next-acts:has(.gateway-units) { flex-wrap: wrap; }
   .bar-acts:has(.gateway-units) { flex: 1 1 100%; }
   .gateway-units { flex: 1; min-width: 0; }
-  .gateway-units > button { width: 100%; justify-content: center; }
+  /* the long words (French, Italian) wrap instead of running off the screen */
+  .gateway-units > button { width: 100%; justify-content: center; white-space: normal; height: auto; min-height: 36px; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
   .toolbar .end { margin-left: 0; order: 2; }
