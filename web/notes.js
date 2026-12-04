@@ -5,11 +5,16 @@
 import { h } from "./html.js";
 import { counted, noteLine, noteText, t } from "./i18n.js";
 
-/** What names a note across redraws: its code with its values, not its place in the list. */
+/** The fields that say which thing a note is about; measured values (counts, times) are not among them. */
+const IDENTITY_FIELDS = ["code", "subnet", "address", "line", "port", "unit", "area", "first", "last", "cause"];
+
+/** What names a note across redraws: its code and what it is about, never a value that changes from one reading to the next. */
 export function noteKey(note) {
-  const { text, ...own } = note;
-  return JSON.stringify(own);
+  return JSON.stringify(IDENTITY_FIELDS.map((field) => note[field] ?? null));
 }
+
+/** The colour of a note: warnings and faults keep theirs, everything else informs. */
+const NOTE_LEVELS = { points_failed: "warn", explore_stopped: "err" };
 
 /** A device's notes: the server's, and "points could not be read" as a note of the same kind. */
 export function readingNotes(reading) {
@@ -50,7 +55,7 @@ function noteHtml(state, note, extra) {
   const key = noteKey(note);
   const open = line !== null && state.noteDetails.includes(key);
   const details = line === null ? "" : `<button type="button" class="quiet" data-act="note-details" data-note="${h(key)}" aria-expanded="${open}">${t("note.details")}</button>`;
-  return `<div class="strip info note">
+  return `<div class="strip ${NOTE_LEVELS[note.code] ?? "info"} note">
     <span class="note-line">${h(line ?? noteText(note))}</span>
     <span class="note-acts">${extra(note)}${details}<button type="button" class="quiet" data-act="hide-notes">${t("note.hide")}</button></span>
     ${open ? `<p class="note-technical">${h(noteText(note))}</p>` : ""}

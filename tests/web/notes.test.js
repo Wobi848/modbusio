@@ -108,3 +108,26 @@ test("an exploration that stopped is a note in words, the server's text behind D
   assert.ok(!noteStripsHtml(state, stoppedNotes(result)).includes("os error"));
   assert.deepEqual(stoppedNotes({ notes: [] }), []);
 });
+
+test("Hide and Details stay while live readings bring other values for the same notes", () => {
+  setLanguage("en");
+  const slow = (max_ms, failedCount) => ({ failed: failedCount, notes: [{ code: "slow_answers", unit: 3, max_ms, median_ms: max_ms / 2, text: "slow" }] });
+  const state = pageState({ selected: "k", readings: { k: slow(900, 2) } });
+  state.noteDetails = [noteKey(readingNotes(state.readings.k)[1])];
+  hideNotes(state);
+  state.readings.k = slow(1200, 3);
+  assert.equal(noteStripsHtml(state, readingNotes(state.readings.k)), "", "still hidden");
+  assert.match(hiddenNotesHtml(state), />2 notes</);
+  state.notesHidden = null;
+  assert.match(noteStripsHtml(state, readingNotes(state.readings.k)), /aria-expanded="true"/, "Details stay open");
+});
+
+test("warnings and faults keep their colour, other notes inform", () => {
+  setLanguage("en");
+  const state = pageState({ selected: "k", readings: { k: { failed: 1, notes: [gateway] } } });
+  const html = noteStripsHtml(state, readingNotes(state.readings.k));
+  assert.match(html, /strip warn note/);
+  assert.match(html, /strip info note/);
+  const stopped = { notes: [], stopped: { code: "open", text: "x" } };
+  assert.match(noteStripsHtml(pageState({ area: "explorer", explorer: { key: "k", result: stopped } }), stoppedNotes(stopped)), /strip err note/);
+});
