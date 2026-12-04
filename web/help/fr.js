@@ -87,7 +87,7 @@ export default {
     steps: [
       "Choisissez l’appareil dans Appareils et appuyez sur {btn:dev.explore}.",
       "Réglez {btn:ex.area}, {btn:ex.start} et {btn:ex.count}, puis {btn:ex.go}.",
-      "Sans liste, {btn:ex.mapGo} montre d’abord où l’appareil garde des données dans les quatre zones ; {btn:ex.mapOpen} explore une plage. Sur une ligne série ou par une passerelle, il dit d’abord combien de temps cela prend.",
+      "Sans liste, {btn:ex.mapGo} montre d’abord où l’appareil garde des données dans les quatre zones ; {btn:ex.mapOpen} explore une plage. Sur une ligne série ou par une passerelle trouvée par la recherche, il dit d’abord combien de temps cela prend au moins.",
       "{btn:ex.againGo} relit les registres trouvés au rythme de {btn:ex.every} ; une valeur qui a changé est marquée et comptée.",
       "Choisissez un registre qui change avec quelque chose de connu (une température, un compteur).",
       "Essayez {btn:ex.order} jusqu’à ce qu’une valeur de 32 bits soit plausible ; les valeurs sans sens sont atténuées.",

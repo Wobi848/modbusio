@@ -76,9 +76,11 @@ session unlock as the button; it never writes by itself).
   no faster than a round takes), marks a value that changed and counts its changes, so the
   register that follows the room temperature is found by looking. What you recognise goes into the
   device's profile with one click. *Map the device* asks all four areas over 0–65535 in blocks of
-  100, halving only where an address answers, and lists the ranges that exist (`HR 0–119`,
-  `IR 5000–5049`, coils none), each with *Open in Registers*. Read requests only; on a serial line
-  or through a gateway it first says how long it takes and asks; *Stop* keeps what was found.
+  100, halving only where an address answers, and lists the ranges that exist (the simulated
+  meter: `HR 100–101`, `HR 1000–1063`, `IR 5000–5049`, `coil 0–7`; *none found* for an area
+  without any), each with *Open in Registers*. Read requests only; on a serial line, RTU over TCP
+  or through a gateway the search found it first says how long it takes at least and asks; *Stop*
+  keeps what was found.
 - **Profiles**: what the registers of a kind of device mean: area, address, type, word order,
   factor and offset or a scale register, unit, state texts, writable with limits. **Import** the
   vendor's register list as CSV or Excel: the columns and the address convention (`40001`,

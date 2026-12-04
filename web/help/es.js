@@ -87,7 +87,7 @@ export default {
     steps: [
       "Elige el dispositivo en Equipos y pulsa {btn:dev.explore}.",
       "Ajusta {btn:ex.area}, {btn:ex.start} y {btn:ex.count}, y luego {btn:ex.go}.",
-      "Sin lista, {btn:ex.mapGo} muestra primero dónde guarda datos el equipo en las cuatro áreas; {btn:ex.mapOpen} explora un rango. En una línea serie o a través de una pasarela dice antes cuánto tarda.",
+      "Sin lista, {btn:ex.mapGo} muestra primero dónde guarda datos el equipo en las cuatro áreas; {btn:ex.mapOpen} explora un rango. En una línea serie o a través de una pasarela encontrada por la búsqueda dice antes cuánto tarda como mínimo.",
       "{btn:ex.againGo} vuelve a leer los registros encontrados al ritmo de {btn:ex.every}; un valor que cambió se marca y se cuenta.",
       "Elige un registro que cambie con algo conocido (una temperatura, un contador).",
       "Prueba {btn:ex.order} hasta que un valor de 32 bits sea plausible; los valores sin sentido se muestran atenuados.",

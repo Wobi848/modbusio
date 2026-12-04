@@ -87,7 +87,7 @@ export default {
     steps: [
       "Das Gerät unter Geräte wählen und {btn:dev.explore} drücken.",
       "{btn:ex.area}, {btn:ex.start} und {btn:ex.count} einstellen, dann {btn:ex.go}.",
-      "Ohne Liste zeigt {btn:ex.mapGo} zuerst, wo das Gerät in allen vier Bereichen Daten hat; {btn:ex.mapOpen} untersucht einen Bereich. Auf einer seriellen Leitung oder über ein Gateway sagt es vorher, wie lange es dauert.",
+      "Ohne Liste zeigt {btn:ex.mapGo} zuerst, wo das Gerät in allen vier Bereichen Daten hat; {btn:ex.mapOpen} untersucht einen Bereich. Auf einer seriellen Leitung oder über ein Gateway, das die Suche gefunden hat, sagt es vorher, wie lange es mindestens dauert.",
       "{btn:ex.againGo} liest die gefundenen Register im Takt von {btn:ex.every} wieder; ein geänderter Wert wird markiert und gezählt.",
       "Ein Register wählen, das sich mit etwas Bekanntem ändert (eine Temperatur, ein Zähler).",
       "{btn:ex.order} durchprobieren, bis ein 32-Bit-Wert plausibel ist; unsinnige Werte sind abgeschwächt dargestellt.",
