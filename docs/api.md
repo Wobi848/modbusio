@@ -95,7 +95,9 @@ and writes there fail with `not sent`: modbusio sends nothing on a trunk it list
 ## Sites and devices
 
 `GET /api/site` → `{id, name, devices: [{key, name, kind, line, unit, profile, profile_name, points,
-vendor, product, revision, server_id, limits}], gateways: [{address, units_searched}]}`. `gateways`
+vendor, product, revision, server_id, limits}], gateways: [{address, units_searched}], rts}`. `rts` is
+*Direction by RTS* per serial port, `{PORT: {before_ms, after_ms}}`; a port missing, or the field
+missing or empty, means off (`POST /api/site/rts`). `gateways`
 are the gateways a search found; `units_searched` is false until every unit behind it was asked
 (`POST /api/scan/gateways`, or `POST /api/scan/units` with its `tcp:` line). `limits` is what modbusio learnt: `{most_registers,
 most_bits, no_holes, single_register_write}`. `server_id` is what Report Server ID (0x11) told in

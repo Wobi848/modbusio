@@ -156,14 +156,22 @@ impl AppState {
     /// Turns direction by RTS on a serial port on (with its delays) or off, on the site and on
     /// the line: it opens again with it. No device key changes.
     pub async fn set_rts(&self, port: &str, rts: Option<RtsDirection>) -> Result<(), ApiError> {
-        {
+        let before = {
             let mut site = self.site.lock().expect("site lock");
             match rts {
                 Some(rts) => site.rts.insert(port.to_string(), rts),
                 None => site.rts.remove(port),
+            }
+        };
+        if let Err(error) = self.save_site() {
+            // the site in memory stays what the file and the open line have
+            let mut site = self.site.lock().expect("site lock");
+            match before {
+                Some(rts) => site.rts.insert(port.to_string(), rts),
+                None => site.rts.remove(port),
             };
+            return Err(error);
         }
-        self.save_site()?;
         self.use_site_rts().await;
         Ok(())
     }

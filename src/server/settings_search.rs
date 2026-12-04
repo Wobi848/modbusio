@@ -89,7 +89,7 @@ pub async fn start(
         ));
     }
     let search = begin(&state)?;
-    keep_rts(&state, &asking.trunk.port, request.rts).await?;
+    keep_rts(&state, &search, &asking.trunk.port, request.rts).await?;
     let links = state.links.clone();
     let task_search = search.clone();
     run(&state, search, async move {

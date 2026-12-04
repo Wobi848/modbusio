@@ -147,15 +147,22 @@ pub(super) fn check_rts(change: RtsChange) -> Result<(), ApiError> {
 
 /// Keeps what a search says about the adapter of its port on the site, where every later request
 /// to that port finds it.
+/// Keeps the search's RTS setting for `port`, after `begin`: when it cannot be kept, the search
+/// that was begun ends, or every later search would be refused as running.
 pub(super) async fn keep_rts(
     state: &Shared,
+    search: &Search,
     port: &str,
     change: RtsChange,
 ) -> Result<(), ApiError> {
-    match change {
-        Some(rts) => state.set_rts(port, rts).await,
-        None => Ok(()),
+    let Some(rts) = change else {
+        return Ok(());
+    };
+    let kept = state.set_rts(port, rts).await;
+    if kept.is_err() {
+        search.finish();
     }
+    kept
 }
 
 pub(super) fn serial_line(port: &str) -> Endpoint {
@@ -358,7 +365,7 @@ pub async fn scan_units(
     refuse_held(&state, &endpoint)?;
     let search = begin(&state)?;
     if let Endpoint::Serial(settings) = &endpoint {
-        keep_rts(&state, &settings.port, request.rts).await?;
+        keep_rts(&state, &search, &settings.port, request.rts).await?;
     }
     let links = state.links.clone();
     run(
@@ -457,7 +464,7 @@ pub async fn find_settings(
     check_rts(request.rts)?;
     refuse_held(&state, &serial_line(&request.port))?;
     let search = begin(&state)?;
-    keep_rts(&state, &request.port, request.rts).await?;
+    keep_rts(&state, &search, &request.port, request.rts).await?;
     let links = state.links.clone();
     let task_search = search.clone();
     run(&state, search.clone(), async move {
