@@ -25,7 +25,7 @@ export default {
     "dev.details": "Appareil …",
     "col.device": "Appareil", "col.line": "Ligne", "col.unit": "Unité", "col.profile": "Profil", "col.vendor": "Fabricant",
     "col.name": "Nom", "col.address": "Adresse", "col.value": "Valeur",
-    export: "Exporter", "more": "Plus …", "export.devicesCsv": "Liste des appareils (CSV)", "export.siteXlsx": "Toute l'installation (Excel, lit chaque appareil)",
+    "more": "Plus …", "export.devicesCsv": "Liste des appareils (CSV)", "export.siteXlsx": "Toute l'installation (Excel, lit chaque appareil)",
     "export.siteFile": "Installation comme fichier", "export.pointsCsv": "Points (CSV)", "export.pointsXlsx": "Points (Excel)",
     "dev.emptyTitle": "Pas encore d'appareils", "dev.emptyLead": "Chercher dans un réseau, derrière une passerelle ou sur une ligne série, ou ajouter un appareil à la main.",
     "dev.addByHand": "Ajouter un appareil …", "dev.added": "{name} ajouté.", "dev.addedSilent": "{name} ajouté, mais ne répond pas : {reason}. Vérifiez l'adresse et l'ID d'unité.", "dev.addHint": "Ligne et ID d'unité sous la forme tcp:IP:port/unité, rtu-tcp:IP:port/unité ou serial:PORT:VITESSE:TRAME/unité.",

@@ -25,7 +25,7 @@ export default {
     "dev.details": "Equipo …",
     "col.device": "Equipo", "col.line": "Línea", "col.unit": "Unidad", "col.profile": "Perfil", "col.vendor": "Fabricante",
     "col.name": "Nombre", "col.address": "Dirección", "col.value": "Valor",
-    export: "Exportar", "more": "Más …", "export.devicesCsv": "Lista de equipos (CSV)", "export.siteXlsx": "Toda la instalación (Excel, lee cada equipo)",
+    "more": "Más …", "export.devicesCsv": "Lista de equipos (CSV)", "export.siteXlsx": "Toda la instalación (Excel, lee cada equipo)",
     "export.siteFile": "Instalación como archivo", "export.pointsCsv": "Puntos (CSV)", "export.pointsXlsx": "Puntos (Excel)",
     "dev.emptyTitle": "Aún no hay equipos", "dev.emptyLead": "Buscar en una red, detrás de una pasarela o en una línea serie, o añadir un equipo a mano.",
     "dev.addByHand": "Añadir equipo …", "dev.added": "{name} añadido.", "dev.addedSilent": "{name} añadido, pero no responde: {reason}. Compruebe la dirección y el ID de unidad.", "dev.addHint": "Línea e ID de unidad como tcp:IP:puerto/unidad, rtu-tcp:IP:puerto/unidad o serial:PUERTO:VELOCIDAD:TRAMA/unidad.",

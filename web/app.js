@@ -92,6 +92,7 @@ window.modbusioBack = () => {
   else if (state.importing) state.importing = null;
   else if (state.menu) state.menu = null;
   else if (state.asking) state.asking = null;
+  else if (state.leaving) state.leaving = false;
   else if (state.selectedPoint || state.deviceDetailOpen) {
     state.selectedPoint = null;
     state.deviceDetailOpen = false;

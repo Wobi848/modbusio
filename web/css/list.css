@@ -160,9 +160,6 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 
 /* in the navigation pane the tree takes what is left between the devices tab and the other areas */
 .tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
-.tree-views { position: sticky; top: -8px; z-index: 1; padding: 0 12px 8px; background: var(--surface); }
-.tree-views .seg { display: flex; }
-.tree-views .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: 12.5px; }
 .node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: pointer; }
 .node:hover { background: var(--sunken); }
 .node.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 600; }

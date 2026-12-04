@@ -50,7 +50,7 @@ The port is opened and only read. The code that analyses gets a stream that can 
 type without `write`), so sending is impossible by construction, not by care. An RS-485 adapter
 with automatic direction only drives the line when bytes are written, so it stays silent.
 
-The sidebar, the page head and the status bar say "Listening only · sends nothing" while it runs.
+The navigation pane, the title bar and the status bar say "Listening only · sends nothing" while it runs.
 
 ### Connecting (in words on the empty page)
 
@@ -63,14 +63,14 @@ The empty page explains, with a small sketch:
 
 ### A new area: *Bus analyser*
 
-Its own area in the sidebar, after *Changed by you* (key 7; *Settings* moves to 8). Not on Android
-(no serial port there, concept section 10). The page head's next step is *Start listening*.
+Its own area in the navigation pane, after *Changed by you* (key 7; *Settings* moves to 8). Not on Android
+(no serial port there, concept section 10). The title bar's next step is *Start listening*.
 
 ```text
 ┌──────────────┬──────────────────────────────────────────────────────────────────────┐
 │ modbusio     │ Bus analyser                                  [Stop listening]       │
 │              │ COM3 · 19200 8E1 · listening only, sends nothing · 12:04 running     │
-│ ▣ Workspace 1├──────────────────────────────────────────────────────────────────────┤
+│ ▣ Devices   1├──────────────────────────────────────────────────────────────────────┤
 │ ⌕ Registers 2│ ⚠ Unit 12 does not answer 14 of 380 requests (4 %), always after a   │
 │ ▤ Profiles  3│   request to unit 5: unit 12 may need more time after a neighbour.   │
 │ ◉ Watch     4│ ⚠ The master reads HR 100–120 of unit 7 every cycle; the device      │
@@ -93,7 +93,7 @@ first, as *Listen first* does today; while the analyser runs, modbusio's own rea
 writes on that port are refused (`409`), so modbusio never becomes a second master by accident.
 Another port (a second adapter) stays usable.
 
-The analysis runs on when the page is left, like a recording; the sidebar shows a dot.
+The analysis runs on when the page is left, like a recording; the navigation pane shows a dot.
 
 ### The four views
 
@@ -206,7 +206,7 @@ New rows for `docs/concept.md` section 3.2 (entered there when built). Nothing e
 | Draft profile from the registers used | *Registers*, *Into a profile …* | `ui/08-analyser` |
 | Save as pcapng, open a pcapng file | *Export*, *Open file …* | `pcap.rs` (written file read back) |
 | Export units, exchanges, registers as CSV and Excel | *Export* | `export.rs` |
-| Pause, clear, keeps running when the page is left | page head, sidebar dot | `ui/08-analyser` |
+| Pause, clear, keeps running when the page is left | title bar, navigation pane dot | `ui/08-analyser` |
 | `modbusio analyse` | terminal | `cli.rs` |
 
 A new simulator **`simulated_trunk`** plays a whole trunk on a pseudo-terminal: a master polling

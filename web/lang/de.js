@@ -23,7 +23,7 @@ export default {
     "tree.label": "Anlage", "tree.mixed": "die Geräte an diesem Anschluss sind nicht alle gleich eingestellt", "dev.mixedSettings": "Die Geräte an {line} sind nicht alle gleich eingestellt: {list}. Ein Master erreicht nur die, die wie er eingestellt sind: alle auf dieselbe Einstellung bringen.", "tree.otherSettings": "anders eingestellt als die meisten Geräte an diesem Anschluss", "tree.problems": "{n} Probleme an diesem Gerät", "tree.open": "Aufklappen", "tree.close": "Zuklappen", "ws.leadProfile": "Profil {profile}, {n} Datenpunkte", "ws.leadProfileOne": "Profil {profile}, 1 Datenpunkt", "dev.details": "Gerät …",
     "col.device": "Gerät", "col.line": "Leitung", "col.unit": "Unit", "col.profile": "Profil", "col.vendor": "Hersteller",
     "col.name": "Name", "col.address": "Adresse", "col.value": "Wert",
-    export: "Export", "more": "Mehr …", "export.devicesCsv": "Geräteliste (CSV)", "export.siteXlsx": "Ganze Anlage (Excel, liest jedes Gerät)",
+    "more": "Mehr …", "export.devicesCsv": "Geräteliste (CSV)", "export.siteXlsx": "Ganze Anlage (Excel, liest jedes Gerät)",
     "export.siteFile": "Anlage als Datei", "export.pointsCsv": "Datenpunkte (CSV)", "export.pointsXlsx": "Datenpunkte (Excel)",
     "dev.emptyTitle": "Noch keine Geräte", "dev.emptyLead": "Ein Netz, die Units hinter einem Gateway oder eine serielle Leitung durchsuchen, oder ein Gerät von Hand hinzufügen.",
     "dev.addByHand": "Gerät hinzufügen …", "dev.added": "{name} hinzugefügt.", "dev.addedSilent": "{name} hinzugefügt, antwortet aber nicht: {reason}. Adresse und Unit-ID prüfen.", "dev.addHint": "Leitung und Unit-ID als tcp:IP:Port/Unit, rtu-tcp:IP:Port/Unit oder serial:PORT:GESCHWINDIGKEIT:FRAME/Unit.",

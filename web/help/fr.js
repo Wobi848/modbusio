@@ -6,7 +6,7 @@ export default {
     intro: "modbusio interroge chaque adresse du sous-réseau de l’installation sur le port Modbus et liste ce qui répond. Modbus n’a pas d’appel auquel tout appareil répond, chaque adresse est donc essayée.",
     steps: [
       "Reliez cet ordinateur au réseau de l’installation.",
-      "Ouvrez {btn:side.search} dans la barre latérale et choisissez {btn:search.tcp}.",
+      "Ouvrez {btn:side.search} dans le volet de navigation et choisissez {btn:search.tcp}.",
       "Choisissez {btn:search.adapter} qui mène à l’installation ; {btn:search.subnet} se remplit d’après lui.",
       "Appuyez sur {btn:search.start}. Les appareils apparaissent dans la liste dès qu’ils répondent.",
       "Choisissez un appareil. {btn:dev.read} lit ses points dès qu’il a un profil ; {btn:dev.explore} montre ce qu’il contient sans profil.",
@@ -71,7 +71,7 @@ export default {
       "Ouvrez {btn:tab.profiles} et appuyez sur {btn:prof.import} ; choisissez le fichier.",
       "Choisissez sous {btn:imp.device} un appareil de ce type : l’aperçu lit ses valeurs maintenant.",
       "Vérifiez {btn:imp.convention} : les listes comptent à partir de 0, de 1, ou écrivent 40001 pour le premier registre de maintien. Des valeurs plausibles dans l’aperçu montrent la bonne.",
-      "Appuyez sur {btn:imp.save}, puis donnez ce profil à l’appareil dans ses détails dans l’espace de travail.",
+      "Appuyez sur {btn:imp.save}, puis donnez ce profil à l’appareil dans ses détails dans Appareils.",
     ],
     causes: [
       "Chaque valeur est décalée d’un registre : l’autre convention est la bonne.",
@@ -83,7 +83,7 @@ export default {
     title: "Regarder les registres sans liste",
     intro: "L’explorateur de registres lit une plage d’adresses et montre chaque registre non signé, signé, en hexadécimal, en texte et, avec son voisin, comme nombre de 32 bits.",
     steps: [
-      "Choisissez l’appareil dans l’espace de travail et appuyez sur {btn:dev.explore}.",
+      "Choisissez l’appareil dans Appareils et appuyez sur {btn:dev.explore}.",
       "Réglez {btn:ex.area}, {btn:ex.start} et {btn:ex.count}, puis {btn:ex.go}.",
       "{btn:ex.againGo} relit les registres trouvés au rythme de {btn:ex.every} ; une valeur qui a changé est marquée et comptée.",
       "Choisissez un registre qui change avec quelque chose de connu (une température, un compteur).",
@@ -115,7 +115,7 @@ export default {
     title: "Surveiller et enregistrer des valeurs",
     intro: "La liste de surveillance montre ensemble des points choisis de plusieurs appareils ; l’enregistrement garde leurs valeurs dans le temps, en graphiques et en CSV ou Excel.",
     steps: [
-      "Choisissez un point dans l’espace de travail et activez la surveillance ou l’enregistrement dans ses détails.",
+      "Choisissez un point dans Appareils et activez la surveillance ou l’enregistrement dans ses détails.",
       "{btn:tab.watch} montre les points surveillés avec leurs valeurs actuelles.",
       "Ouvrez {btn:tab.recording}, choisissez l’intervalle et appuyez sur {btn:rec.start}.",
       "Dans un graphique, le pointeur nomme les valeurs à un instant ; une plage tracée avec lui est montrée de plus près.",
@@ -144,8 +144,8 @@ export default {
     title: "Emporter les données",
     intro: "Les listes et les valeurs quittent modbusio en fichiers CSV et Excel ; le trafic lui-même en capture pour Wireshark.",
     steps: [
-      "{btn:export} dans l’espace de travail : la liste des appareils, tout le site en Excel, ou le site en fichier à ouvrir sur un autre ordinateur.",
-      "Avec un appareil ouvert, {btn:export} propose ses points en CSV et Excel.",
+      "{btn:more} dans la barre de titre d’Appareils : la liste des appareils, tout le site en Excel, ou le site en fichier à ouvrir sur un autre ordinateur.",
+      "Avec un appareil ouvert, {btn:more} propose ses points en CSV et Excel.",
       "{btn:tab.recording} propose ce qui a été enregistré en CSV et Excel.",
       "Sous {btn:tab.settings}, {btn:cap.start} garde le trafic de modbusio en fichier pcapng.",
     ],

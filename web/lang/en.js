@@ -22,7 +22,7 @@ export default {
     "tree.label": "Site", "tree.mixed": "devices on this wire are not all set alike", "dev.mixedSettings": "The devices on {line} are not all set alike: {list}. A master reaches only those set as it is: bring them all to one setting.", "tree.otherSettings": "set otherwise than most devices on this wire", "tree.problems": "{n} problems on this device", "tree.open": "Open", "tree.close": "Close", "ws.leadProfile": "profile {profile}, {n} points", "ws.leadProfileOne": "profile {profile}, 1 point", "dev.details": "Device …",
     "col.device": "Device", "col.line": "Line", "col.unit": "Unit", "col.profile": "Profile", "col.vendor": "Vendor",
     "col.name": "Name", "col.address": "Address", "col.value": "Value",
-    export: "Export", "more": "More …", "export.devicesCsv": "Device list (CSV)", "export.siteXlsx": "Whole site (Excel, reads every device)",
+    "more": "More …", "export.devicesCsv": "Device list (CSV)", "export.siteXlsx": "Whole site (Excel, reads every device)",
     "export.siteFile": "Site as a file", "export.pointsCsv": "Points (CSV)", "export.pointsXlsx": "Points (Excel)",
     "dev.emptyTitle": "No devices yet", "dev.emptyLead": "Search a network, the units behind a gateway or a serial line, or add a device by hand.",
     "dev.addByHand": "Add device …", "dev.added": "{name} added.", "dev.addedSilent": "{name} added, but it does not answer: {reason}. Check the address and the unit ID.", "dev.addHint": "Line and unit ID as tcp:IP:port/unit, rtu-tcp:IP:port/unit or serial:PORT:SPEED:FRAME/unit.",

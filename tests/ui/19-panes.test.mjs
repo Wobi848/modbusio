@@ -139,6 +139,12 @@ export default {
     await page.click("#site-choice-leave");
     await page.waitForSelector("#leave-title:has-text('You wrote one value and did not put it back')");
     assert.equal(await page.locator(".modal [data-act]").count(), 3, "Stay, Leave anyway, Show what I changed");
+    // the Android back key closes the question first
+    assert.equal(JSON.parse(await page.evaluate(() => window.modbusioBack())).stepped, true);
+    await page.waitForSelector("#leave-title", { state: "detached" });
+    await page.click("#site-switch");
+    await page.click("#site-choice-leave");
+    await page.waitForSelector("#leave-title");
     await page.click("[data-act=leave-stay]");
     assert.equal(await page.locator(".modal").count(), 0);
     assert.equal(await page.textContent(".pagehead h1"), "Drive", "staying changes nothing");

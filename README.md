@@ -35,11 +35,11 @@ open a marked row, Escape to close.
   usual setting, after listening first and only while the plant's master is stopped, and names the
   devices set to another speed, parity or stop bits than the trunk.
 - **Devices**: the site's wires and devices in the navigation pane (a wire folds, marks devices set
-  unevenly and devices with problems, and chosen it lists its devices and can be removed), the
+  unevenly and devices with problems, and chosen it lists its devices and can be removed with *More …* → *Remove the line from the site*), the
   device list, a device's points from its profile as a quiet list grouped by plant part (bold only
   for a fault or a value you changed; *All, Faults, Changed by you* and *Areas ▾* narrow it;
-  *More …* holds live every two seconds, the device's data, exports, compare and print; *Leave the
-  site* is in the site field); the chosen point with its value, raw
+  *More …* holds *Live* (reads every two seconds), the device's data, exports, compare and print;
+  *Leave the site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
   request, no reading across gaps, 06 for single registers). A device's details ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
@@ -139,7 +139,7 @@ To try it without a plant, start the simulators on loopback addresses:
 ### New versions
 
 Once a day modbusio asks GitHub whether a newer release is out and, if so, shows a link to it in
-the sidebar. GitHub sees the computer's internet address, nothing else; modbusio never downloads or
+the navigation pane. GitHub sees the computer's internet address, nothing else; modbusio never downloads or
 installs anything. *Settings → About* switches the check off, and then modbusio does not go online
 at all. Without internet, as on most plants, nothing is shown.
 

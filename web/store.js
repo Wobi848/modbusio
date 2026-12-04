@@ -8,7 +8,7 @@ import { placeMenus } from "./menus.js";
 import { loadExplanations } from "./search-folds.js";
 
 export const AREAS = ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"];
-/** Pages reached from the sidebar's foot, outside the numbered areas. */
+/** Pages reached from the navigation pane's foot, outside the numbered areas. */
 export const OTHER_AREAS = ["settings", "help"];
 /** The rates *Read every* in *Registers* offers, in seconds (explore-again.js). */
 export const RATES = ["0.5", "1", "2", "5", "10"];
