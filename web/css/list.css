@@ -192,7 +192,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
 .exports a.quiet, .exports button { justify-content: flex-start; width: 100%; }
-.phone-back, .drawer-only { display: none; }
+.phone-back, .drawer-only, .view-select { display: none; }
 @media (min-width: 1000px) { .toolbar-head-tool { display: none; } }
 .empty { padding: 24px 20px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 .empty h2 { font-size: 15px; color: var(--text); }

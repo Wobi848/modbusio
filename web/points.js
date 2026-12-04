@@ -36,6 +36,12 @@ function viewButton(state, view, count) {
   return `<button type="button" data-act="point-view" data-view="${view}" aria-pressed="${state.pointView === view}">${t(`view.${view}`)} <span class="n ${count ? kind : ""}">${count}</span></button>`;
 }
 
+/** The same views as a select field, for a phone where the buttons would fill rows. */
+function viewSelect(state, counts) {
+  const options = VIEWS.map((view) => `<option value="${view}"${state.pointView === view ? " selected" : ""}>${t(`view.${view}`)} (${counts[view]})</option>`).join("");
+  return `<select id="view-select" class="view-select" aria-label="${t("view.label")}">${options}</select>`;
+}
+
 /** Only the areas the device has, each with its count, to tick several at once. */
 function areasMenu(state, points) {
   const open = state.menu === "areas";
@@ -52,7 +58,8 @@ function toolbarHtml(state, device, reading) {
   const views = VIEWS.map((view) => viewButton(state, view, counts[view])).join("");
   return `<div class="toolbar"><button type="button" class="quiet phone-back" data-act="select-device" data-key="">← ${t("tab.workspace")}</button>
     <input id="point-filter" type="search" placeholder="${t("pts.filter")}" aria-keyshortcuts="f" value="${h(state.pointFilter)}" autocomplete="off">
-    <span class="seg" role="group" aria-label="${t("view.label")}">${views}</span>
+    <span class="seg point-views" role="group" aria-label="${t("view.label")}">${views}</span>
+    ${viewSelect(state, counts)}
     <div class="end">${areasMenu(state, reading.points)}</div></div>`;
 }
 

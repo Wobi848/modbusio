@@ -7,7 +7,9 @@
 .brand { display: inline-flex; align-items: center; gap: 9px; padding: 2px 2px 4px; font-weight: 750; font-size: 16px; letter-spacing: -.01em; text-decoration: none; color: var(--text); }
 .brand img { width: 24px; height: 24px; }
 /* the folded head is for narrow screens (layout.css); the sidebar shows everything */
-.head-toggle { display: none; }
+.head-toggle, .areas-button { display: none; }
+/* on a phone Settings and Help stand in the list of areas (layout.css) */
+.side-foot { display: contents; }
 .head-more { display: contents; }
 .side .site-search { position: relative; display: block; }
 .side #site-search { width: 100%; padding-right: 30px; }

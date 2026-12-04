@@ -110,7 +110,7 @@ button.chip { height: 22px; border: 0; cursor: pointer; }
 .side-card .site-host { display: flex; margin: 2px 0 4px; }
 .side-card .site-switch { flex: 1; min-width: 0; justify-content: space-between; gap: 8px; padding: 0 10px; font-size: 15px; font-weight: 700; text-align: left; }
 .side-card .site-switch .site-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-card .site-switch .chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.areas-button .chevron, .side-card .site-switch .chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .side-card .side-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .side-card .side-detail { display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .side-card .side-detail .mono { overflow-wrap: anywhere; }
