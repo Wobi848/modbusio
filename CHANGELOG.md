@@ -46,6 +46,9 @@
 
 ### Added
 
+- *Map the device* in *Registers*: the ranges of all four areas over 0–65535, each with *Open in
+  Registers*. Read requests only; on a serial line or behind a gateway the search found it says
+  first about how long it takes and asks; *Stop* keeps what was found.
 - *Test connection* in *Add device …* and in a device's data: on TCP the connect time, then one
   read, each result in words (refused, no answer, an exception, answered in 23 ms). A connection
   that is open already is used, not cut. No ICMP ping.
