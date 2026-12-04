@@ -209,7 +209,9 @@ fn text_registers(text: &str, registers: usize) -> Vec<u16> {
 }
 
 /// An electricity meter on TCP: floats in ABCD in the input registers, energy as u32 Wh, two
-/// holding registers for its settings, identification (43/14 and Report Server ID).
+/// holding registers for its settings, identification (43/14 and Report Server ID). Its ranges lie
+/// far apart in all four areas, for *Map the device*: HR 100–101 and 1000–1063, IR 0–15, 20–21 and
+/// 5000–5049, coils 0–7, discrete inputs 0–3 and 100–103.
 pub fn energy_meter() -> Device {
     let mut device = Device {
         name: "EM-340 energy meter",
@@ -235,6 +237,21 @@ pub fn energy_meter() -> Device {
     device.holding.insert(100, 50);
     device.holding.insert(101, 1);
     device.read_only.push(101);
+    // a table of tariff settings far from the rest
+    for offset in 0..64 {
+        device.holding.insert(1000 + offset, 0);
+    }
+    // the last 50 quarter-hour demands, in W
+    for offset in 0..50 {
+        device.input.insert(5000 + offset, 1200 + offset * 10);
+    }
+    // relay outputs, the inputs of the tariff and pulse terminals, the alarm states
+    for address in 0..8 {
+        device.coils.insert(address, false);
+    }
+    for address in [0, 1, 2, 3, 100, 101, 102, 103] {
+        device.discrete.insert(address, address == 0);
+    }
     device
 }
 

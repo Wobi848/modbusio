@@ -75,7 +75,10 @@ session unlock as the button; it never writes by itself).
   *Read again* every 0.5 to 10 s reads the addresses found (read requests only; on a serial line
   no faster than a round takes), marks a value that changed and counts its changes, so the
   register that follows the room temperature is found by looking. What you recognise goes into the
-  device's profile with one click.
+  device's profile with one click. *Map the device* asks all four areas over 0–65535 in blocks of
+  100, halving only where an address answers, and lists the ranges that exist (`HR 0–119`,
+  `IR 5000–5049`, coils none), each with *Open in Registers*. Read requests only; on a serial line
+  or through a gateway it first says how long it takes and asks; *Stop* keeps what was found.
 - **Profiles**: what the registers of a kind of device mean: area, address, type, word order,
   factor and offset or a scale register, unit, state texts, writable with limits. **Import** the
   vendor's register list as CSV or Excel: the columns and the address convention (`40001`,
@@ -145,7 +148,8 @@ On Linux the user must be in the group `dialout` once to open a serial port.
 To try it without a plant, start the simulators on loopback addresses:
 
 - `cargo run --example simulated_meter -- 127.0.0.2 5020` an electricity meter on Modbus TCP,
-  answering every unit, floats in ABCD, identification (43/14 and Report Server ID);
+  answering every unit, floats in ABCD, identification (43/14 and Report Server ID), ranges far
+  apart in all four areas for *Map the device*;
   `--one-connection` takes one connection at a time.
 - `cargo run --example simulated_gateway -- 127.0.0.3 5020` a gateway with a heat meter (unit 1,
   floats CDAB, a scale register), a drive (unit 2, gaps, 16 registers per request, refuses 16 for
