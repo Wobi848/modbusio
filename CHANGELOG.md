@@ -4,6 +4,11 @@
 
 ### Changed
 
+- The search settings are shorter: fields most searches leave empty sit in the groups *Narrow the
+  search*, *Slow devices* and, on a serial line, *Check the line*; a group opens by itself when
+  something is set in it and names it in its title. The explanations show with *Show explanations*
+  (kept in this browser); the warning that another master on a serial line would collide always
+  shows. *Cancel* and *Search* stay visible, also on a phone.
 - A point's details read in the order of the work: the value, then *Change value …*, *Watch* and *Record*
   in one row, then how it is read (type, word order, scale, raw registers, the readings in the other
   word orders, *Show in Registers*), the details, and the technical details folded. The address shows

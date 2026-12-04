@@ -1,4 +1,4 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, open, openFold } from "./helpers.mjs";
 
 export default {
   name: "devices at other settings: asked first, listened first, named and joined at theirs",
@@ -11,7 +11,9 @@ export default {
     await page.selectOption("#search-port-serial", port);
     await page.selectOption("#search-baud", "19200");
     await page.selectOption("#search-frame", "8E1");
+    await openFold(page, "narrow");
     await page.fill("#search-to", "6");
+    await openFold(page, "line");
     // first a question with the time it takes and what it sends
     await page.click("[data-act=other-settings-ask]");
     await page.waitForSelector(".modal .ask:has-text('Ask every unit at every setting?')");

@@ -7,6 +7,7 @@ import { noteText, t } from "./i18n.js";
 import { askHtml } from "./asking.js";
 import { resizeHandle } from "./panels.js";
 import { siteProblems } from "./problems.js";
+import { explanationsButtonHtml, foldGroupHtml, foldLabel, hintHtml } from "./search-folds.js";
 
 const AREA_ICONS = {
   workspace: ICON('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/>'),
@@ -106,7 +107,7 @@ export function statusHtml(state) {
     <span class="chips">${unlocked}${changed}${recording}${analyser}${capture}</span>`;
 }
 
-const field = (id, label, input, hint = "") => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>${hint ? `<dd class="hint">${hint}</dd>` : ""}`;
+const field = (state, id, label, input, hint = "") => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>${hint ? hintHtml(state, hint) : ""}`;
 
 function adapterOptions(state) {
   const options = state.adapters.map((adapter) => {
@@ -135,22 +136,53 @@ const input = (id, key, state, placeholder = "", mono = true) =>
   `<input id="${id}" data-search="${key}" class="${mono ? "mono" : ""}" placeholder="${h(placeholder)}" value="${h(state.search[key])}">`;
 
 function tcpFields(state) {
-  return `${field("search-interface", t("search.adapter"), `<select id="search-interface" data-search="interface">${adapterOptions(state)}</select>`)}
-    ${field("search-subnet", t("search.subnet"), input("search-subnet", "subnet", state, "192.168.10.0/24"), t("search.subnetHint"))}
-    ${field("search-port", t("search.port"), input("search-port", "port", state, "502"))}`;
+  return `${field(state, "search-interface", t("search.adapter"), `<select id="search-interface" data-search="interface">${adapterOptions(state)}</select>`)}
+    ${field(state, "search-subnet", t("search.subnet"), input("search-subnet", "subnet", state, "192.168.10.0/24"), t("search.subnetHint"))}
+    ${field(state, "search-port", t("search.port"), input("search-port", "port", state, "502"))}`;
 }
 
-function rangeFields(state, timeoutHint) {
-  return `${field("search-from", t("search.from"), input("search-from", "from", state, "1"))}
-    ${field("search-to", t("search.to"), input("search-to", "to", state, "247"))}
-    ${field("search-timeout", t("search.timeout"), input("search-timeout", "timeout", state, timeoutHint), t("search.timeoutHint"))}`;
+/** What is set in the groups of a search, by each field's own default; the titles of the groups name it. */
+export function narrowParts(search) {
+  const parts = [];
+  if (search.from && search.from !== "1") parts.push(t("search.foldFirst", { unit: search.from }));
+  if (search.to && search.to !== "247") parts.push(t("search.foldLast", { unit: search.to }));
+  return parts;
+}
+
+export function slowParts(search) {
+  const parts = [];
+  if (search.timeout) parts.push(t("search.foldWait", { ms: search.timeout }));
+  if (search.mode === "serial" && search.retries && search.retries !== "0") parts.push(t("search.foldRetries", { retries: search.retries }));
+  return parts;
+}
+
+const narrowFields = (state) => `<dl class="facts">${field(state, "search-from", t("search.from"), input("search-from", "from", state, "1"))}
+    ${field(state, "search-to", t("search.to"), input("search-to", "to", state, "247"))}</dl>`;
+
+function slowFields(state, timeoutHint) {
+  const retries = state.search.mode === "serial" ? field(state, "search-retries", t("search.retries"), input("search-retries", "retries", state, "0")) : "";
+  return `<dl class="facts">${field(state, "search-timeout", t("search.timeout"), input("search-timeout", "timeout", state, timeoutHint), t("search.timeoutHint"))}${retries}</dl>`;
+}
+
+/** Names what is set in the titles of the groups while it is typed, without drawing the dialog anew (that would take the field from the hand). */
+export function refreshFoldTitles(search) {
+  const titles = { narrow: [t("search.foldNarrow"), narrowParts(search)], slow: [t("search.foldSlow"), slowParts(search)] };
+  for (const [name, [title, parts]] of Object.entries(titles)) {
+    const label = document.querySelector(`#fold-${name} span:last-child`);
+    if (label) label.textContent = foldLabel(title, parts);
+  }
+}
+
+/** The two groups of fields most searches leave empty. */
+function foldedRangeFields(state, timeoutHint) {
+  return `${foldGroupHtml(state, "narrow", t("search.foldNarrow"), narrowParts(state.search), narrowFields(state))}
+    ${foldGroupHtml(state, "slow", t("search.foldSlow"), slowParts(state.search), slowFields(state, timeoutHint))}`;
 }
 
 function gatewayFields(state) {
-  return `${field("search-gateway", t("search.gatewayAddress"), input("search-gateway", "gateway", state, "192.168.10.50:502"))}
+  return `${field(state, "search-gateway", t("search.gatewayAddress"), input("search-gateway", "gateway", state, "192.168.10.50:502"))}
     <dt>${t("search.framing")}</dt><dd><label class="check"><input type="checkbox" id="search-rtu" data-search-check="gatewayRtu"${state.search.gatewayRtu ? " checked" : ""}> ${t("search.rtuOverTcp")}</label></dd>
-    <dd class="hint">${t("search.rtuOverTcpHint")}</dd>
-    ${rangeFields(state, "500")}`;
+    ${hintHtml(state, t("search.rtuOverTcpHint"))}`;
 }
 
 /** Notes of a search that tell good news rather than a fault. */
@@ -214,11 +246,17 @@ function serialFields(state) {
   const bauds = ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"].map((baud) =>
     `<option${baud === state.search.baud ? " selected" : ""}>${baud}</option>`).join("");
   const frames = ["8E1", "8N1", "8N2", "8O1"].map((frame) => `<option${frame === state.search.frame ? " selected" : ""}>${frame}</option>`).join("");
-  return `${field("search-port-serial", t("search.serialPort"), `<select id="search-port-serial" data-search="serialPort">${portOptions(state)}</select>`)}
-    ${field("search-baud", t("search.baud"), `<select id="search-baud" data-search="baud">${bauds}</select>`)}
-    ${field("search-frame", t("search.frame"), `<select id="search-frame" data-search="frame">${frames}</select>`, t("search.frameHint"))}
-    ${rangeFields(state, "300")}
-    ${field("search-retries", t("search.retries"), input("search-retries", "retries", state, "0"))}`;
+  return `${field(state, "search-port-serial", t("search.serialPort"), `<select id="search-port-serial" data-search="serialPort">${portOptions(state)}</select>`)}
+    ${field(state, "search-baud", t("search.baud"), `<select id="search-baud" data-search="baud">${bauds}</select>`)}
+    ${field(state, "search-frame", t("search.frame"), `<select id="search-frame" data-search="frame">${frames}</select>`, t("search.frameHint"))}`;
+}
+
+/** The line's own tools as a group of their own, their results right under them. */
+function lineToolsGroup(state) {
+  const body = `<div class="tools"><button type="button" class="tonal" data-act="listen">${t("search.listen")}</button><button type="button" class="tonal" data-act="find-settings">${t("search.findSettings")}</button><button type="button" class="tonal" data-act="other-settings-ask">${t("search.otherSettings")}</button></div>
+    ${listenedHtml(state)}${otherSettingsAskHtml(state)}${findingHtml(state)}`;
+  const showsResult = Boolean(state.listened || state.asking?.kind === "other-settings" || state.findingSettings);
+  return foldGroupHtml(state, "line", t("search.lineTools"), [], `<div class="line-tools">${body}</div>`, showsResult);
 }
 
 /** The search settings: where to look, and the search itself as the one main button. */
@@ -226,16 +264,18 @@ export function dialogHtml(state) {
   if (state.menu !== "search") return "";
   const mode = state.search.mode;
   const fields = mode === "serial" ? serialFields(state) : mode === "gateway" ? gatewayFields(state) : tcpFields(state);
-  // the line's own tools in a block of their own, their results right under them; the footer
-  // keeps only cancel and the search itself
-  const lineTools = mode === "serial" ? `<section class="line-tools" aria-labelledby="line-tools-title"><span class="cap" id="line-tools-title">${t("search.lineTools")}</span>
-    <div class="tools"><button type="button" class="tonal" data-act="listen">${t("search.listen")}</button><button type="button" class="tonal" data-act="find-settings">${t("search.findSettings")}</button><button type="button" class="tonal" data-act="other-settings-ask">${t("search.otherSettings")}</button></div>
-    ${listenedHtml(state)}${otherSettingsAskHtml(state)}${findingHtml(state)}</section>` : "";
-  return `<div class="modal"><div class="modal-box search-settings" data-keep="search-settings" role="dialog" aria-modal="true" aria-labelledby="search-title">
-    <h2 id="search-title">${t("search.title")}</h2>
-    <p class="sub">${t(`search.lead.${mode}`)}</p>
-    <dl class="facts">${modeChoice(state)}${fields}</dl>
-    ${lineTools}
+  const groups = mode === "tcp" ? "" : foldedRangeFields(state, mode === "serial" ? "300" : "500");
+  const lead = state.explanations ? `<p class="sub">${t(`search.lead.${mode}`)}</p>` : "";
+  // Safety: never behind "Show explanations"; a second master on a serial line collides.
+  const warning = mode === "serial" ? `<p class="line-warning" role="note">${t("search.lineWarning")}</p>` : "";
+  return `<div class="modal"><div class="modal-box search-settings" role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="settings-head"><h2 id="search-title">${t("search.title")}</h2>${explanationsButtonHtml(state)}</div>
+    <div class="settings-body" data-keep="search-settings">
+      ${warning}${lead}
+      <dl class="facts">${modeChoice(state)}${fields}</dl>
+      ${groups}
+      ${mode === "serial" ? lineToolsGroup(state) : ""}
+    </div>
     <div class="acts"><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button><button type="button" data-act="search">${t("search.start")}</button></div>
   </div></div>`;
 }

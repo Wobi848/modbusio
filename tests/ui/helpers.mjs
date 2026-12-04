@@ -23,6 +23,11 @@ export async function devicesListed(page, count) {
   await page.waitForFunction((n) => document.querySelectorAll(".row.mdevices:not(.head)").length === n && !document.querySelector("[data-act=stop-search]"), count, { timeout: 30000 });
 }
 
+/** Opens a group of the search settings ("narrow", "slow", "line") unless it is open. */
+export async function openFold(page, name) {
+  if ((await page.getAttribute(`#fold-${name}`, "aria-expanded")) !== "true") await page.click(`#fold-${name}`);
+}
+
 /** Searches the simulators' subnet from the search settings. */
 export async function searchSubnet(page) {
   await page.click("#search-settings");
@@ -39,7 +44,9 @@ export async function searchGateway(page, address = "127.0.0.3", rtu = false, ex
   await page.click("#mode-gateway");
   await page.fill("#search-gateway", `${address}:${SIM_PORT}`);
   if (rtu) await page.check("#search-rtu");
+  await openFold(page, "narrow");
   await page.fill("#search-to", "8");
+  await openFold(page, "slow");
   await page.fill("#search-timeout", "300");
   await page.click(".modal [data-act=search]");
   await devicesListed(page, expected);
