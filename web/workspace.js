@@ -6,7 +6,7 @@ import { RECORD_ICON, WATCH_ICON } from "./icons.js";
 import { listBorders } from "./panels.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { codeText, counted, currentLocale, localNumber, t } from "./i18n.js";
-import { noteStripsHtml } from "./notes.js";
+import { noteStripsHtml, readingNotes } from "./notes.js";
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
@@ -273,8 +273,7 @@ function pointsHtml(state, device) {
     <div class="end"><button type="button" class="quiet narrow-only" data-act="open-device-detail">${t("dev.details")}</button><label class="check"><input type="checkbox" id="live" data-act="toggle-live"${state.live ? " checked" : ""}> ${t("pts.live")}</label>
     <button type="button" class="quiet" data-act="print-open" title="${t("print.openHint")}">${t("print.open")}</button>
     <button type="button" class="tonal" data-act="read-device">${t("pts.readAgain")}</button></div></div>`;
-  const failed = reading.failed ? `<div class="strip warn">${counted("pts.failed", reading.failed)}</div>` : "";
-  const shown = `${failed}${noteStripsHtml(state, reading.notes)}`;
+  const shown = noteStripsHtml(state, readingNotes(reading));
   const strips = shown ? `<div class="strips">${shown}</div>` : "";
   const sort = state.sorts.points;
   const head = `<div class="row mpoints head" role="row">${sortHead(t("col.name"), "points", "name", sort)}${sortHead(t("col.address"), "points", "address", sort)}${sortHead(t("col.value"), "points", "value", sort, "num")}<span></span></div>`;

@@ -303,6 +303,7 @@ export default {
     refused_every_time: "La unidad {unit} rechaza siempre {area} {first}–{last} (excepción {exception}). La lista de registros del maestro no coincide con el dispositivo.",
     slow_answers: "La unidad {unit} responde despacio (hasta {max_ms} ms). Hacer que el maestro espere más.",
     no_host_open: "Ninguna dirección de {subnet} tiene abierto el puerto {port}. Comprobar subred, puerto y un posible cortafuegos.",
+    explore_stopped: "La exploración se detuvo: {cause}. Comprobar la conexión y el dispositivo, luego explorar de nuevo.",
   },
   notes: {
     line_failed: "La consulta en {line} se detuvo: {reason}.",

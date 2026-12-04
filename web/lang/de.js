@@ -297,6 +297,7 @@ export default {
     refused_every_time: "Unit {unit} lehnt {area} {first}–{last} jedes Mal ab (Ausnahme {exception}). Die Registerliste des Masters passt nicht zum Gerät.",
     slow_answers: "Unit {unit} antwortet langsam (bis zu {max_ms} ms). Den Master länger warten lassen.",
     no_host_open: "Keine Adresse in {subnet} hat Port {port} offen. Subnetz, Port und eine Firewall prüfen.",
+    explore_stopped: "Das Erkunden brach ab: {cause}. Verbindung und Gerät prüfen, dann erneut erkunden.",
   },
   notes: {
     line_failed: "Die Abfrage auf {line} brach ab: {reason}.",

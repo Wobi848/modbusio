@@ -5,7 +5,7 @@ import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { askHtml, unlockHtml } from "./asking.js";
 import { codeText, localNumber, t } from "./i18n.js";
-import { noteStripsHtml } from "./notes.js";
+import { noteStripsHtml, stoppedNotes } from "./notes.js";
 import { RATES, deviceName, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
 import { markedFor } from "./explore-again.js";
@@ -102,9 +102,8 @@ function tableHtml(state) {
   const missing = result.rows.length - result.found;
   const strips = [
     `<div class="strip info">${t("ex.found", { found: result.found, missing })} <button type="button" class="quiet" data-act="toggle-missing">${state.explorer.showMissing ? t("ex.hideMissing") : t("ex.showMissing")}</button></div>`,
-    noteStripsHtml(state, result.notes, (note) => (note.code === "word_order" && note.order !== state.explorer.order
+    noteStripsHtml(state, [...(result.notes ?? []), ...stoppedNotes(result)], (note) => (note.code === "word_order" && note.order !== state.explorer.order
       ? `<button type="button" class="quiet" data-act="explore-order" data-order="${note.order}">${t("ex.useOrder", { order: note.order })}</button>` : "")),
-    ...(result.stopped ? [`<div class="strip err">${h(codeText(result.stopped.code))}: ${h(result.stopped.text)}</div>`] : []),
     ...againStrips(state.explorer),
   ].join("");
   return `<div class="strips">${strips}</div><div class="rows" data-keep="registers" role="listbox">${head}${shown.map((row) => rowHtml(state, row)).join("")}</div>`;

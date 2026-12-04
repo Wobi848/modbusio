@@ -15,7 +15,7 @@ import { setUpdateCheck } from "./update.js";
 import { nextSort } from "./sorting.js";
 import { refreshFoldTitles } from "./shell.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
-import { showNotesAgain } from "./notes.js";
+import { hideNotes, showNotesAgain } from "./notes.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -122,7 +122,8 @@ export async function readDevice(quiet = false) {
   }
   const answer = await attempt(() => api.read(device.key));
   state.busy = null;
-  showNotesAgain(state);
+  // the live reading must not undo Hide or close Details: only the user's own reading brings notes back
+  if (!quiet) showNotesAgain(state);
   // the time it was read: the same values read again still show they were read
   if (answer) state.readings[device.key] = { ...answer, readAt: new Date() };
   render();
@@ -330,12 +331,12 @@ export const actions = {
     [...document.querySelectorAll("[data-act=note-details]")].find((button) => button.dataset.note === key)?.focus();
   },
   "hide-notes": () => {
-    state.notesHidden = true;
+    hideNotes(state);
     render();
     document.querySelector(".notes-chip")?.focus();
   },
   "show-notes": () => {
-    state.notesHidden = false;
+    state.notesHidden = null;
     render();
     document.querySelector(".strip.note [data-act=hide-notes]")?.focus();
   },

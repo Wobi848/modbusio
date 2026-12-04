@@ -303,6 +303,7 @@ export default {
     refused_every_time: "L'unité {unit} refuse {area} {first}–{last} à chaque fois (exception {exception}). La liste de registres du maître ne correspond pas à l'appareil.",
     slow_answers: "L'unité {unit} répond lentement (jusqu'à {max_ms} ms). Faire attendre le maître plus longtemps.",
     no_host_open: "Aucune adresse de {subnet} n'a le port {port} ouvert. Vérifier le sous-réseau, le port et un éventuel pare-feu.",
+    explore_stopped: "L'exploration s'est arrêtée : {cause}. Vérifier la connexion et l'appareil, puis explorer de nouveau.",
   },
   notes: {
     line_failed: "L'interrogation sur {line} s'est arrêtée : {reason}.",

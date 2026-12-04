@@ -115,7 +115,7 @@ export function counted(key, n, values = {}) {
 
 /** A note's text with its values; a reason is a server error, in the page's language where it is a known one. */
 function fillNote(text, note) {
-  return text.replace(/\{(\w+)\}/g, (_, name) => (name === "reason" ? errorText(note[name] ?? "") : note[name] ?? ""));
+  return text.replace(/\{(\w+)\}/g, (_, name) => (name === "reason" ? errorText(note[name] ?? "") : name === "cause" ? codeText(note[name]) : note[name] ?? ""));
 }
 
 /** A note from the server ({code, ...values, text}) in the current language, whole. */

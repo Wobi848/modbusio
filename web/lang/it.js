@@ -303,6 +303,7 @@ export default {
     refused_every_time: "L'unità {unit} rifiuta ogni volta {area} {first}–{last} (eccezione {exception}). L'elenco registri del master non corrisponde al dispositivo.",
     slow_answers: "L'unità {unit} risponde lentamente (fino a {max_ms} ms). Far attendere di più il master.",
     no_host_open: "Nessun indirizzo in {subnet} ha la porta {port} aperta. Controllare sottorete, porta ed eventuale firewall.",
+    explore_stopped: "L'esplorazione si è interrotta: {cause}. Controllare la connessione e il dispositivo, poi esplorare di nuovo.",
   },
   notes: {
     line_failed: "L'interrogazione su {line} si è fermata: {reason}.",

@@ -296,6 +296,7 @@ export default {
     refused_every_time: "Unit {unit} refuses {area} {first}–{last} every time (exception {exception}). The master's register list does not match the device.",
     slow_answers: "Unit {unit} answers slowly (up to {max_ms} ms). Make the master wait longer.",
     no_host_open: "No address in {subnet} has port {port} open. Check subnet, port and any firewall.",
+    explore_stopped: "Exploring stopped: {cause}. Check the connection and the device, then explore again.",
   },
   notes: {},
   errors: {},
