@@ -158,7 +158,7 @@ export default {
     "an.notes": "{n} notes", "an.notesOne": "1 note", "an.notesResize": "Drag to give the notes or the table more room, double-click for the automatic height",
     "log.lead": "Every write, with the value before it.", "log.leadStanding": "{n} values written are not put back yet.",
     "log.count": "{n} writes", "log.countOne": "1 write", "log.leadStandingOne": "1 value written is not put back yet.", "log.restoreOne": "Put it back", "log.restoreOneAsk": "Put back the old value of this write?", "log.restoreAll": "Put back all {n}", "log.restore": "Put back", "log.number": "No.", "log.time": "Time",
-    "log.where": "Where", "log.change": "Before → written", "log.refused": "refused", "log.keptOther": "device kept another value", "log.pending": "not completed",
+    "log.where": "Where", "log.change": "Before → written", "log.refused": "refused", "log.keptOther": "device kept another value", "log.pending": "not completed", "log.uncertain": "maybe written", "log.uncertainWhy": "modbusio stopped while this write was under way and could not read the device since: whether it took the value is not known. Put back writes the old value.",
     "log.restores": "puts back {n}", "log.standing": "still written", "log.emptyTitle": "Nothing written yet",
     "log.emptyLead": "Values written from the workspace or the explorer show here, each with the value it replaced.",
     "log.restoreAsk": "Put back the old value of write {n}?", "log.restoreAllAsk": "Put back the old values of all {n} writes?",

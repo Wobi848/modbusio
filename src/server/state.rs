@@ -119,6 +119,24 @@ impl AppState {
         self.data_dir.as_ref().map(|dir| dir.join(storage::JOURNAL))
     }
 
+    /// Settles the writes left pending in the log by a modbusio that stopped while sending.
+    pub async fn settle_left_over(&self) {
+        let path = self.journal_path();
+        let settled = crate::write::settle_left_over(
+            &self.links,
+            &self.journal,
+            path.as_deref(),
+            crate::links::ANSWER_TIMEOUT,
+        )
+        .await;
+        if let Err(error) = settled {
+            self.load_problems
+                .lock()
+                .expect("problems lock")
+                .push(format!("the write log could not be saved: {error}"));
+        }
+    }
+
     /// The write log, with what another modbusio wrote into the same data folder meanwhile.
     pub fn journal(&self) -> MutexGuard<'_, Journal> {
         crate::write::up_to_date(&self.journal, self.journal_path().as_deref())

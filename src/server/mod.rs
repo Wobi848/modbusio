@@ -178,7 +178,13 @@ pub async fn serve(
     if let Some(open) = open {
         window::open_page(open, &url);
     }
-    axum::serve(listener, router(Arc::new(state)))
+    let state = Arc::new(state);
+    // in the background: reading back may wait for devices that do not answer
+    tokio::spawn({
+        let state = state.clone();
+        async move { state.settle_left_over().await }
+    });
+    axum::serve(listener, router(state))
         .await
         .context("the web server stopped")
 }

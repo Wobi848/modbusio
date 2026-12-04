@@ -73,6 +73,7 @@ function entryRow(state, entry) {
   const place = `${entry.point ? `${h(entry.point)} · ` : ""}<span class="mono whole">${areaShort(entry.area)} ${entry.address}</span>`;
   const outcome = entry.error ? `<span class="chip err" title="${h(entry.error)}">${t("log.refused")}</span>`
     : entry.pending ? `<span class="chip warn">${t("log.pending")}</span>`
+    : entry.uncertain ? `<span class="chip warn" title="${h(t("log.uncertainWhy"))}">${t("log.uncertain")}</span>`
     : entry.kept_other ? `<span class="chip warn">${t("log.keptOther")}</span>`
       : entry.restores ? `<span class="chip">${t("log.restores", { n: entry.restores })}</span>`
         : entry.standing ? `<span class="chip warn">${t("log.standing")}</span>` : "";
@@ -85,7 +86,8 @@ function entryRow(state, entry) {
 function restoreText(state, entry) {
   const device = deviceOf(state, entry.device);
   const place = [device ? deviceName(device) : entry.device, entry.point, `${areaShort(entry.area)} ${entry.address}`].filter(Boolean).join(" · ");
-  return h(t("log.restoreWhat", { value: localNumber(entry.original_text ?? "–"), place }));
+  const what = t("log.restoreWhat", { value: localNumber(entry.original_text ?? "–"), place });
+  return h(entry.uncertain ? `${what} ${t("log.uncertainWhy")}` : what);
 }
 
 function viewChanged(state) {

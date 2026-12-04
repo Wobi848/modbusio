@@ -46,6 +46,10 @@ pub struct Entry {
     /// in the file means modbusio stopped while the write was under way.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pending: bool,
+    /// Left pending by a modbusio that stopped while sending, and not readable since: whether
+    /// the device took the write is not known. It stands, so that the old value can be put back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub uncertain: bool,
 }
 
 impl Entry {
@@ -64,6 +68,20 @@ impl Entry {
 
     fn place(&self) -> (String, Area, u16) {
         (self.device.clone(), self.area, self.address)
+    }
+
+    /// `later` is the completed line of this pending one: the same number for the same write. The
+    /// command line and the server can give the same number to writes of their own.
+    pub fn completed_by(&self, later: &Entry) -> bool {
+        self.pending && !later.pending && self.same_write(later)
+    }
+
+    /// Lines of the same write, pending or completed.
+    fn same_write(&self, other: &Entry) -> bool {
+        self.id == other.id
+            && self.time == other.time
+            && self.place() == other.place()
+            && self.written == other.written
     }
 }
 
@@ -285,6 +303,7 @@ fn entries_of(
                 restores: planned.restores,
                 error: None,
                 pending: false,
+                uncertain: false,
             }
         })
         .collect()
@@ -310,6 +329,58 @@ fn complete(entries: &mut [Entry], outcome: &Outcome) {
         };
         entry.pending = false;
     }
+}
+
+/// Why a write left pending by a modbusio that stopped counts as not taken.
+pub const STOPPED_NOT_TAKEN: &str =
+    "modbusio stopped while the write was under way; the device holds the old value";
+
+/// Settles the writes a modbusio that stopped while sending left pending in the log (a crash, the
+/// window closed): each is read back. One that cannot be read counts as maybe written: it stands,
+/// marked uncertain, so that its old value can be put back.
+pub async fn settle_left_over(
+    links: &Links,
+    journal: &std::sync::Mutex<Journal>,
+    path: Option<&std::path::Path>,
+    timeout: Duration,
+) -> std::io::Result<()> {
+    let left: Vec<Entry> = up_to_date(journal, path)
+        .entries
+        .iter()
+        .filter(|entry| entry.pending)
+        .cloned()
+        .collect();
+    let mut settled = Vec::new();
+    for mut entry in left {
+        let held = match Target::parse_key(&entry.device) {
+            Ok(target) => {
+                let count = entry.written.len() as u16;
+                access::read(links, &target, entry.area, entry.address, count, timeout)
+                    .await
+                    .ok()
+            }
+            Err(_) => None,
+        };
+        settle(&mut entry, held);
+        settled.push(entry);
+    }
+    if settled.is_empty() {
+        return Ok(());
+    }
+    log_done(journal, path, &settled)
+}
+
+/// A pending write settled by what the device holds now, where it could be read.
+fn settle(entry: &mut Entry, held: Option<Vec<u16>>) {
+    entry.pending = false;
+    let Some(held) = held else {
+        entry.uncertain = true;
+        return;
+    };
+    if entry.before.as_ref() == Some(&held) && held != entry.written {
+        entry.error = Some(STOPPED_NOT_TAKEN.into());
+    }
+    entry.after = Some(held);
 }
 
 /// Numbers `entries` and logs them: in the file at `path` first, so that a log that cannot be
@@ -340,7 +411,7 @@ fn log_done(
         if let Some(known) = journal
             .entries
             .iter_mut()
-            .find(|known| known.id == entry.id)
+            .find(|known| known.completed_by(entry))
         {
             *known = entry.clone();
         }
@@ -381,15 +452,13 @@ impl Journal {
     /// Adds the entries of `stored` this journal does not hold yet, and takes the completed
     /// state of those it holds as pending.
     fn take_up(&mut self, stored: Vec<Entry>) {
-        let known: HashMap<u64, usize> = self
-            .entries
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| (entry.id, index))
-            .collect();
         for entry in stored {
-            match known.get(&entry.id) {
-                Some(&index) if self.entries[index].pending => self.entries[index] = entry,
+            match self
+                .entries
+                .iter_mut()
+                .find(|known| known.same_write(&entry))
+            {
+                Some(known) if known.completed_by(&entry) => *known = entry,
                 Some(_) => {}
                 None => self.entries.push(entry),
             }
@@ -429,7 +498,7 @@ impl Journal {
         &'journal self,
         mut chosen: Vec<&'journal Entry>,
     ) -> Vec<&'journal Entry> {
-        chosen.sort_by_key(|entry| std::cmp::Reverse(self.first_of_run(entry).id));
+        chosen.sort_by_cached_key(|entry| std::cmp::Reverse(self.first_of_run(entry).id));
         chosen
     }
 
@@ -495,6 +564,7 @@ mod tests {
             restores,
             error: None,
             pending: false,
+            uncertain: false,
         }
     }
 
@@ -619,6 +689,34 @@ mod tests {
         assert!(journal.changed().is_empty());
         journal.take_up(vec![entry(1, 2500, 3000, None)]);
         assert_eq!(journal.changed().len(), 1);
+    }
+
+    #[test]
+    fn a_write_left_pending_is_settled_by_what_the_device_holds() {
+        let pending = || Entry {
+            pending: true,
+            after: None,
+            ..entry(1, 2500, 3000, None)
+        };
+        let mut taken = pending();
+        settle(&mut taken, Some(vec![3000]));
+        assert!(taken.succeeded() && !taken.uncertain);
+        let mut not_taken = pending();
+        settle(&mut not_taken, Some(vec![2500]));
+        assert_eq!(not_taken.error.as_deref(), Some(STOPPED_NOT_TAKEN));
+        // not readable: maybe written, so it stands and its old value can be put back
+        let mut unknown = pending();
+        settle(&mut unknown, None);
+        assert!(unknown.uncertain && unknown.succeeded());
+        let mut journal = Journal::default();
+        journal.entries.push(unknown);
+        let standing = journal.changed();
+        assert_eq!(standing.len(), 1);
+        let planned = journal
+            .restoring(standing[0])
+            .expect("a key")
+            .expect("known");
+        assert_eq!(planned.values, [2500]);
     }
 
     #[test]

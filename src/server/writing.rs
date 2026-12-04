@@ -156,9 +156,13 @@ pub async fn write(
         values,
         restores: None,
     };
-    let entry = journaled(&state, planned, device.limits, &request.key, |registers| {
-        profile::evaluate(&point, order, registers, 0).text
-    })
+    let entry = journaled(
+        &state,
+        planned,
+        device.limits,
+        &request.key,
+        move |registers| profile::evaluate(&point, order, registers, 0).text,
+    )
     .await?;
     Ok(Json(json!(entry)))
 }
@@ -280,9 +284,14 @@ pub async fn write_many(
             restores: None,
         })
         .collect();
-    let entries = journaled_many(&state, plans, device.limits, &request.key, |registers| {
-        profile::evaluate(&points[0], order, registers, 0).text
-    })
+    let first = points[0].clone();
+    let entries = journaled_many(
+        &state,
+        plans,
+        device.limits,
+        &request.key,
+        move |registers| profile::evaluate(&first, order, registers, 0).text,
+    )
     .await?;
     Ok(Json(json!({ "entries": entries })))
 }
@@ -293,36 +302,44 @@ async fn journaled(
     planned: Planned,
     before: crate::access::Limits,
     key: &str,
-    describe: impl Fn(&[u16]) -> String,
+    describe: impl Fn(&[u16]) -> String + Send + 'static,
 ) -> Result<write::Entry, ApiError> {
     let mut entries = journaled_many(state, vec![planned], before, key, describe).await?;
     Ok(entries.remove(0))
 }
 
 /// Does planned writes next to one another as one request, logs each, keeps what was learnt.
+/// Runs as a task of its own: a page closed or a connection lost drops the request, and the write
+/// must still be completed in the log.
 async fn journaled_many(
     state: &Shared,
     plans: Vec<Planned>,
     before: crate::access::Limits,
     key: &str,
-    describe: impl Fn(&[u16]) -> String,
+    describe: impl Fn(&[u16]) -> String + Send + 'static,
 ) -> Result<Vec<write::Entry>, ApiError> {
-    let mut limits = before;
-    let path = state.journal_path();
-    let entries = write::journaled_many(
-        &state.links,
-        plans,
-        &mut limits,
-        ANSWER_TIMEOUT,
-        &state.journal,
-        path.as_deref(),
-        describe,
-        SystemTime::now(),
-    )
+    let state = state.clone();
+    let key = key.to_string();
+    tokio::spawn(async move {
+        let mut limits = before;
+        let path = state.journal_path();
+        let entries = write::journaled_many(
+            &state.links,
+            plans,
+            &mut limits,
+            ANSWER_TIMEOUT,
+            &state.journal,
+            path.as_deref(),
+            describe,
+            SystemTime::now(),
+        )
+        .await
+        .map_err(ApiError::internal)?;
+        state.keep_limits(&key, before, limits)?;
+        Ok(entries)
+    })
     .await
-    .map_err(ApiError::internal)?;
-    state.keep_limits(key, before, limits)?;
-    Ok(entries)
+    .map_err(ApiError::internal)?
 }
 
 pub async fn journal(State(state): State<Shared>) -> Json<Value> {

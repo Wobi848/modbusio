@@ -42,8 +42,9 @@ pub fn append_entry(path: &Path, entry: &Entry) -> io::Result<()> {
 }
 
 /// The write log; lines that cannot be read (a crash in the middle of one) are left out and
-/// counted. A write is logged pending before it is sent and again when done: the later line of a
-/// number counts, in the place of the first.
+/// counted. A write is logged pending before it is sent and again when done: the completed line
+/// takes the place of the pending one. Other lines of the same number are writes of their own (the
+/// command line and the server can take the same number).
 pub fn load_entries(path: &Path) -> io::Result<(Vec<Entry>, usize)> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
@@ -52,19 +53,24 @@ pub fn load_entries(path: &Path) -> io::Result<(Vec<Entry>, usize)> {
     };
     let mut skipped = 0;
     let mut entries: Vec<Entry> = Vec::new();
-    let mut places: HashMap<u64, usize> = HashMap::new();
+    let mut pending: HashMap<u64, Vec<usize>> = HashMap::new();
     for line in text.lines().filter(|line| !line.trim().is_empty()) {
         let Ok(entry) = serde_json::from_str::<Entry>(line) else {
             skipped += 1;
             continue;
         };
-        match places.get(&entry.id) {
-            Some(&index) => entries[index] = entry,
-            None => {
-                places.insert(entry.id, entries.len());
-                entries.push(entry);
-            }
+        let waiting = pending.entry(entry.id).or_default();
+        if let Some(slot) = waiting
+            .iter()
+            .position(|&index| entries[index].completed_by(&entry))
+        {
+            entries[waiting.remove(slot)] = entry;
+            continue;
         }
+        if entry.pending {
+            waiting.push(entries.len());
+        }
+        entries.push(entry);
     }
     Ok((entries, skipped))
 }
@@ -149,6 +155,7 @@ mod tests {
             restores: None,
             error: None,
             pending: false,
+            uncertain: false,
         };
         append_entry(&path, &entry).expect("written");
         OpenOptions::new()
@@ -182,12 +189,48 @@ mod tests {
             restores: None,
             error: None,
             pending,
+            uncertain: false,
         };
         for entry in [line(1, true), line(2, true), line(1, false)] {
             append_entry(&path, &entry).expect("written");
         }
         let (entries, _) = load_entries(&path).expect("read");
         assert_eq!(entries, [line(1, false), line(2, true)]);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn two_writes_given_the_same_number_are_both_kept() {
+        let dir = folder("same-number");
+        let path = dir.join(JOURNAL);
+        // the server and the command line each took number 1, for writes of their own
+        let line = |address: u16, pending: bool| Entry {
+            id: 1,
+            time: 1,
+            device: "tcp:10.0.0.5:502/1".into(),
+            point: None,
+            area: Area::HoldingRegister,
+            address,
+            before: Some(vec![1]),
+            written: vec![2],
+            after: (!pending).then(|| vec![2]),
+            text: "2".into(),
+            before_text: None,
+            restores: None,
+            error: None,
+            pending,
+            uncertain: false,
+        };
+        let lines = [line(1, true), line(5, true), line(5, false), line(1, false)];
+        for entry in &lines {
+            append_entry(&path, entry).expect("written");
+        }
+        let (entries, _) = load_entries(&path).expect("read");
+        assert_eq!(entries, [line(1, false), line(5, false)]);
+        // a completed line is never written over by a later one
+        append_entry(&path, &line(1, false)).expect("written");
+        let (entries, _) = load_entries(&path).expect("read");
+        assert_eq!(entries, [line(1, false), line(5, false), line(1, false)]);
         let _ = fs::remove_dir_all(dir);
     }
 

@@ -159,7 +159,7 @@ export default {
     "an.notes": "{n} Hinweise", "an.notesOne": "1 Hinweis", "an.notesResize": "Ziehen, um den Hinweisen oder der Tabelle mehr Platz zu geben; Doppelklick für die automatische Höhe",
     "log.lead": "Jeder Schreibvorgang, mit dem Wert davor.", "log.leadStanding": "{n} geschriebene Werte sind noch nicht zurückgeschrieben.",
     "log.count": "{n} Schreibvorgänge", "log.countOne": "1 Schreibvorgang", "log.leadStandingOne": "1 geschriebener Wert ist noch nicht zurückgeschrieben.", "log.restoreOne": "Zurückschreiben", "log.restoreOneAsk": "Den alten Wert dieses Schreibvorgangs zurückschreiben?", "log.restoreAll": "Alle {n} zurückschreiben", "log.restore": "Zurückschreiben", "log.number": "Nr.", "log.time": "Zeit",
-    "log.where": "Wo", "log.change": "Vorher → geschrieben", "log.refused": "abgelehnt", "log.keptOther": "Gerät hält einen anderen Wert", "log.pending": "nicht abgeschlossen",
+    "log.where": "Wo", "log.change": "Vorher → geschrieben", "log.refused": "abgelehnt", "log.keptOther": "Gerät hält einen anderen Wert", "log.pending": "nicht abgeschlossen", "log.uncertain": "vielleicht geschrieben", "log.uncertainWhy": "modbusio wurde während dieses Schreibens beendet und konnte das Gerät seither nicht lesen: Ob es den Wert übernommen hat, ist unbekannt. Zurückschreiben schreibt den alten Wert.",
     "log.restores": "schreibt {n} zurück", "log.standing": "noch geschrieben", "log.emptyTitle": "Noch nichts geschrieben",
     "log.emptyLead": "Werte, die im Arbeitsbereich oder im Explorer geschrieben werden, stehen hier, jeder mit dem Wert, den er ersetzt hat.",
     "log.restoreAsk": "Den alten Wert von Schreibvorgang {n} zurückschreiben?", "log.restoreAllAsk": "Die alten Werte aller {n} Schreibvorgänge zurückschreiben?",
