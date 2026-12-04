@@ -3,11 +3,15 @@
 //!
 //! Each area is read in coarse blocks of `BLOCK` addresses, in fewer per request where the device
 //! takes fewer. A block that answers exists whole. A refused block is asked once more for its first
-//! address alone, as ranges mostly start at round addresses. Only where an address answers is the
-//! block halved until every address is known, and a range reaching down from it into the block
-//! before is followed there by halving. A range inside a block that neither starts on the block's
-//! first address nor touches a range found is not found: the price of not asking every address
-//! over a slow line.
+//! address alone and for the one after it, as ranges mostly start at round addresses, some at 1.
+//! Only where an address answers is the block halved until every address is known, and a range
+//! reaching down from it into the block before is followed there by halving. A range inside a block
+//! that neither starts on the block's first two addresses nor touches a range found is not found:
+//! the price of not asking every address over a slow line.
+//!
+//! Exception 03 says a request was too large, but many devices answer it for a gap as well. So the
+//! map's limit is lowered only when the addresses of a refused request all answered in smaller
+//! ones; until then a refused request is asked again smaller for that span alone.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -82,6 +86,8 @@ pub struct Report {
     pub done: u32,
     pub total: u32,
     pub requests: u32,
+    /// Requests without answer: each cost a whole wait, so the map takes longer than estimated.
+    pub timeouts: u32,
     /// The line or the device failed: the map ended early.
     pub stopped: Option<Failure>,
     /// The user stopped it; what was found stays.
@@ -122,16 +128,22 @@ impl Mapping {
     pub fn finish(&self) {
         self.update(|report| report.finished = true);
     }
+
+    /// Ends the map from outside, for `failure`, after the request under way.
+    pub fn end(&self, failure: Failure) {
+        self.update(|report| report.stopped = Some(failure));
+        self.stop.store(true, Ordering::SeqCst);
+    }
 }
 
-/// Requests a map takes about: every coarse block of every area in pieces the device takes, and
-/// its first address once more, as a device refusing reads across gaps needs. More where ranges are
-/// found.
+/// Requests a map takes at least: every coarse block of every area in pieces the device takes, and
+/// its first two addresses once more, as a device refusing reads across gaps needs. More where
+/// ranges are found, where the device refuses a block as too large, and a whole wait per timeout.
 pub fn planned_requests(limits: &Limits) -> u32 {
     let blocks = SPACE.div_ceil(BLOCK);
     AREAS
         .iter()
-        .map(|area| blocks * (BLOCK.div_ceil(u32::from(limits.most(*area).max(1))) + 1))
+        .map(|area| blocks * (BLOCK.div_ceil(u32::from(limits.most(*area).max(1))) + 2))
         .sum()
 }
 
@@ -153,8 +165,9 @@ pub async fn answer_time(
     }
 }
 
-/// Maps all four areas into `mapping`'s report, learning the device's limits on the way. Stops at
-/// the request to stop, or where the line or a gateway fails.
+/// Maps all four areas into `mapping`'s report. `limits` is lowered only where the device refused a
+/// request that it then answered address by address in smaller ones. Stops at the request to stop,
+/// or where the line or a gateway fails.
 pub async fn map(
     links: &Links,
     target: &Target,
@@ -199,7 +212,7 @@ pub async fn map(
     let by_user = mapping.stopped();
     mapping.update(|report| {
         report.area = None;
-        report.stopped_by_user = by_user;
+        report.stopped_by_user = by_user && report.stopped.is_none();
         if !by_user && report.stopped.is_none() {
             report.done = report.total;
         }
@@ -243,8 +256,7 @@ impl Mapper<'_> {
             let outcome = self.span(area, start, last).await?;
             let resolve = outcome != Outcome::Data
                 && (open.is_some()
-                    || (outcome == Outcome::Refused
-                        && self.span(area, start, start).await? == Outcome::Data));
+                    || (outcome == Outcome::Refused && self.starts_near(area, start).await?));
             let mut runs = match outcome {
                 Outcome::Data => vec![(start, last)],
                 _ if resolve => self.resolve(area, start, last).await?,
@@ -274,6 +286,17 @@ impl Mapper<'_> {
             self.found(area, begin, (at - 1) as u16);
         }
         Ok(())
+    }
+
+    /// A refused block may still hold a range from its first address or the one after (registers
+    /// counted from 1): both are asked alone.
+    async fn starts_near(&mut self, area: Area, start: u16) -> Result<bool, LinkError> {
+        for address in [start, start + 1] {
+            if self.span(area, address, address).await? == Outcome::Data {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn found(&self, area: Area, start: u16, end: u16) {
@@ -322,42 +345,68 @@ impl Mapper<'_> {
         Ok(high as u16)
     }
 
-    /// Reads `first` to `last` in pieces the device takes; a piece refused as too large lowers the
-    /// limit and is asked again smaller. An error that ends the area or the map is `Err`.
+    /// Reads `first` to `last` in pieces the device takes. A piece refused with 03 is asked again
+    /// in halves; only when all its addresses answered that way was it too large, and the limit is
+    /// lowered. An error that ends the area or the map is `Err`.
     async fn span(&mut self, area: Area, first: u16, last: u16) -> Result<Outcome, LinkError> {
         let end = u32::from(last) + 1;
         let mut at = u32::from(first);
+        let mut most = self.limits.most(area).max(1);
+        // the last piece refused with 03: where it ended and its size
+        let mut doubtful: Option<(u32, u16)> = None;
         while at < end {
-            let count = (end - at).min(u32::from(self.limits.most(area).max(1))) as u16;
+            let count = (end - at).min(u32::from(most)) as u16;
             match self.read(area, at as u16, count).await {
-                Ok(()) => at += u32::from(count),
-                Err(LinkError::Exception(Exception::ILLEGAL_VALUE)) if count > 1 => {
-                    self.limits.lower(area, count)
-                }
-                Err(LinkError::Exception(
-                    Exception::ILLEGAL_ADDRESS | Exception::ILLEGAL_VALUE,
-                )) => {
-                    return Ok(Outcome::Refused);
-                }
-                Err(error) if explore::ends_exploration(&error) => return Err(error),
-                Err(LinkError::Timeout) if !self.answered => {
-                    self.silent += 1;
-                    if self.silent >= SILENT_START {
-                        return Err(LinkError::Timeout);
+                Ok(()) => {
+                    at += u32::from(count);
+                    if let Some((_, size)) = doubtful.filter(|(until, _)| at >= *until) {
+                        self.limits.lower(area, size);
+                        doubtful = None;
                     }
-                    return Ok(Outcome::Silent);
                 }
-                Err(error) if error.device_answered() => return Ok(Outcome::Refused),
-                Err(_) => return Ok(Outcome::Silent),
+                Err(LinkError::Exception(Exception::ILLEGAL_VALUE)) if count > 1 => {
+                    // a device answering 03 for a gap: its first address alone says so at once
+                    if doubtful.is_none()
+                        && let Err(error) = self.read(area, at as u16, 1).await
+                    {
+                        return self.refused(error);
+                    }
+                    doubtful = Some((at + u32::from(count), count));
+                    most = count / 2;
+                }
+                Err(error) => return self.refused(error),
             }
         }
         Ok(Outcome::Data)
     }
 
+    /// What a failed request says about its span; an error that ends the area or the map is `Err`.
+    fn refused(&mut self, error: LinkError) -> Result<Outcome, LinkError> {
+        match error {
+            LinkError::Exception(Exception::ILLEGAL_ADDRESS | Exception::ILLEGAL_VALUE) => {
+                Ok(Outcome::Refused)
+            }
+            error if explore::ends_exploration(&error) => Err(error),
+            LinkError::Timeout if !self.answered => {
+                self.silent += 1;
+                if self.silent >= SILENT_START {
+                    return Err(LinkError::Timeout);
+                }
+                Ok(Outcome::Silent)
+            }
+            error if error.device_answered() => Ok(Outcome::Refused),
+            _ => Ok(Outcome::Silent),
+        }
+    }
+
     async fn read(&mut self, area: Area, address: u16, count: u16) -> Result<(), LinkError> {
         let result =
             access::read(self.links, self.target, area, address, count, self.timeout).await;
-        self.mapping.update(|report| report.requests += 1);
+        let timeout = matches!(result, Err(LinkError::Timeout));
+        self.mapping.update(|report| {
+            report.requests += 1;
+            report.timeouts += u32::from(timeout);
+        });
         if result.is_ok() || result.as_ref().is_err_and(LinkError::device_answered) {
             self.answered = true;
             self.silent = 0;

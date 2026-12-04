@@ -64,14 +64,14 @@ async fn the_meter_shows_its_ranges_far_apart_in_all_four_areas() {
     assert!(report.stopped.is_none());
     assert!(!report.stopped_by_user);
     assert!(
-        report.requests < 8000,
+        report.requests < map::planned_requests(&Limits::default()) + 1500,
         "coarse blocks, halved only where an address answered: {} requests",
         report.requests
     );
 }
 
 #[tokio::test]
-async fn a_device_taking_few_registers_is_mapped_in_its_blocks_and_the_limit_is_kept() {
+async fn a_device_refusing_large_blocks_is_mapped_without_guessing_its_limit() {
     let mut limits = Limits::default();
     let gateway = common::gateway().await;
     let report = mapped(Endpoint::Tcp(gateway), 2, &mut limits).await;
@@ -84,7 +84,9 @@ async fn a_device_taking_few_registers_is_mapped_in_its_blocks_and_the_limit_is_
             "DiscreteInput 0-1",
         ]
     );
-    assert!(limits.most_registers <= 16, "the drive's limit, learnt");
+    // the drive refuses more than 16 with 03, but its ranges are shorter: no request of 16 or
+    // fewer ever covered the addresses of a refused one, so 03 may as well have meant a gap
+    assert_eq!(limits, Limits::default());
 }
 
 #[tokio::test]
@@ -155,6 +157,7 @@ async fn a_device_that_never_answers_ends_the_map_after_a_few_requests() {
         Some("timeout")
     );
     assert_eq!(report.requests, 3);
+    assert_eq!(report.timeouts, 3, "each timeout counted");
     assert!(report.ranges.is_empty());
 }
 
@@ -170,13 +173,69 @@ async fn a_unit_the_gateway_does_not_reach_ends_the_map_at_once() {
     assert_eq!(report.requests, 1);
 }
 
+#[tokio::test]
+async fn a_device_answering_03_for_gaps_keeps_its_limit() {
+    let mut map = sim::Device {
+        most_registers: 125,
+        gaps_as_value: true,
+        ..sim::Device::default()
+    };
+    for address in (0..=119).chain(1000..=1063) {
+        map.holding.insert(address, 1);
+    }
+    for address in 0..=7 {
+        map.coils.insert(address, true);
+    }
+    let mut limits = Limits::default();
+    let report = mapped(Endpoint::Tcp(device(map).await), 1, &mut limits).await;
+    assert_eq!(
+        texts(&report.ranges),
+        [
+            "HoldingRegister 0-119",
+            "HoldingRegister 1000-1063",
+            "Coil 0-7"
+        ]
+    );
+    assert_eq!(limits, Limits::default(), "a gap is no limit");
+}
+
+#[tokio::test]
+async fn a_limit_is_learnt_only_where_the_smaller_requests_answered() {
+    let mut map = sim::Device {
+        most_registers: 30,
+        ..sim::Device::default()
+    };
+    for address in 0..=199 {
+        map.holding.insert(address, 1);
+    }
+    let mut limits = Limits::default();
+    let report = mapped(Endpoint::Tcp(device(map).await), 1, &mut limits).await;
+    assert_eq!(texts(&report.ranges), ["HoldingRegister 0-199"]);
+    assert_eq!(limits.most_registers, 25, "100 and 50 refused, 25 answered");
+    assert_eq!(limits.most_bits, Limits::default().most_bits);
+}
+
+#[tokio::test]
+async fn registers_counted_from_1_are_found() {
+    let mut map = sim::Device {
+        most_registers: 125,
+        ..sim::Device::default()
+    };
+    for address in 1..=40 {
+        map.holding.insert(address, 1);
+    }
+    let mut limits = Limits::default();
+    let report = mapped(Endpoint::Tcp(device(map).await), 1, &mut limits).await;
+    assert_eq!(texts(&report.ranges), ["HoldingRegister 1-40"]);
+}
+
 #[test]
 fn the_planned_requests_follow_the_learnt_block_limit() {
-    // every block in pieces the device takes, and its first address once more
-    assert_eq!(map::planned_requests(&Limits::default()), 4 * 656 * 2);
+    // every block in pieces the device takes, and its first two addresses once more
+    assert_eq!(map::planned_requests(&Limits::default()), 4 * 656 * 3);
     let small = Limits {
         most_registers: 16,
         ..Limits::default()
     };
-    assert_eq!(map::planned_requests(&small), 2 * 656 * 8 + 2 * 656 * 2);
+    assert_eq!(map::planned_requests(&small), 2 * 656 * 9 + 2 * 656 * 3);
 }

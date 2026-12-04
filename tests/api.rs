@@ -1305,7 +1305,7 @@ async fn map_the_device_asks_first_on_a_slow_line_then_lists_the_ranges() {
     .await;
     assert_eq!(status, StatusCode::OK, "{check}");
     assert_eq!(check["slow"], false, "a direct TCP device starts at once");
-    assert_eq!(check["requests"], 4 * 656 * 2);
+    assert_eq!(check["requests"], 4 * 656 * 3);
     assert!(check["estimate_seconds"].is_u64());
     let serial = format!("rtu-tcp:{}/5", common::rtu_gateway().await);
     let (_, check) = call(

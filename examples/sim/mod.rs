@@ -35,6 +35,9 @@ pub struct Device {
     pub single_writes_only: bool,
     /// Time before every answer.
     pub delay: Duration,
+    /// Refuses a read of an address it does not have with exception 03 instead of 02, as some
+    /// devices do: a gap then looks like a request too large.
+    pub gaps_as_value: bool,
 }
 
 /// The addresses of a request. After 65535 there is none: the device refuses with exception 02.
@@ -48,6 +51,15 @@ fn span(address: u16, count: usize) -> impl Iterator<Item = Result<u16, Exceptio
 }
 
 impl Device {
+    /// The exception for an address the device does not have.
+    fn missing(&self) -> ExceptionCode {
+        if self.gaps_as_value {
+            ExceptionCode::IllegalDataValue
+        } else {
+            ExceptionCode::IllegalDataAddress
+        }
+    }
+
     fn read_registers(
         &self,
         area: &BTreeMap<u16, u16>,
@@ -58,40 +70,29 @@ impl Device {
             return Err(ExceptionCode::IllegalDataValue);
         }
         span(address, usize::from(count))
-            .map(|at| {
-                at.and_then(|at| {
-                    area.get(&at)
-                        .copied()
-                        .ok_or(ExceptionCode::IllegalDataAddress)
-                })
-            })
+            .map(|at| at.and_then(|at| area.get(&at).copied().ok_or(self.missing())))
             .collect()
     }
 
     fn read_bits(
+        &self,
         area: &BTreeMap<u16, bool>,
         address: u16,
         count: u16,
     ) -> Result<Vec<bool>, ExceptionCode> {
         span(address, usize::from(count))
-            .map(|at| {
-                at.and_then(|at| {
-                    area.get(&at)
-                        .copied()
-                        .ok_or(ExceptionCode::IllegalDataAddress)
-                })
-            })
+            .map(|at| at.and_then(|at| area.get(&at).copied().ok_or(self.missing())))
             .collect()
     }
 
     pub fn answer(&mut self, request: Request<'static>) -> Result<Response, ExceptionCode> {
         match request {
-            Request::ReadCoils(address, count) => {
-                Device::read_bits(&self.coils, address, count).map(Response::ReadCoils)
-            }
-            Request::ReadDiscreteInputs(address, count) => {
-                Device::read_bits(&self.discrete, address, count).map(Response::ReadDiscreteInputs)
-            }
+            Request::ReadCoils(address, count) => self
+                .read_bits(&self.coils, address, count)
+                .map(Response::ReadCoils),
+            Request::ReadDiscreteInputs(address, count) => self
+                .read_bits(&self.discrete, address, count)
+                .map(Response::ReadDiscreteInputs),
             Request::ReadInputRegisters(address, count) => self
                 .read_registers(&self.input, address, count)
                 .map(Response::ReadInputRegisters),
