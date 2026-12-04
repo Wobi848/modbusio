@@ -1423,3 +1423,37 @@ async fn own_traffic_lists_exchanges_filters_by_device_resets_and_saves_for_wire
     assert_eq!(reset["counters"]["requests"], 0);
     assert!(reset["exchanges"].as_array().expect("list").is_empty());
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn own_traffic_shows_the_bytes_of_an_answer_at_a_wrong_speed() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio_serial::SerialPort;
+    // a line that answers every request with noise, as a device at another speed or parity does
+    let (mut ours, theirs) = tokio_serial::SerialStream::pair().expect("a pseudo-terminal");
+    let name = theirs.name().expect("a name");
+    std::mem::forget(theirs);
+    tokio::spawn(async move {
+        let mut request = [0u8; 64];
+        while ours.read(&mut request).await.is_ok() {
+            let _ = ours.write_all(&[0xff, 0x00, 0x55, 0xaa, 0x13]).await;
+        }
+    });
+    let app = app();
+    let key = format!("serial:{name}:9600:8N1/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    let exchange = &own["exchanges"].as_array().expect("exchanges")[0];
+    assert_eq!(own["counters"]["damaged"], 1, "{own}");
+    assert_eq!(
+        exchange["answer"], "FF 00 55 AA 13",
+        "the bytes thrown away are shown: {own}"
+    );
+}

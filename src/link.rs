@@ -320,6 +320,8 @@ impl Link {
         stream.flush().await.map_err(io_error)?;
         let mut buffer: Vec<u8> = Vec::new();
         let mut skipped = 0;
+        // the bytes thrown away, kept for the own traffic: a wrong speed or parity shows as these
+        let mut thrown: Vec<u8> = Vec::new();
         // The answer to a single write is the request once more. On a line known to give nothing
         // back it is the answer; anywhere else the bytes that follow tell.
         let may_echo = !(request.answer_repeats_it() && self.echoes == Some(false));
@@ -374,6 +376,9 @@ impl Link {
                     return Err(LinkError::Crc);
                 }
                 rtu::Received::Garbage(_) => {
+                    if thrown.len() < MAX_THROWN_KEPT {
+                        thrown.push(buffer[0]);
+                    }
                     buffer.remove(0);
                     skipped += 1;
                     continue;
@@ -398,6 +403,10 @@ impl Link {
                     }
                 }
                 let bytes = skipped + buffer.len();
+                if bytes > 0 {
+                    thrown.extend_from_slice(&buffer);
+                    self.pending.answered(&thrown);
+                }
                 return Err(if bytes > 0 {
                     LinkError::Damaged { bytes }
                 } else {
@@ -409,6 +418,9 @@ impl Link {
     }
 }
 
+/// How many bytes thrown away while waiting for an RTU answer the own traffic keeps (an answer is
+/// at most 256 bytes).
+const MAX_THROWN_KEPT: usize = 256;
 async fn connect(address: SocketAddr, connect_timeout: Duration) -> Result<TcpStream, LinkError> {
     match tokio::time::timeout(connect_timeout, TcpStream::connect(address)).await {
         Err(_) => Err(LinkError::Open(
