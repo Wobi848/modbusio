@@ -190,3 +190,14 @@ ul.plain { margin: 6px 0; padding-left: 18px; }
 /* the answer of Report Server ID in a device's details */
 .server-id { display: grid; gap: 6px; margin: 10px 0 14px; }
 .server-id .hint { margin: 0; }
+
+/* the answer of Test connection, in Add device and in a device's details */
+.connection-test { display: grid; gap: 4px; margin: 8px 0; }
+.connection-test ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.connection-test li { padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; }
+.connection-test li::before { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 700; }
+.connection-test li.ok { color: var(--ok); }
+.connection-test li.ok::before { content: "✓"; }
+.connection-test li.bad { color: var(--err); }
+.connection-test li.bad::before { content: "✗"; }
+.connection-test .hint { margin: 0; }
