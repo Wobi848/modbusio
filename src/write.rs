@@ -337,7 +337,9 @@ pub const STOPPED_NOT_TAKEN: &str =
 
 /// Settles the writes a modbusio that stopped while sending left pending in the log (a crash, the
 /// window closed): each is read back. One that cannot be read counts as maybe written: it stands,
-/// marked uncertain, so that its old value can be put back.
+/// marked uncertain, so that its old value can be put back. A second modbusio sending on the same
+/// data folder at that moment would have its write settled here too; only its log line is
+/// affected, never the device.
 pub async fn settle_left_over(
     links: &Links,
     journal: &std::sync::Mutex<Journal>,
@@ -452,13 +454,23 @@ impl Journal {
     /// Adds the entries of `stored` this journal does not hold yet, and takes the completed
     /// state of those it holds as pending.
     fn take_up(&mut self, stored: Vec<Entry>) {
+        // the log is read on every access to it: a lookup by number keeps that linear
+        let mut by_id: std::collections::HashMap<u64, Vec<usize>> =
+            std::collections::HashMap::new();
+        for (index, known) in self.entries.iter().enumerate() {
+            by_id.entry(known.id).or_default().push(index);
+        }
         for entry in stored {
-            match self
-                .entries
-                .iter_mut()
-                .find(|known| known.same_write(&entry))
-            {
-                Some(known) if known.completed_by(&entry) => *known = entry,
+            let found = by_id.get(&entry.id).and_then(|indexes| {
+                indexes
+                    .iter()
+                    .copied()
+                    .find(|&index| self.entries[index].same_write(&entry))
+            });
+            match found {
+                Some(index) if self.entries[index].completed_by(&entry) => {
+                    self.entries[index] = entry
+                }
                 Some(_) => {}
                 None => self.entries.push(entry),
             }

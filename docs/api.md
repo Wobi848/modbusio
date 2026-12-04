@@ -250,7 +250,7 @@ writable; `{key, raw: {area, address, type, order?, factor?}, confirm_raw: true,
 without one. `value` is a number (decimal point or comma), a state text, or on/off. The old value is
 read and logged first, marked `pending: true`, before anything is sent: without it nothing is
 written, and a log file that cannot be saved stops the write as well. → the log entry `{id, time,
-device, point, area, address, before, written, after, text, before_text, restores, error}`, no
+device, point, area, address, before, written, after, text, before_text, restores, error, uncertain?}`, no
 longer pending; a device that refused has `error` set (status 200, it is logged). A write is
 completed even when the request is dropped (the page closed, the connection lost). A line left
 `pending` in the log means modbusio stopped while the write was under way: at the next start the
@@ -264,7 +264,8 @@ is read, written or logged.
 `POST /api/write-many` `{key, area, address, type?, order?, values, confirm_raw: true}` writes
 several raw holding registers or coils next to one another in one request (function 16 or 15). A
 single coil goes out as 5; a single register goes out as 16, as `/api/write` sends it, and as 6
-only after the device refused 16 with illegal function (exception 01).
+once the device has refused 16 with illegal function (exception 01): modbusio then keeps that for
+the device.
 Each of `values` is typed as for `/api/write`; with `type` left out (`u16`, `bool` for coils) each
 takes one address, with `u32`, `f32` … in the word order `order` each takes the registers of its
 type after the one before. The old values of all are read in one request and logged, an entry per
