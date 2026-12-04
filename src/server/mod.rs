@@ -16,6 +16,7 @@ mod settings_search;
 mod sites;
 mod state;
 mod views;
+mod window;
 mod writing;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -33,6 +34,7 @@ use serde_json::json;
 use tokio::net::TcpListener;
 
 pub use state::{AppState, Shared};
+pub use window::Open;
 
 pub const DEFAULT_PORT: u16 = 8082;
 
@@ -138,20 +140,21 @@ pub fn router(state: Shared) -> Router {
 }
 
 /// Serves until the process ends. Takes the next free port if `port` is taken. Started to open
-/// the browser while a modbusio already serves `data_dir`, it opens that one and ends.
+/// the page while a modbusio already serves `data_dir`, it opens that one and ends. `open` is how
+/// the page is shown (`None`: not at all).
 pub async fn serve(
     port: u16,
-    open_in_browser: bool,
+    open: Option<Open>,
     data_dir: Option<PathBuf>,
     loopback: bool,
 ) -> anyhow::Result<()> {
-    if open_in_browser
+    if let Some(open) = open
         && let Some(dir) = &data_dir
         && let Some(running) = running::already_running(dir).await
     {
         let url = local_url(running);
         println!("modbusio is already running at {url}; opening it there.");
-        open_browser(&url);
+        window::open_page(open, &url);
         return Ok(());
     }
     let mut state = AppState::new(data_dir.clone())?;
@@ -171,8 +174,8 @@ pub async fn serve(
     let url = local_url(address);
     println!("modbusio is running at {url}");
     println!("Close this window to quit.");
-    if open_in_browser {
-        open_browser(&url);
+    if let Some(open) = open {
+        window::open_page(open, &url);
     }
     axum::serve(listener, router(Arc::new(state)))
         .await
@@ -181,26 +184,6 @@ pub async fn serve(
 
 fn local_url(address: SocketAddr) -> String {
     format!("http://127.0.0.1:{}/", address.port())
-}
-
-/// Copied from bacnetio.
-fn open_browser(url: &str) {
-    let started = if cfg!(windows) {
-        // "start" is a cmd built-in; the empty title keeps the URL from being taken as title
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", url])
-            .spawn()
-    } else if cfg!(target_os = "macos") {
-        std::process::Command::new("open").arg(url).spawn()
-    } else if std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some()
-    {
-        std::process::Command::new("xdg-open").arg(url).spawn()
-    } else {
-        return;
-    };
-    if started.is_err() {
-        println!("Open {url} in your browser.");
-    }
 }
 
 /// The version, what this system can do, and problems with files at the start.
