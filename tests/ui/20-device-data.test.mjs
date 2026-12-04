@@ -24,7 +24,11 @@ export default {
     // the device list: no column, the list takes the whole width
     await page.waitForSelector(".row.mdevices");
     assert.equal(await column(), 0, "no column in the device list while nothing is chosen");
-    assert.ok(Math.abs((await listWidth()) - (await workspaceWidth())) <= 1, "the list takes the whole width");
+    // WebKit on CI lays the grid out a moment after the rows appear
+    await page.waitForFunction(() => Math.abs(document.querySelector(".listwrap").getBoundingClientRect().width
+      - document.querySelector(".workspace").getBoundingClientRect().width) <= 1, null, { timeout: 3000 }).catch(() => {});
+    const [list, whole] = [await listWidth(), await workspaceWidth()];
+    assert.ok(Math.abs(list - whole) <= 1, `the list takes the whole width (${list} of ${whole})`);
     assert.equal(await page.locator("#resize-detail:visible").count(), 0, "no border to drag without a column");
     // a device chosen with Ctrl shows its data beside the list; Close and Esc end it
     await page.click(".row.mdevices:has-text('Drive B')", { modifiers: ["Control"] });
