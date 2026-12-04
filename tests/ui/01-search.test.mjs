@@ -6,12 +6,16 @@ export default {
     await open(page, base);
     assert.equal(await page.textContent("#next"), "Search devices …");
     await searchSubnet(page);
-    const rows = await page.locator(".row.mdevices:not(.head) .name").allTextContents();
-    assert.deepEqual(rows, ["EM-340", "Unit 1"], "the line stands in its own column, not in the name");
+    const rows = (await page.locator(".row.mdevices:not(.head) .name").allInnerTexts()).map((name) => name.trim());
+    assert.deepEqual(rows, ["EM-340", "Unit 1", "Gateway"], "the line stands in its own column, not in the name");
+    // the search stays fast: a gateway's units are a second step, and it says so
+    assert.match(await page.textContent(".row.gateway-row"), /units not searched/);
     const notes = await page.locator(".strip").allTextContents();
     assert.ok(notes.some((note) => note.includes("answers every unit ID")), notes.join(" | "));
     assert.ok(notes.some((note) => note.includes("is a gateway")), notes.join(" | "));
     await searchGateway(page, "127.0.0.3", false, 4);
+    // the search from the dialog asked the gateway to its last unit chosen: no row of its own then
+    assert.equal(await page.locator(".row.gateway-row").count(), 0);
     await searchGateway(page, "127.0.0.4", true, 7);
     const site = await api("site");
     assert.ok(site.devices.some((device) => device.key === `rtu-tcp:127.0.0.4:${SIM_PORT}/5`));

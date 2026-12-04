@@ -12,12 +12,14 @@ export default {
       "Choose the {btn:search.adapter} that leads to the plant; {btn:search.subnet} fills in from it.",
       "Press {btn:search.start}. The devices appear in the list as they answer.",
       "Choose a device. {btn:dev.read} reads its points once it has a profile; {btn:dev.explore} shows what it holds without one.",
+      "A gateway shows {btn:gw.notSearched}: {btn:gw.search} asks the units behind it in the background, of all gateways or the chosen ones; {btn:stop} keeps what was found.",
     ],
     causes: [
       "Nothing found: check the network adapter. A laptop with Wi-Fi and a cable has two.",
       "The plant uses another port than 502: enter it under {btn:search.port}.",
       "A device that answers every unit ID is a gateway: see {guide:gateway}.",
       "One device is missing: {btn:dev.addByHand} adds it by its address.",
+      "A large site or several subnets: {btn:search.foldNarrow} takes {btn:search.addresses}, searched in parts; what is found adds to the site.",
     ],
   },
   gateway: {

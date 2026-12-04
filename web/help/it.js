@@ -10,12 +10,14 @@ export default {
       "Scegli {btn:search.adapter} che porta all’impianto; {btn:search.subnet} si compila da esso.",
       "Premi {btn:search.start}. I dispositivi compaiono nell’elenco appena rispondono.",
       "Scegli un dispositivo. {btn:dev.read} legge i suoi punti quando ha un profilo; {btn:dev.explore} mostra cosa contiene senza profilo.",
+      "Un gateway mostra {btn:gw.notSearched}: {btn:gw.search} interroga le unità dietro di esso in background, di tutti i gateway o di quelli scelti; {btn:stop} tiene ciò che è stato trovato.",
     ],
     causes: [
       "Niente trovato: controlla la scheda di rete. Un portatile con Wi-Fi e cavo ne ha due.",
       "L’impianto usa una porta diversa da 502: inseriscila in {btn:search.port}.",
       "Un dispositivo che risponde a ogni ID di unità è un gateway: vedi {guide:gateway}.",
       "Manca un solo dispositivo: {btn:dev.addByHand} lo aggiunge con il suo indirizzo.",
+      "Un grande impianto o più sottoreti: {btn:search.foldNarrow} prende {btn:search.addresses}, cercati a parti; ciò che si trova si aggiunge all’impianto.",
     ],
   },
   gateway: {

@@ -10,12 +10,14 @@ export default {
       "Den {btn:search.adapter} wählen, der zur Anlage führt; {btn:search.subnet} wird daraus ausgefüllt.",
       "{btn:search.start} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten.",
       "Ein Gerät wählen. {btn:dev.read} liest seine Datenpunkte, sobald es ein Profil hat; {btn:dev.explore} zeigt ohne Profil, was es enthält.",
+      "Ein Gateway zeigt {btn:gw.notSearched}: {btn:gw.search} fragt die Units dahinter im Hintergrund ab, aller Gateways oder der gewählten; {btn:stop} behält, was gefunden ist.",
     ],
     causes: [
       "Nichts gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei.",
       "Die Anlage nutzt einen anderen Port als 502: unter {btn:search.port} eintragen.",
       "Ein Gerät, das auf jede Unit-ID antwortet, ist ein Gateway: siehe {guide:gateway}.",
       "Ein einzelnes Gerät fehlt: {btn:dev.addByHand} fügt es mit seiner Adresse hinzu.",
+      "Eine grosse Anlage oder mehrere Subnetze: {btn:search.foldNarrow} nimmt {btn:search.addresses}, in Teilen gesucht; was gefunden wird, kommt zur Anlage dazu.",
     ],
   },
   gateway: {

@@ -18,9 +18,9 @@ export async function open(page, base, { language = "en", area = "workspace", th
   await page.waitForSelector(".side-card", { state: "attached" });
 }
 
-/** Waits until no search runs and the device list has `count` rows. */
+/** Waits until no search runs and the device list has `count` devices; a gateway's own row is no device. */
 export async function devicesListed(page, count) {
-  await page.waitForFunction((n) => document.querySelectorAll(".row.mdevices:not(.head)").length === n && !document.querySelector("[data-act=stop-search]"), count, { timeout: 30000 });
+  await page.waitForFunction((n) => document.querySelectorAll(".row.mdevices:not(.head):not(.gateway-row)").length === n && !document.querySelector("[data-act=stop-search]"), count, { timeout: 30000 });
 }
 
 /** Opens a group of the search settings ("narrow", "slow", "line") unless it is open. */

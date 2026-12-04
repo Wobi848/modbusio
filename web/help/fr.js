@@ -10,12 +10,14 @@ export default {
       "Choisissez {btn:search.adapter} qui mène à l’installation ; {btn:search.subnet} se remplit d’après lui.",
       "Appuyez sur {btn:search.start}. Les appareils apparaissent dans la liste dès qu’ils répondent.",
       "Choisissez un appareil. {btn:dev.read} lit ses points dès qu’il a un profil ; {btn:dev.explore} montre ce qu’il contient sans profil.",
+      "Une passerelle affiche {btn:gw.notSearched} : {btn:gw.search} interroge les unités derrière elle en arrière-plan, de toutes les passerelles ou des choisies ; {btn:stop} garde ce qui a été trouvé.",
     ],
     causes: [
       "Rien trouvé : vérifiez l’adaptateur réseau. Un portable avec Wi-Fi et câble en a deux.",
       "L’installation utilise un autre port que 502 : saisissez-le sous {btn:search.port}.",
       "Un appareil qui répond à chaque identifiant d’unité est une passerelle : voir {guide:gateway}.",
       "Un seul appareil manque : {btn:dev.addByHand} l’ajoute par son adresse.",
+      "Un grand site ou plusieurs sous-réseaux : {btn:search.foldNarrow} prend {btn:search.addresses}, cherchées par parties ; ce qui est trouvé s’ajoute au site.",
     ],
   },
   gateway: {

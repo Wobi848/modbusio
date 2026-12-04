@@ -48,8 +48,11 @@ session unlock as the button; it never writes by itself).
 
 - **Search** (*Search settings* in the navigation pane): a **network** (every address of the subnet asked
   for port 502, then units 1, 255 and 0 on each open one; a device answering every unit is shown
-  once, a gateway is named), the units **behind a gateway** (Modbus TCP, or RTU over TCP for serial
-  gateways in transparent mode), or a **serial line** over a USB RS-485 adapter (Windows and Linux):
+  once, a gateway is named and shows *units not searched*; the search then ends), *Narrow the
+  search → Only these addresses* (`10.0.0.21, 10.0.0.20-40, 10.0.1.0/24, 10.0.2.0/24`) for a large
+  site in parts, *Search units behind gateways* in the device list as a second step (all gateways
+  or the chosen ones, in the background, progress and *Stop* in the status bar), the units **behind
+  a gateway** (Modbus TCP, or RTU over TCP for serial gateways in transparent mode), or a **serial line** over a USB RS-485 adapter (Windows and Linux):
   *Listen first* hears without sending whether another master is active and at which settings;
   *Find speed and frame* tries the usual ones; the search asks units 1–247 one by one. Devices found
   join the open site with what they say about themselves (43/14 Read Device Identification; a
