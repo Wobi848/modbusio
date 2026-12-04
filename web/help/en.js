@@ -73,7 +73,7 @@ export default {
       "Open {btn:tab.profiles} and press {btn:prof.import}; choose the file.",
       "Choose under {btn:imp.device} a device of that kind: the preview reads its values now.",
       "Check {btn:imp.convention}: lists count from 0, from 1, or write 40001 for the first holding register. Plausible values in the preview show the right one.",
-      "Press {btn:imp.save}, then give the device this profile in its details under Devices.",
+      "Press {btn:imp.save}, then give the device this profile in its {btn:dev.details} under Devices.",
     ],
     causes: [
       "Every value is one register off: the other convention is the right one.",

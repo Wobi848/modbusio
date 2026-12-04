@@ -71,7 +71,7 @@ export default {
       "{btn:tab.profiles} öffnen und {btn:prof.import} drücken; die Datei wählen.",
       "Unter {btn:imp.device} ein Gerät dieser Art wählen: Die Vorschau liest seine Werte jetzt.",
       "{btn:imp.convention} prüfen: Listen zählen ab 0, ab 1 oder schreiben 40001 für das erste Holding-Register. Plausible Werte in der Vorschau zeigen die richtige Zählweise.",
-      "{btn:imp.save} drücken, dann dem Gerät unter Geräte in seinen Details dieses Profil geben.",
+      "{btn:imp.save} drücken, dann dem Gerät unter Geräte in seinen {btn:dev.details} dieses Profil geben.",
     ],
     causes: [
       "Jeder Wert liegt ein Register daneben: Die andere Zählweise ist die richtige.",

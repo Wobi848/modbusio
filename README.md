@@ -63,7 +63,7 @@ session unlock as the button; it never writes by itself).
   *More …* holds *Live* (reads every two seconds), the device's data, exports, compare and print;
   *Leave the site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
-  request, no reading across gaps, 06 for single registers). A device's details ask *who it is*
+  request, no reading across gaps, 06 for single registers). A device's data ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
   additional data), read requests only.
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved

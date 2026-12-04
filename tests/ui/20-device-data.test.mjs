@@ -93,6 +93,15 @@ export default {
     await page.click(".tree .node.level-3 .label:has-text('Drive B')", { button: "right" });
     await page.click(".context-menu button:has-text('Device data')");
     await page.waitForSelector(".workspace > .detail .dhead b:text-is('Drive B')");
+    // another page and back: the device data stay closed
+    await page.evaluate(() => { location.hash = "#/explorer"; });
+    await page.waitForFunction(() => !document.querySelector(".workspace"));
+    await page.evaluate(() => { location.hash = "#/workspace"; });
+    await page.waitForSelector(".workspace");
+    assert.equal(await column(), 0, "the device data are closed after another page");
+    await page.click("#more-menu");
+    await page.click("[data-act=open-device-detail]");
+    await page.waitForSelector(".workspace > .detail .dhead b:text-is('Drive B')");
 
     // below 1200 px the data cover the list, and open only by More → Device data
     await page.click(".detail .close-data");
