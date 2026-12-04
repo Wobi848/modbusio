@@ -189,12 +189,24 @@ export function narrowParts(search) {
   return parts;
 }
 
+/** What is set in the group *Adapter*: only a direction by RTS, with its delays. */
+export function adapterParts(search) {
+  return search.rts ? [t("search.foldRts", { before: search.rtsBefore, after: search.rtsAfter })] : [];
+}
+
 export function slowParts(search) {
   const parts = [];
   if (search.timeout) parts.push(t("search.foldWait", { ms: search.timeout }));
   if (search.mode === "serial" && search.retries && search.retries !== "0") parts.push(t("search.foldRetries", { retries: search.retries }));
   return parts;
 }
+
+/** The adapter of a serial line that does not switch between sending and receiving by itself. */
+const adapterFields = (state) => `<dl class="facts">
+    <dt>${t("search.direction")}</dt><dd><label class="check"><input type="checkbox" id="search-rts" data-search-check="rts"${state.search.rts ? " checked" : ""}> ${t("search.rtsOn")}</label></dd>
+    ${hintHtml(state, t("search.rtsHint"))}
+    ${field(state, "search-rts-before", t("search.rtsBefore"), input("search-rts-before", "rtsBefore", state, "2"))}
+    ${field(state, "search-rts-after", t("search.rtsAfter"), input("search-rts-after", "rtsAfter", state, "2"), t("search.rtsAfterHint"))}</dl>`;
 
 const narrowFields = (state) => `<dl class="facts">${field(state, "search-from", t("search.from"), input("search-from", "from", state, "1"))}
     ${field(state, "search-to", t("search.to"), input("search-to", "to", state, "247"))}</dl>`;
@@ -209,7 +221,7 @@ function slowFields(state, timeoutHint) {
 
 /** Names what is set in the titles of the groups while it is typed, without drawing the dialog anew (that would take the field from the hand). */
 export function refreshFoldTitles(search) {
-  const titles = { narrow: [t("search.foldNarrow"), narrowParts(search)], slow: [t("search.foldSlow"), slowParts(search)] };
+  const titles = { narrow: [t("search.foldNarrow"), narrowParts(search)], slow: [t("search.foldSlow"), slowParts(search)], adapter: [t("search.foldAdapter"), adapterParts(search)] };
   for (const [name, [title, parts]] of Object.entries(titles)) {
     const label = document.querySelector(`#fold-${name} span:last-child`);
     if (label) label.textContent = foldLabel(title, parts);
@@ -319,6 +331,7 @@ export function dialogHtml(state) {
       ${warning}${lead}
       <dl class="facts">${modeChoice(state)}${fields}</dl>
       ${groups}
+      ${mode === "serial" ? foldGroupHtml(state, "adapter", t("search.foldAdapter"), adapterParts(state.search), adapterFields(state)) : ""}
       ${mode === "serial" ? lineToolsGroup(state) : ""}
     </div>
     <div class="acts"><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button><button type="button" data-act="search">${t("search.start")}</button></div>

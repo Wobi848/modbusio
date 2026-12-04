@@ -41,6 +41,16 @@ export async function loadJournal() {
   state.journal = await api.journal();
 }
 
+/** The delays of a direction by RTS from the dialog's fields: nothing when it is off, an error text
+ * when a delay is no number of milliseconds up to 1000 (the server's limit too). */
+export function rtsDelays(search) {
+  if (!search.rts) return {};
+  const [before, after] = [search.rtsBefore, search.rtsAfter].map((text) => (String(text).trim() === "" ? 0 : Number(text)));
+  const fine = (delay) => Number.isInteger(delay) && delay >= 0 && delay <= 1000;
+  if (!fine(before) || !fine(after)) return { error: t("search.badRts") };
+  return { rts: { before_ms: before, after_ms: after } };
+}
+
 /** The search's request from the dialog's fields; an error text when a field is wrong. */
 export function searchRequest(search) {
   const number = (text, fallback) => (String(text).trim() === "" ? fallback : Number(text));
@@ -66,7 +76,10 @@ export function searchRequest(search) {
   if (!search.serialPort) return { error: t("search.needPort") };
   const retries = number(search.retries, 0);
   if (!Number.isInteger(retries) || retries < 0 || retries > 5) return { error: t("search.badRetries") };
-  return { kind: "units", body: { endpoint: `serial:${search.serialPort}:${search.baud}:${search.frame}`, from, to, timeout_ms: timeout, retries } };
+  const { rts, error } = rtsDelays(search);
+  if (error) return { error };
+  const direction = rts ? `:rts=${rts.before_ms},${rts.after_ms}` : "";
+  return { kind: "units", body: { endpoint: `serial:${search.serialPort}:${search.baud}:${search.frame}${direction}`, from, to, timeout_ms: timeout, retries } };
 }
 
 /** The search for devices at other settings from the dialog's fields: the speed and frame there
@@ -75,7 +88,7 @@ export function otherSettingsRequest(search) {
   const request = searchRequest({ ...search, mode: "serial" });
   if (request.error) return request;
   const { from, to, timeout_ms: timeoutMs } = request.body;
-  return { body: { port: search.serialPort, baud: Number(search.baud), frame: search.frame, from, to, timeout_ms: timeoutMs, all_speeds: Boolean(search.allSpeeds) } };
+  return { body: { port: search.serialPort, baud: Number(search.baud), frame: search.frame, from, to, timeout_ms: timeoutMs, all_speeds: Boolean(search.allSpeeds), rts: rtsDelays(search).rts } };
 }
 
 /** The answer of a tool of the line shows where one tapped, also when the dialog scrolls (a phone). */
@@ -247,8 +260,10 @@ export const actions = {
   },
   "find-settings": () => {
     if (!state.search.serialPort) { toast(t("search.needPort"), true); return; }
+    const { rts, error } = rtsDelays(state.search);
+    if (error) { toast(error, true); return; }
     state.listened = null;
-    return startSearch(() => api.findSettings({ port: state.search.serialPort }), true);
+    return startSearch(() => api.findSettings({ port: state.search.serialPort, rts }), true);
   },
   listen: async () => {
     if (!state.search.serialPort) { toast(t("search.needPort"), true); return; }
@@ -545,6 +560,7 @@ export function onField(element) {
   if (dataset.searchCheck) {
     state.search[dataset.searchCheck] = element.checked;
     remember();
+    refreshFoldTitles(state.search);
     // the question names the time, which depends on the speeds asked
     if (state.asking?.kind === "other-settings") attempt(askOtherSettings);
     return false;

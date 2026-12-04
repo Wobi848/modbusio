@@ -77,6 +77,7 @@ pub async fn settings(port: &str, given: Option<(u32, &str)>) -> Result<SerialSe
         baud,
         parity,
         stop_bits,
+        rts: None,
     })
 }
 

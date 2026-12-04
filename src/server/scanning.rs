@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::{ApiError, Shared};
 use crate::diagnosis::{Note, NoteView};
-use crate::endpoint::Endpoint;
+use crate::endpoint::{Endpoint, RTS_DELAY_MAX_MS, RtsDirection};
 use crate::interfaces::{self, Subnet};
 use crate::scan::{self, Report, Search};
 use crate::site::SiteDevice;
@@ -124,12 +124,23 @@ pub(super) fn refuse_held(state: &Shared, endpoint: &Endpoint) -> Result<(), Api
     Ok(())
 }
 
+/// The delays of a direction by RTS stay within what the endpoint text allows.
+pub(super) fn check_rts(rts: Option<RtsDirection>) -> Result<(), ApiError> {
+    match rts {
+        Some(rts) if !rts.is_valid() => Err(ApiError::bad_request(format!(
+            "the RTS delays are at most {RTS_DELAY_MAX_MS} ms"
+        ))),
+        _ => Ok(()),
+    }
+}
+
 pub(super) fn serial_line(port: &str) -> Endpoint {
     Endpoint::Serial(crate::endpoint::SerialSettings {
         port: port.to_string(),
         baud: 9600,
         parity: crate::endpoint::Parity::Even,
         stop_bits: 1,
+        rts: None,
     })
 }
 
@@ -394,6 +405,8 @@ pub struct SettingsSearch {
     /// Units to try at each setting; 1 to 10 when left out.
     units: Option<Vec<u8>>,
     timeout_ms: Option<u64>,
+    /// An adapter without automatic direction.
+    rts: Option<RtsDirection>,
 }
 
 pub async fn find_settings(
@@ -410,12 +423,21 @@ pub async fn find_settings(
         return Err(ApiError::bad_request("give 1 to 20 units from 1 to 247"));
     }
     let timeout = timeout(request.timeout_ms, 200)?;
+    check_rts(request.rts)?;
     refuse_held(&state, &serial_line(&request.port))?;
     let search = begin(&state)?;
     let links = state.links.clone();
     let task_search = search.clone();
     run(&state, search.clone(), async move {
-        scan::find_settings(links, request.port, units, timeout, task_search).await;
+        scan::find_settings(
+            links,
+            request.port,
+            units,
+            timeout,
+            request.rts,
+            task_search,
+        )
+        .await;
     });
     Ok(Json(json!({ "started": true })))
 }

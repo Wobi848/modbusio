@@ -406,6 +406,7 @@ async fn scan_serial(
             port.clone(),
             scan::SETTINGS_UNITS.to_vec(),
             timeout,
+            None,
             search.clone(),
         )
         .await;
@@ -422,6 +423,7 @@ async fn scan_serial(
             baud,
             parity,
             stop_bits,
+            rts: None,
         }
     };
     let endpoint = Endpoint::Serial(settings);

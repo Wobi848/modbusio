@@ -80,6 +80,7 @@ async fn units_and_settings_are_found_on_a_serial_line() {
         port.clone(),
         vec![1, 2],
         Duration::from_millis(200),
+        None,
         search.clone(),
     )
     .await;
@@ -198,6 +199,7 @@ async fn devices_at_other_settings_are_named_and_joined_at_theirs() {
             baud: 19200,
             parity: Parity::Even,
             stop_bits: 1,
+            rts: None,
         },
         units: (1..=5).collect(),
         all_speeds: false,
@@ -252,6 +254,7 @@ async fn a_line_that_cannot_be_opened_is_said_once_with_why() {
         baud: 9600,
         parity: Parity::Even,
         stop_bits: 1,
+        rts: None,
     });
     let search = Arc::new(Search::default());
     scan::search_units(

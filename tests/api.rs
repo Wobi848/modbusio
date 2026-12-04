@@ -1317,6 +1317,28 @@ async fn the_search_at_other_settings_sends_nothing_while_another_master_talks()
 }
 
 #[tokio::test]
+async fn delays_of_a_direction_by_rts_beyond_a_second_are_refused() {
+    let app = app();
+    for (route, body) in [
+        (
+            "/api/scan/other-settings",
+            json!({ "port": "COM3", "baud": 19200, "frame": "8E1", "rts": { "before_ms": 1001, "after_ms": 0 } }),
+        ),
+        (
+            "/api/scan/settings",
+            json!({ "port": "COM3", "rts": { "before_ms": 0, "after_ms": 5000 } }),
+        ),
+        (
+            "/api/scan/units",
+            json!({ "endpoint": "serial:COM3:9600:8E1:rts=0,5000" }),
+        ),
+    ] {
+        let (status, _) = call(&app, "POST", route, Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{route}");
+    }
+}
+
+#[tokio::test]
 async fn a_whole_line_leaves_the_site_and_the_others_stay() {
     let app = app();
     for key in [

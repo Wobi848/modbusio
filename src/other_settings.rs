@@ -140,6 +140,7 @@ pub fn candidates(trunk: &SerialSettings, all_speeds: bool) -> Vec<SerialSetting
                 baud,
                 parity,
                 stop_bits,
+                rts: trunk.rts,
             };
             if candidate != *trunk {
                 settings.push(candidate);
@@ -408,6 +409,7 @@ mod tests {
             baud: 19200,
             parity: Parity::Even,
             stop_bits: 1,
+            rts: None,
         }
     }
 

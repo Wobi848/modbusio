@@ -12,12 +12,19 @@ use tokio::net::TcpStream;
 use tokio::time::{Instant, timeout_at};
 
 use crate::capture::{Capture, Direction};
-use crate::endpoint::{Endpoint, Target};
+use crate::endpoint::{Endpoint, RtsDirection, Target};
 use crate::protocol::{Exception, PduError, Request, Response, pdu, rtu, tcp};
 use crate::traffic::{Outcome, Pending};
 
-pub trait ByteStream: AsyncRead + AsyncWrite + Unpin + Send {}
-impl<T: AsyncRead + AsyncWrite + Unpin + Send> ByteStream for T {}
+pub trait ByteStream: AsyncRead + AsyncWrite + Unpin + Send {
+    /// Raises or lowers RTS, which adapters without automatic direction take for "transmit".
+    /// A stream without such a line has nothing to switch.
+    fn set_request_to_send(&mut self, _level: bool) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl ByteStream for TcpStream {}
 
 /// Why a connection could not be opened, for *Test connection* to say it in words.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -168,6 +175,8 @@ pub struct Link {
     echoes: Option<bool>,
     /// What the exchange under way has sent and received, for *Own traffic*.
     pending: Pending,
+    /// How a serial line is switched to sending, where its adapter does not do it itself.
+    direction: Option<RtsSend>,
 }
 
 impl Link {
@@ -176,7 +185,7 @@ impl Link {
         connect_timeout: Duration,
         capture: Arc<Capture>,
     ) -> Result<Link, LinkError> {
-        let (io, addresses, gap) = match endpoint {
+        let (io, addresses, gap, direction) = match endpoint {
             Endpoint::Tcp(address) | Endpoint::RtuOverTcp(address) => {
                 let stream = connect(*address, connect_timeout).await?;
                 let _ = stream.set_nodelay(true);
@@ -190,12 +199,16 @@ impl Link {
                     Io::Rtu(Box::new(stream))
                 };
                 // a gateway puts the frame on its line; a short pause between requests helps it
-                (io, addresses, Duration::from_millis(5))
+                (io, addresses, Duration::from_millis(5), None)
             }
             Endpoint::Serial(settings) => {
                 let port = crate::serial::open(settings)?;
                 let gap = Duration::from_micros(rtu::frame_gap_micros(settings.baud));
-                (Io::Rtu(port), None, gap)
+                let direction = settings.rts.map(|rts| RtsSend {
+                    rts,
+                    baud: settings.baud,
+                });
+                (Io::Rtu(port), None, gap, direction)
             }
         };
         Ok(Link {
@@ -209,6 +222,7 @@ impl Link {
             addresses,
             echoes: None,
             pending: Pending::default(),
+            direction,
         })
     }
 
@@ -316,8 +330,9 @@ impl Link {
         self.capture
             .record(&self.endpoint, self.addresses, Direction::Sent, &frame);
         self.pending.sent(&frame);
-        stream.write_all(&frame).await.map_err(io_error)?;
-        stream.flush().await.map_err(io_error)?;
+        send_frame(stream, &frame, self.direction)
+            .await
+            .map_err(io_error)?;
         let mut buffer: Vec<u8> = Vec::new();
         let mut skipped = 0;
         // the bytes thrown away, kept for the own traffic: a wrong speed or parity shows as these
@@ -460,6 +475,48 @@ async fn read_more(
     }
 }
 
+/// A serial line whose adapter has to be told by RTS that it sends.
+#[derive(Clone, Copy)]
+struct RtsSend {
+    rts: RtsDirection,
+    baud: u32,
+}
+
+/// Puts a frame on the line. With a direction: RTS up, the delay before, the bytes, the time they
+/// need to leave the adapter, the delay after, RTS down (docs/concept-bacnetio-sync-2.md, F.5).
+/// RTS goes down also when sending failed, or the adapter would stay on the line.
+async fn send_frame(
+    stream: &mut Box<dyn ByteStream>,
+    frame: &[u8],
+    direction: Option<RtsSend>,
+) -> io::Result<()> {
+    let Some(direction) = direction else {
+        stream.write_all(frame).await?;
+        return stream.flush().await;
+    };
+    stream.set_request_to_send(true)?;
+    let sent = send_with_rts_up(stream, frame, direction).await;
+    let lowered = stream.set_request_to_send(false);
+    sent.and(lowered)
+}
+
+async fn send_with_rts_up(
+    stream: &mut Box<dyn ByteStream>,
+    frame: &[u8],
+    direction: RtsSend,
+) -> io::Result<()> {
+    tokio::time::sleep(Duration::from_millis(direction.rts.before_ms.into())).await;
+    // flushing waits for the driver, which on Windows says nothing about the wire and with a USB
+    // adapter little anywhere: the time the bytes need at this speed is waited out as well
+    let on_the_wire = Instant::now()
+        + Duration::from_micros(rtu::character_micros(direction.baud) * frame.len() as u64);
+    stream.write_all(frame).await?;
+    stream.flush().await?;
+    tokio::time::sleep_until(on_the_wire).await;
+    tokio::time::sleep(Duration::from_millis(direction.rts.after_ms.into())).await;
+    Ok(())
+}
+
 /// Throws away what is waiting: a late answer to an earlier request would be taken for this one.
 async fn drain(stream: &mut Box<dyn ByteStream>) {
     let mut chunk = [0u8; 512];
@@ -469,5 +526,103 @@ async fn drain(stream: &mut Box<dyn ByteStream>) {
         if read == 0 {
             break;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::pin::Pin;
+    use std::sync::Mutex;
+    use std::task::{Context, Poll};
+
+    use tokio::io::ReadBuf;
+
+    use super::*;
+
+    type Events = Arc<Mutex<Vec<(&'static str, Instant)>>>;
+
+    /// A port that notes when RTS changes and when bytes are written.
+    struct Noting(Events);
+
+    impl Noting {
+        fn note(&self, what: &'static str) {
+            self.0.lock().expect("events").push((what, Instant::now()));
+        }
+    }
+
+    impl AsyncRead for Noting {
+        fn poll_read(
+            self: Pin<&mut Self>,
+            _: &mut Context,
+            _: &mut ReadBuf,
+        ) -> Poll<io::Result<()>> {
+            Poll::Pending
+        }
+    }
+
+    impl AsyncWrite for Noting {
+        fn poll_write(
+            self: Pin<&mut Self>,
+            _: &mut Context,
+            bytes: &[u8],
+        ) -> Poll<io::Result<usize>> {
+            self.note("write");
+            Poll::Ready(Ok(bytes.len()))
+        }
+        fn poll_flush(self: Pin<&mut Self>, _: &mut Context) -> Poll<io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+        fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context) -> Poll<io::Result<()>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    impl ByteStream for Noting {
+        fn set_request_to_send(&mut self, level: bool) -> io::Result<()> {
+            self.note(if level { "rts up" } else { "rts down" });
+            Ok(())
+        }
+    }
+
+    fn noted(events: &Events) -> Vec<&'static str> {
+        events
+            .lock()
+            .expect("events")
+            .iter()
+            .map(|(what, _)| *what)
+            .collect()
+    }
+
+    fn since(events: &Events, from: usize, to: usize) -> Duration {
+        let events = events.lock().expect("events");
+        events[to].1 - events[from].1
+    }
+
+    #[tokio::test]
+    async fn with_a_direction_rts_is_up_around_the_bytes_and_down_after_the_delay() {
+        let events = Events::default();
+        let mut stream: Box<dyn ByteStream> = Box::new(Noting(events.clone()));
+        let direction = RtsSend {
+            rts: RtsDirection {
+                before_ms: 20,
+                after_ms: 30,
+            },
+            baud: 9600,
+        };
+        // 8 bytes at 9600 baud need about 9 ms on the wire
+        send_frame(&mut stream, &[0; 8], Some(direction))
+            .await
+            .expect("sent");
+        assert_eq!(noted(&events), ["rts up", "write", "rts down"]);
+        assert!(since(&events, 0, 1) >= Duration::from_millis(20));
+        assert!(since(&events, 1, 2) >= Duration::from_millis(9 + 30));
+    }
+
+    #[tokio::test]
+    async fn without_a_direction_rts_is_left_alone() {
+        let events = Events::default();
+        let mut stream: Box<dyn ByteStream> = Box::new(Noting(events.clone()));
+        send_frame(&mut stream, &[0; 8], None).await.expect("sent");
+        assert_eq!(noted(&events), ["write"]);
     }
 }

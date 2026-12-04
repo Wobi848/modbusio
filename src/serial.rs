@@ -88,14 +88,31 @@ pub fn open(settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError>
     } else {
         tokio_serial::StopBits::One
     };
-    tokio_serial::new(&settings.port, settings.baud)
+    let mut port = tokio_serial::new(&settings.port, settings.baud)
         .data_bits(tokio_serial::DataBits::Eight)
         .parity(parity)
         .stop_bits(stop_bits)
         .flow_control(tokio_serial::FlowControl::None)
         .open_native_async()
-        .map(|port| Box::new(port) as Box<dyn ByteStream>)
-        .map_err(|error| LinkError::Open(open_error_text(&settings.port, &error), OpenCause::Other))
+        .map_err(|error| {
+            LinkError::Open(open_error_text(&settings.port, &error), OpenCause::Other)
+        })?;
+    if settings.rts.is_some() {
+        // opening raises RTS on most systems; the line is for listening until a request goes out
+        port.set_request_to_send(false).map_err(|error| {
+            LinkError::Open(no_rts_text(&settings.port, &error), OpenCause::Other)
+        })?;
+    }
+    Ok(Box::new(port))
+}
+
+#[cfg(not(target_os = "android"))]
+impl ByteStream for tokio_serial::SerialStream {
+    fn set_request_to_send(&mut self, level: bool) -> std::io::Result<()> {
+        use tokio_serial::SerialPort;
+        self.write_request_to_send(level)
+            .map_err(std::io::Error::from)
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -104,6 +121,14 @@ pub fn open(_settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError
         "this system has no serial port".into(),
         OpenCause::Other,
     ))
+}
+
+/// A port that cannot switch RTS (a pseudo-terminal, some virtual ports) cannot take a direction.
+#[cfg(not(target_os = "android"))]
+fn no_rts_text(port: &str, error: &std::io::Error) -> String {
+    format!(
+        "{port} has no RTS line to switch the direction by ({error}); turn Direction by RTS off"
+    )
 }
 
 #[cfg(not(target_os = "android"))]

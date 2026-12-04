@@ -79,6 +79,7 @@ pub async fn listen(port: &str, each: Duration) -> Result<Listened, LinkError> {
                 baud,
                 parity,
                 stop_bits,
+                rts: None,
             };
             let bytes = record(&settings, each).await?;
             let heard = frames(&bytes);

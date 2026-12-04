@@ -9,9 +9,9 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::scanning::{begin, refuse_held, run, serial_line, timeout};
+use super::scanning::{begin, check_rts, refuse_held, run, serial_line, timeout};
 use super::{ApiError, Shared};
-use crate::endpoint::SerialSettings;
+use crate::endpoint::{RtsDirection, SerialSettings};
 use crate::other_settings::{self, Asking, LISTEN_EACH};
 
 #[derive(Deserialize)]
@@ -30,6 +30,8 @@ pub struct OtherSettings {
     /// Only say how long it would take, for the question in the page; nothing is sent.
     #[serde(default)]
     check: bool,
+    /// An adapter without automatic direction.
+    rts: Option<RtsDirection>,
 }
 
 pub async fn start(
@@ -49,6 +51,7 @@ pub async fn start(
             request.baud
         )));
     }
+    check_rts(request.rts)?;
     let (from, to) = (request.from.unwrap_or(1), request.to.unwrap_or(247));
     if from == 0 || from > to || to > 247 {
         return Err(ApiError::bad_request(
@@ -67,6 +70,7 @@ pub async fn start(
             baud: request.baud,
             parity,
             stop_bits,
+            rts: request.rts,
         },
         units: (from..=to).collect(),
         all_speeds: request.all_speeds,

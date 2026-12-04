@@ -162,6 +162,14 @@ exit code 1 when no value could be read, so a script sees it.
 
 On Linux the user must be in the group `dialout` once to open a serial port.
 
+Most USB RS-485 adapters switch between sending and receiving by themselves. For one that does not,
+the search settings of a serial line have a group *Adapter* with *Direction by RTS* (off until you
+turn it on): modbusio raises RTS, waits *Delay before sending*, sends, waits until the bytes have
+left the adapter and *Delay after sending*, and lowers RTS again. Raise the second delay if the
+first bytes of an answer are lost. The setting is part of the device's line, so a site saved
+before keeps working without it. A port that has no RTS line (a virtual port) is refused with a
+message; switch the direction off there. It is for polling only: the bus analyser never sends.
+
 ## Simulators
 
 To try it without a plant, start the simulators on loopback addresses:
