@@ -3,8 +3,8 @@ import { assert, chooseDevice, driveWithProfile, noSidewaysScroll, open, SIM_POR
 // The right column only when something is chosen: the device list and the point list have none
 // until a row (or the device's own data) is asked for; the width the user dragged returns with it.
 // Every function of a device's data stays reachable: name, profile, Compare with, Read, Explore,
-// Import register list, Ask who it is, Report server ID, remove, the facts and the exports.
-const DATA_ACTIONS = ["read-device", "explore-device", "import-for-device", "identify", "server-id", "ask-remove-device"];
+// Import register list, Ask who it is, Report server ID, Test connection, remove, the facts and the exports.
+const DATA_ACTIONS = ["read-device", "explore-device", "import-for-device", "identify", "server-id", "test-connection", "ask-remove-device"];
 
 export default {
   name: "device data: no right column until something is chosen, the device data open from the navigation, More and the context menu",

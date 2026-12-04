@@ -13,6 +13,7 @@ import { noteStripsHtml } from "./notes.js";
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
+import { testLines } from "./connection-test.js";
 import { bytesText, refusalKey, runIndicatorKey } from "./server-id.js";
 import { shownPoints } from "./point-views.js";
 import { gatewayRowHtml, gatewayUnitsMenuHtml, listedGateways } from "./gateway-units.js";
@@ -141,7 +142,29 @@ function addDeviceHtml(state) {
   return `<div class="ask add-device"><b>${t("dev.addByHand")}</b><span>${t("dev.addHint")}</span>
     <label class="form-field">${t("dev.key")}<input id="add-key" class="mono" placeholder="tcp:192.168.10.20:502/1" value="${h(state.addKey ?? "")}"></label>
     <label class="form-field">${t("dev.name")}<input id="add-name" value="${h(state.addName ?? "")}"></label>
-    <div class="actions"><button type="button" data-act="add-device">${t("dev.add")}</button><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" data-act="add-device">${t("dev.add")}</button>${testButton(state, state.addKey ?? "", true)}<button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button></div>
+    ${connectionTestHtml(state, state.addKey ?? "")}</div>`;
+}
+
+/** Test connection: a button that says it is working while it runs. */
+function testButton(state, key, typed = false) {
+  const running = state.connectionTest?.running && state.connectionTest.key === key.trim();
+  // in Add device the key is the one typed; in the device data the device's own
+  const source = typed ? ` data-typed="1"` : ` data-key="${h(key)}"`;
+  return `<button type="button" class="quiet" data-act="test-connection"${source}${running ? " disabled" : ""}>${t(running ? "conn.testing" : "conn.test")}</button>`;
+}
+
+/** The last test of this device's key: the connect and the read, each in words. */
+function connectionTestHtml(state, key) {
+  const test = state.connectionTest;
+  if (!test?.answer || test.key !== key.trim()) return "";
+  const { area, address } = test.answer;
+  const lines = testLines(test.answer).map(({ ok, key: line, params }) => {
+    const reason = params?.code ? { ...params, reason: codeText(params.code) } : params;
+    return `<li class="${ok ? "ok" : "bad"}">${h(t(line, reason))}</li>`;
+  }).join("");
+  const target = `<p class="hint">${h(t("conn.target", { area: t(`area.${area}`), address }))}</p>`;
+  return `<section id="connection-test-answer" class="connection-test"><ul>${lines}</ul>${test.answer.read ? target : ""}</section>`;
 }
 
 function profileSelect(state, device) {
@@ -185,9 +208,11 @@ function deviceDetailHtml(state) {
       <button type="button" class="quiet" data-act="import-for-device">${t("dev.importList")}</button>
       <button type="button" class="quiet" data-act="identify">${t("dev.identify")}</button>
       <button type="button" class="quiet" data-act="server-id">${t("dev.serverId")}</button>
+      ${testButton(state, device.key)}
       <button type="button" class="quiet" data-act="ask-remove-device">${t("dev.remove")}</button>
     </div>
     ${removing}
+    ${connectionTestHtml(state, device.key)}
     ${serverIdHtml(state, device)}
     <dl class="facts">${facts}</dl>
     ${device.profile ? `<div class="actions"><a class="button quiet" href="/api/points.csv?key=${encodeURIComponent(device.key)}" download>${t("export.pointsCsv")}</a><a class="button quiet" href="${excelHref(state, `/api/points.xlsx?key=${encodeURIComponent(device.key)}`, [deviceName(device)])}" download>${t("export.pointsXlsx")}</a></div>` : ""}
