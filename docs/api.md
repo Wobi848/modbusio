@@ -248,20 +248,29 @@ this session. Every write and restore is refused with `409` while locked.
 `POST /api/write` `{key, point, value}` writes a point of the device's profile that is marked
 writable; `{key, raw: {area, address, type, order?, factor?}, confirm_raw: true, value}` writes
 without one. `value` is a number (decimal point or comma), a state text, or on/off. The old value is
-read first: without it nothing is written. → the log entry `{id, time, device, point, area,
-address, before, written, after, text, before_text, restores, error}`; a device that refused has
-`error` set (status 200, it is logged). `400` for a value the point does not take, `409` for a
+read and logged first, marked `pending: true`, before anything is sent: without it nothing is
+written, and a log file that cannot be saved stops the write as well. → the log entry `{id, time,
+device, point, area, address, before, written, after, text, before_text, restores, error}`, no
+longer pending; a device that refused has `error` set (status 200, it is logged). A line left
+`pending` in the log means modbusio stopped while the write was under way: it counts as not
+written and is shown as *not completed*. `400` for a value the point does not take, `409` for a
 point not writable, `400` for unit 0, the broadcast. With `check: true` only the value is checked,
 as the confirmation is asked: → `{checked: true, text}`, the value as it would be written; nothing
 is read, written or logged.
 
 `POST /api/write-many` `{key, area, address, type?, order?, values, confirm_raw: true}` writes
-several raw holding registers or coils next to one another in one request (function 16 or 15).
+several raw holding registers or coils next to one another in one request (function 16 or 15; a
+single register or coil goes out as 6 or 5, as `/api/write` sends it, and as 16 to a device known
+to refuse 6).
 Each of `values` is typed as for `/api/write`; with `type` left out (`u16`, `bool` for coils) each
 takes one address, with `u32`, `f32` … in the word order `order` each takes the registers of its
-type after the one before. The old values of all are read in one request first: without them, as
-in a gap, nothing is written. Read back after. → `{entries: [entry]}`, one log entry per value,
-each put back alone by `/api/restore`; a refusal is set as `error` on each. `400` without
+type after the one before. The old values of all are read in one request and logged, an entry per
+value marked pending, before anything is sent: without them, as in a gap, nothing is written. Read
+back after. → `{entries: [entry]}`, one log entry per value, each put back alone by
+`/api/restore`; a refusal (an exception) is set as `error` on each. Where the request gets no
+answer or the connection drops, the registers are read back: a value whose registers now differ
+from before was taken, at least in part, has no `error`, stands and can be put back; the others
+carry the error. `400` without
 `confirm_raw`, for a value the type does not take, above 123 registers or 1968 coils in one write
 (Modbus Application Protocol 1.1b3, 6.12 and 6.11), past address 65535, and for unit 0; `409`
 while locked. With `check: true` → `{checked: true, texts, registers}`: each value in words and
@@ -272,8 +281,13 @@ every register as it would be written; nothing is read, written or logged.
 `original_text` the same in words.
 
 `POST /api/restore` `{ids}` or `{all: true}` writes the old values of standing writes again, each
-logged as a write with `restores` → `{results: [{id, entry}|{id, error}]}`. The newest is put back
-first, as an undo: a write over part of an earlier one goes before it.
+logged as a write with `restores` → `{results: [{id, entry}|{id, error}]}`. Several are put back
+as an undo, the run of writes begun last first: a run begun earlier holds the older value of a
+register written over by several, so it is written last (a u32 at 2–3, a u16 at 3, the u32 again:
+all put back, 2–3 hold what they held before the first). A standing write is tracked by its first
+address: of writes over one another with different first addresses (a u32 at 2–3, then a u16 at
+3), putting back only the older one leaves the newer standing with the value the older wrote as
+its old value. Put such writes back all together, or the newest first.
 
 `GET /api/journal.csv?offset=`, `GET /api/journal.xlsx?offset=`: the log; `offset` is the viewer's
 time zone in minutes east of UTC.

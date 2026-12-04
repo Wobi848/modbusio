@@ -103,7 +103,10 @@ session unlock as the button; it never writes by itself).
   go in one request (function 16 or 15): one value per address, or one typed value (u32, f32 …
   in the word order chosen) over its registers; the confirmation lists each address with its old
   and new value, and each address is a line of its own in *Changed by you*. At most 123 registers
-  or 1968 coils at once, as the standard allows.
+  or 1968 coils at once, as the standard allows. When such a write gets no answer, the registers
+  are read back, and each address that changed stands in *Changed by you*. Writes over one another
+  that start at different addresses (a u32 at 2–3, then a single register at 3) are best put back
+  all together or the newest first.
 - **Watch list** across devices, **recording** every 5 s to 1 min as charts, CSV and Excel.
 - **Bus analyser**: a USB RS-485 adapter hung on a trunk in parallel hears the plant's own master
   without ever sending (the adapter's termination and bias off; modbusio sends nothing on that

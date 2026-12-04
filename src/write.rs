@@ -2,7 +2,7 @@
 //! write reads the old value first and logs it, reads back afterwards, and can be undone by
 //! writing the old value again. *Changed by you* is derived from the log, not kept apart.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -42,11 +42,15 @@ pub struct Entry {
     pub restores: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Logged with the old value before the write was sent, not completed yet: a line left so
+    /// in the file means modbusio stopped while the write was under way.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
 }
 
 impl Entry {
     pub fn succeeded(&self) -> bool {
-        self.error.is_none()
+        self.error.is_none() && !self.pending
     }
 
     /// The device confirmed but holds another value than written.
@@ -86,25 +90,51 @@ pub async fn write(
     limits: &mut Limits,
     timeout: Duration,
 ) -> Outcome {
-    if target.unit == 0 {
-        // unit 0 is the broadcast: every device on the line would take the write, none answers
-        return Outcome {
+    let count = values.len() as u16;
+    match read_old(links, target, area, address, count, timeout).await {
+        Ok(before) => {
+            send(
+                links, target, area, address, values, before, limits, timeout,
+            )
+            .await
+        }
+        Err(error) => Outcome {
             before: None,
             after: None,
-            error: Some(LinkError::NotSent(BROADCAST.into())),
-        };
+            error: Some(error),
+        },
     }
+}
+
+/// The values a write would replace, read before anything is sent; nothing is read from unit 0.
+async fn read_old(
+    links: &Links,
+    target: &Target,
+    area: Area,
+    address: u16,
+    count: u16,
+    timeout: Duration,
+) -> Result<Vec<u16>, LinkError> {
+    if target.unit == 0 {
+        // unit 0 is the broadcast: every device on the line would take the write, none answers
+        return Err(LinkError::NotSent(BROADCAST.into()));
+    }
+    access::read(links, target, area, address, count, timeout).await
+}
+
+/// Writes `values` over `before`, read just now, and reads back.
+#[allow(clippy::too_many_arguments)]
+async fn send(
+    links: &Links,
+    target: &Target,
+    area: Area,
+    address: u16,
+    values: &[u16],
+    before: Vec<u16>,
+    limits: &mut Limits,
+    timeout: Duration,
+) -> Outcome {
     let count = values.len() as u16;
-    let before = match access::read(links, target, area, address, count, timeout).await {
-        Ok(before) => before,
-        Err(error) => {
-            return Outcome {
-                before: None,
-                after: None,
-                error: Some(error),
-            };
-        }
-    };
     if let Err(error) = access::write(links, target, area, address, values, limits, timeout).await {
         // only an exception is a refusal: without any answer the device may hold the new value
         let after = match error {
@@ -171,7 +201,8 @@ pub async fn journaled(
 
 /// Does `plans`, next to one another in one area of one device and in this order, as one request
 /// (15 or 16 for more than one item), and logs each as an entry of its own: each can be put back
-/// alone. The old values of all are read in one request first; without them nothing is written.
+/// alone. The old values of all are read in one request and logged, marked pending, before
+/// anything is sent; without them nothing is written.
 #[allow(clippy::too_many_arguments)]
 pub async fn journaled_many(
     links: &Links,
@@ -186,62 +217,144 @@ pub async fn journaled_many(
     let Some(first) = plans.first() else {
         return Ok(Vec::new());
     };
+    let (target, area, address) = (first.target.clone(), first.area, first.address);
     let values: Vec<u16> = plans
         .iter()
         .flat_map(|planned| planned.values.iter().copied())
         .collect();
-    let outcome = write(
-        links,
-        &first.target,
-        first.area,
-        first.address,
-        &values,
-        limits,
-        timeout,
+    let time = now
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let read = read_old(links, &target, area, address, values.len() as u16, timeout).await;
+    let mut entries = entries_of(plans, read.as_ref().ok(), &describe, time);
+    let before = match read {
+        Ok(before) => before,
+        Err(error) => {
+            for entry in &mut entries {
+                entry.error = Some(error.to_string());
+            }
+            log_new(journal, path, &mut entries)
+                .map_err(|error| format!("the log file could not be saved: {error}"))?;
+            return Ok(entries);
+        }
+    };
+    for entry in &mut entries {
+        entry.pending = true;
+    }
+    log_new(journal, path, &mut entries)
+        .map_err(|error| format!("nothing written: the log file could not be saved: {error}"))?;
+    let outcome = send(
+        links, &target, area, address, &values, before, limits, timeout,
     )
     .await;
-    let since = now
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
-    let error = outcome.error.map(|error| error.to_string());
-    let part = |registers: &Option<Vec<u16>>, span: std::ops::Range<usize>| {
-        registers
-            .as_ref()
-            .and_then(|registers| registers.get(span))
-            .map(<[u16]>::to_vec)
-    };
-    let mut journal = up_to_date(journal, path);
-    let mut entries = Vec::new();
+    complete(&mut entries, &outcome);
+    log_done(journal, path, &entries)
+        .map_err(|error| format!("done, but the log file could not be saved: {error}"))?;
+    Ok(entries)
+}
+
+/// The entries of `plans`, each with its part of the old registers, numbered when logged.
+fn entries_of(
+    plans: Vec<Planned>,
+    before: Option<&Vec<u16>>,
+    describe: impl Fn(&[u16]) -> String,
+    time: u64,
+) -> Vec<Entry> {
     let mut offset = 0;
-    for planned in plans {
-        let span = offset..offset + planned.values.len();
+    plans
+        .into_iter()
+        .map(|planned| {
+            let span = offset..offset + planned.values.len();
+            offset = span.end;
+            let before = before
+                .and_then(|before| before.get(span))
+                .map(<[u16]>::to_vec);
+            Entry {
+                id: 0,
+                time,
+                device: planned.target.key(),
+                point: planned.point,
+                area: planned.area,
+                address: planned.address,
+                before_text: before.as_deref().map(&describe),
+                before,
+                written: planned.values,
+                after: None,
+                text: planned.text,
+                restores: planned.restores,
+                error: None,
+                pending: false,
+            }
+        })
+        .collect()
+}
+
+/// What the write did, for each entry. Where the request failed without an exception, an entry
+/// whose registers read back other than before was taken (at least in part): it stands and can be
+/// put back, though the request as a whole failed.
+fn complete(entries: &mut [Entry], outcome: &Outcome) {
+    let mut offset = 0;
+    for entry in entries {
+        let span = offset..offset + entry.written.len();
         offset = span.end;
-        let before = part(&outcome.before, span.clone());
-        let entry = Entry {
-            id: journal.next_id(),
-            time: since.as_secs(),
-            device: planned.target.key(),
-            point: planned.point,
-            area: planned.area,
-            address: planned.address,
-            before_text: before.as_deref().map(&describe),
-            before,
-            written: planned.values,
-            after: part(&outcome.after, span),
-            text: planned.text,
-            restores: planned.restores,
-            error: error.clone(),
+        entry.after = outcome
+            .after
+            .as_ref()
+            .and_then(|after| after.get(span))
+            .map(<[u16]>::to_vec);
+        let changed = entry.after.is_some() && entry.after != entry.before;
+        entry.error = match &outcome.error {
+            Some(error) if !changed => Some(error.to_string()),
+            _ => None,
         };
-        journal.entries.push(entry.clone());
-        entries.push(entry);
+        entry.pending = false;
     }
-    if let Some(path) = path {
-        for entry in &entries {
-            crate::storage::append_entry(path, entry)
-                .map_err(|error| format!("done, but the log file could not be saved: {error}"))?;
+}
+
+/// Numbers `entries` and logs them: in the file at `path` first, so that a log that cannot be
+/// saved leaves the journal as it was.
+fn log_new(
+    journal: &std::sync::Mutex<Journal>,
+    path: Option<&std::path::Path>,
+    entries: &mut [Entry],
+) -> std::io::Result<()> {
+    let mut journal = up_to_date(journal, path);
+    let first = journal.next_id();
+    for (id, entry) in (first..).zip(entries.iter_mut()) {
+        entry.id = id;
+    }
+    append(path, entries)?;
+    journal.entries.extend(entries.iter().cloned());
+    Ok(())
+}
+
+/// Logs the completed `entries` over their pending lines; the file keeps both, the later counts.
+fn log_done(
+    journal: &std::sync::Mutex<Journal>,
+    path: Option<&std::path::Path>,
+    entries: &[Entry],
+) -> std::io::Result<()> {
+    let mut journal = up_to_date(journal, path);
+    for entry in entries {
+        if let Some(known) = journal
+            .entries
+            .iter_mut()
+            .find(|known| known.id == entry.id)
+        {
+            *known = entry.clone();
         }
     }
-    Ok(entries)
+    append(path, entries)
+}
+
+fn append(path: Option<&std::path::Path>, entries: &[Entry]) -> std::io::Result<()> {
+    let Some(path) = path else {
+        return Ok(());
+    };
+    entries
+        .iter()
+        .try_for_each(|entry| crate::storage::append_entry(path, entry))
 }
 
 /// The log of every write, in the order written.
@@ -265,14 +378,22 @@ pub fn up_to_date<'journal>(
 }
 
 impl Journal {
-    /// Adds the entries of `stored` this journal does not hold yet.
+    /// Adds the entries of `stored` this journal does not hold yet, and takes the completed
+    /// state of those it holds as pending.
     fn take_up(&mut self, stored: Vec<Entry>) {
-        let known: HashSet<u64> = self.entries.iter().map(|entry| entry.id).collect();
-        self.entries.extend(
-            stored
-                .into_iter()
-                .filter(|entry| !known.contains(&entry.id)),
-        );
+        let known: HashMap<u64, usize> = self
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (entry.id, index))
+            .collect();
+        for entry in stored {
+            match known.get(&entry.id) {
+                Some(&index) if self.entries[index].pending => self.entries[index] = entry,
+                Some(_) => {}
+                None => self.entries.push(entry),
+            }
+        }
     }
 
     /// The number after the highest one in the log.
@@ -298,6 +419,18 @@ impl Journal {
             .collect();
         standing.sort_by_key(|entry| entry.id);
         standing
+    }
+
+    /// The standing writes `chosen` in the order to put them back: the run begun last first, as
+    /// an undo. A run begun earlier holds the older value of a register written over by several,
+    /// so it has to be written last (a u32 at 2–3, a u16 at 3, the u32 again: 3 ends as before
+    /// the first).
+    pub fn restore_order<'journal>(
+        &'journal self,
+        mut chosen: Vec<&'journal Entry>,
+    ) -> Vec<&'journal Entry> {
+        chosen.sort_by_key(|entry| std::cmp::Reverse(self.first_of_run(entry).id));
+        chosen
     }
 
     /// The first write of the run that led to `entry`: what the device held before it is what
@@ -361,6 +494,7 @@ mod tests {
             before_text: None,
             restores,
             error: None,
+            pending: false,
         }
     }
 
@@ -450,6 +584,41 @@ mod tests {
         assert_eq!(journal.next_id(), 1);
         journal.entries.push(entry(7, 0, 1, None));
         assert_eq!(journal.next_id(), 8);
+    }
+
+    #[test]
+    fn putting_all_back_after_overlapping_writes_leaves_the_values_before_the_first() {
+        let at = |id: u64, address: u16, before: Vec<u16>, written: Vec<u16>| Entry {
+            address,
+            before: Some(before),
+            after: Some(written.clone()),
+            written,
+            ..entry(id, 0, 0, None)
+        };
+        let mut journal = Journal::default();
+        // a u32 at 2–3, a u16 at 3, the u32 again
+        journal.entries.push(at(1, 2, vec![10, 11], vec![20, 21]));
+        journal.entries.push(at(2, 3, vec![21], vec![31]));
+        journal.entries.push(at(3, 2, vec![20, 31], vec![40, 41]));
+        let mut held = [0, 0, 40, 41];
+        for standing in journal.restore_order(journal.changed()) {
+            let planned = journal.restoring(standing).expect("a key").expect("known");
+            let start = usize::from(planned.address);
+            held[start..start + planned.values.len()].copy_from_slice(&planned.values);
+        }
+        assert_eq!(held[2..], [10, 11]);
+    }
+
+    #[test]
+    fn a_pending_write_does_not_stand_and_takes_its_completed_state_from_the_file() {
+        let mut journal = Journal::default();
+        let mut pending = entry(1, 2500, 3000, None);
+        pending.pending = true;
+        pending.after = None;
+        journal.entries.push(pending);
+        assert!(journal.changed().is_empty());
+        journal.take_up(vec![entry(1, 2500, 3000, None)]);
+        assert_eq!(journal.changed().len(), 1);
     }
 
     #[test]

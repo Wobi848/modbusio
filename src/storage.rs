@@ -1,6 +1,7 @@
 //! Files in the data folder: the write log (one JSON line per write), profiles and sites (one JSON
 //! file each). Written whole to a temporary file and renamed, so a crash leaves the old file.
 
+use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -41,7 +42,8 @@ pub fn append_entry(path: &Path, entry: &Entry) -> io::Result<()> {
 }
 
 /// The write log; lines that cannot be read (a crash in the middle of one) are left out and
-/// counted.
+/// counted. A write is logged pending before it is sent and again when done: the later line of a
+/// number counts, in the place of the first.
 pub fn load_entries(path: &Path) -> io::Result<(Vec<Entry>, usize)> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
@@ -49,15 +51,21 @@ pub fn load_entries(path: &Path) -> io::Result<(Vec<Entry>, usize)> {
         Err(error) => return Err(error),
     };
     let mut skipped = 0;
-    let entries = text
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| {
-            let entry = serde_json::from_str(line).ok();
-            skipped += usize::from(entry.is_none());
-            entry
-        })
-        .collect();
+    let mut entries: Vec<Entry> = Vec::new();
+    let mut places: HashMap<u64, usize> = HashMap::new();
+    for line in text.lines().filter(|line| !line.trim().is_empty()) {
+        let Ok(entry) = serde_json::from_str::<Entry>(line) else {
+            skipped += 1;
+            continue;
+        };
+        match places.get(&entry.id) {
+            Some(&index) => entries[index] = entry,
+            None => {
+                places.insert(entry.id, entries.len());
+                entries.push(entry);
+            }
+        }
+    }
     Ok((entries, skipped))
 }
 
@@ -140,6 +148,7 @@ mod tests {
             before_text: Some("21 °C".into()),
             restores: None,
             error: None,
+            pending: false,
         };
         append_entry(&path, &entry).expect("written");
         OpenOptions::new()
@@ -151,6 +160,34 @@ mod tests {
         let (entries, skipped) = load_entries(&path).expect("read");
         assert_eq!(entries, [entry]);
         assert_eq!(skipped, 1);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_completed_write_counts_over_its_pending_line() {
+        let dir = folder("pending");
+        let path = dir.join(JOURNAL);
+        let line = |id: u64, pending: bool| Entry {
+            id,
+            time: 1,
+            device: "tcp:10.0.0.5:502/1".into(),
+            point: None,
+            area: Area::HoldingRegister,
+            address: id as u16,
+            before: Some(vec![1]),
+            written: vec![2],
+            after: (!pending).then(|| vec![2]),
+            text: "2".into(),
+            before_text: None,
+            restores: None,
+            error: None,
+            pending,
+        };
+        for entry in [line(1, true), line(2, true), line(1, false)] {
+            append_entry(&path, &entry).expect("written");
+        }
+        let (entries, _) = load_entries(&path).expect("read");
+        assert_eq!(entries, [line(1, false), line(2, true)]);
         let _ = fs::remove_dir_all(dir);
     }
 

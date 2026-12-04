@@ -364,11 +364,13 @@ pub async fn restore(
                 )));
             }
         }
-        // the newest first, as an undo: a write over part of an earlier one has to go before it
-        standing
+        let chosen = standing
             .into_iter()
-            .rev()
             .filter(|entry| request.all || request.ids.contains(&entry.id))
+            .collect();
+        journal
+            .restore_order(chosen)
+            .into_iter()
             .map(|entry| Ok((entry.id, journal.restoring(entry)?)))
             .collect::<Result<_, String>>()
             .map_err(ApiError::internal)?

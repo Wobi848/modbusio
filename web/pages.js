@@ -72,6 +72,7 @@ function entryRow(state, entry) {
   const device = deviceOf(state, entry.device);
   const place = `${entry.point ? `${h(entry.point)} · ` : ""}<span class="mono whole">${areaShort(entry.area)} ${entry.address}</span>`;
   const outcome = entry.error ? `<span class="chip err" title="${h(entry.error)}">${t("log.refused")}</span>`
+    : entry.pending ? `<span class="chip warn">${t("log.pending")}</span>`
     : entry.kept_other ? `<span class="chip warn">${t("log.keptOther")}</span>`
       : entry.restores ? `<span class="chip">${t("log.restores", { n: entry.restores })}</span>`
         : entry.standing ? `<span class="chip warn">${t("log.standing")}</span>` : "";
