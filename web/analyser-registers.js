@@ -12,7 +12,12 @@ const FRAMES_SHOWN = 300;
 
 /** Wall-clock time of something heard `at` microseconds after the start, to the millisecond. */
 export function heardTime(heard, at) {
-  const time = new Date(heard.started_ms + at / 1000);
+  return clockTime(heard.started_ms + at / 1000);
+}
+
+/** Wall-clock time of a moment in milliseconds since 1970, to the millisecond. */
+export function clockTime(ms) {
+  const time = new Date(ms);
   return `${time.toLocaleTimeString(currentLocale(), { hour12: false })}.${String(time.getMilliseconds()).padStart(3, "0")}`;
 }
 

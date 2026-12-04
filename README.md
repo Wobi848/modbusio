@@ -98,6 +98,10 @@ session unlock as the button; it never writes by itself).
   registers used, CSV and Excel, saved for Wireshark and opened again later. Not on Android.
 - **Capture for Wireshark** (*Settings*): modbusio's own traffic as pcapng. Modbus TCP opens as it
   is; RTU frames use the user link type 147: in Wireshark map *DLT_USER* User 0 (147) to `mbrtu`.
+- **Own traffic** (*Settings*): every request modbusio sends and its answer as bytes side by side, with
+  the parts of the frame named, time, answer time and the exception or timeout in words; counters
+  (requests, answers, exceptions, timeouts, damaged answers) with *Reset*; filter by device;
+  *Save for Wireshark*. The last 2000 exchanges are kept in memory.
 - **Sites**: several kept, named, opened again, saved to and read from a file with their profiles.
 - **Exports**: device list, a device's points, the whole site in one Excel file.
 

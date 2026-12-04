@@ -12,8 +12,9 @@ use tokio::net::TcpStream;
 use tokio::time::{Instant, timeout_at};
 
 use crate::capture::{Capture, Direction};
-use crate::endpoint::Endpoint;
+use crate::endpoint::{Endpoint, Target};
 use crate::protocol::{Exception, PduError, Request, Response, pdu, rtu, tcp};
+use crate::traffic::{Outcome, Pending};
 
 pub trait ByteStream: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> ByteStream for T {}
@@ -120,6 +121,17 @@ impl From<PduError> for LinkError {
     }
 }
 
+/// How an exchange ended, for *Own traffic*.
+fn outcome_of(result: &Result<Response, LinkError>) -> Outcome {
+    match result {
+        Ok(_) => Outcome::Answered,
+        Err(LinkError::Exception(exception)) => Outcome::Exception(exception.0),
+        Err(LinkError::Timeout) => Outcome::Timeout,
+        Err(LinkError::Damaged { .. } | LinkError::Crc) => Outcome::Damaged,
+        Err(other) => Outcome::Failed(other.code()),
+    }
+}
+
 fn io_error(error: io::Error) -> LinkError {
     match error.kind() {
         io::ErrorKind::UnexpectedEof
@@ -154,6 +166,8 @@ pub struct Link {
     /// Whether the adapter of a serial line gives back what it sends, as two-wire adapters
     /// without direction control do. Learnt from answers that cannot be taken for the request.
     echoes: Option<bool>,
+    /// What the exchange under way has sent and received, for *Own traffic*.
+    pending: Pending,
 }
 
 impl Link {
@@ -194,6 +208,7 @@ impl Link {
             last_activity: Instant::now(),
             addresses,
             echoes: None,
+            pending: Pending::default(),
         })
     }
 
@@ -216,12 +231,28 @@ impl Link {
         request.check().map_err(LinkError::Malformed)?;
         let pdu = request.encode();
         let deadline = Instant::now() + timeout;
+        self.pending.begin();
         let result = match self.io {
             Io::Tcp { .. } => self.exchange_tcp(unit, &pdu, request, deadline).await,
             Io::Rtu(_) => self.exchange_rtu(unit, &pdu, request, deadline).await,
         };
         self.last_activity = Instant::now();
+        self.keep_traffic(unit, pdu[0], &result);
         result
+    }
+
+    fn keep_traffic(&mut self, unit: u8, function: u8, result: &Result<Response, LinkError>) {
+        let target = Target {
+            endpoint: self.endpoint.clone(),
+            unit,
+        };
+        let outcome = outcome_of(result);
+        if let Some(exchange) = self
+            .pending
+            .finish(target, function, self.addresses, outcome)
+        {
+            self.capture.traffic.push(exchange);
+        }
     }
 
     fn record(&self, direction: Direction, bytes: &[u8]) {
@@ -240,6 +271,7 @@ impl Link {
         let transaction = self.transaction;
         let frame = tcp::frame(transaction, unit, pdu);
         self.record(Direction::Sent, &frame);
+        self.pending.sent(&frame);
         let Io::Tcp { stream, received } = &mut self.io else {
             unreachable!("exchange_tcp on a TCP link")
         };
@@ -256,6 +288,7 @@ impl Link {
                 if header.transaction != transaction {
                     continue;
                 }
+                self.pending.answered(&answer);
                 // the transaction number names the request; the unit in the header is not
                 // compared, as devices that hold one unit only answer with their own
                 return Ok(pdu::decode_response(request, &answer[tcp::HEADER..])?);
@@ -282,6 +315,7 @@ impl Link {
         tokio::time::sleep_until(quiet_until).await;
         self.capture
             .record(&self.endpoint, self.addresses, Direction::Sent, &frame);
+        self.pending.sent(&frame);
         stream.write_all(&frame).await.map_err(io_error)?;
         stream.flush().await.map_err(io_error)?;
         let mut buffer: Vec<u8> = Vec::new();
@@ -319,6 +353,7 @@ impl Link {
                         Direction::Received,
                         &buffer[..length],
                     );
+                    self.pending.answered(&buffer[..length]);
                     if answered != unit {
                         return Err(LinkError::OtherUnit(answered));
                     }
@@ -334,6 +369,7 @@ impl Link {
                         Direction::Received,
                         &buffer[..length],
                     );
+                    self.pending.answered(&buffer[..length]);
                     drain(stream).await;
                     return Err(LinkError::Crc);
                 }
@@ -357,6 +393,7 @@ impl Link {
                             Direction::Received,
                             &frame,
                         );
+                        self.pending.answered(&frame);
                         return Ok(response);
                     }
                 }

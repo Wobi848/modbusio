@@ -28,6 +28,7 @@ pub mod serial;
 pub mod server;
 pub mod site;
 pub mod storage;
+pub mod traffic;
 pub mod update;
 pub use modbusio_profile::values;
 pub mod workbook;

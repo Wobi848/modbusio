@@ -306,7 +306,7 @@ fn hex(bytes: &[u8]) -> String {
         .join(" ")
 }
 
-fn millis_since_epoch(time: SystemTime) -> u64 {
+pub(super) fn millis_since_epoch(time: SystemTime) -> u64 {
     time.duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_millis() as u64)
 }

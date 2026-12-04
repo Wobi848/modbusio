@@ -11,6 +11,7 @@ import { updateCheckOn } from "./update.js";
 import { deviceName, readingText, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
 import { sortHead, sortRows } from "./sorting.js";
+import { trafficCard } from "./traffic.js";
 
 const deviceOf = (state, key) => state.site.devices.find((device) => device.key === key);
 const timeText = (seconds) => new Date(seconds * 1000).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "medium" });
@@ -158,6 +159,7 @@ function viewSettings(state) {
       <section class="card"><h2>${t("set.writing")}</h2><p>${state.unlocked ? t("set.unlocked") : t("set.locked")}</p>
         <div class="actions">${state.unlocked ? `<button type="button" class="tonal" data-act="lock">${t("set.lock")}</button>` : ""}</div></section>
       <section class="card"><h2>${t("cap.title")}</h2><p>${t("cap.lead")}</p><p class="hint">${t("cap.rtuHint")}</p><div class="actions">${captureButtons}</div></section>
+      ${trafficCard(state.traffic, state.site.devices, deviceName)}
       <section class="card"><h2>${t("set.about")}</h2><dl class="facts"><dt>${t("set.version")}</dt><dd class="mono">${h(versionText(state.info))}</dd>
         <dt>${t("update.title")}</dt><dd>${updateText(state)}</dd>
         <dt>${t("set.dataDir")}</dt><dd class="mono cut">${h(state.info?.data_dir ?? t("set.noDataDir"))}</dd></dl>${problems}
