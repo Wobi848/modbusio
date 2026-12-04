@@ -51,7 +51,7 @@
   .listwrap { border-right: 0; }
   /* the way back and the search share a row, so the points start higher */
   .phone-back { display: inline-flex; flex: none; }
-  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 0; }
+  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 140px; }
   .detail.open { inset: 0; width: auto; }
   .row.head { display: none; }
   /* without the head above them the groups stick at the top, or they cover the first row */
