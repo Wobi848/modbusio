@@ -41,7 +41,8 @@ export default {
     await page.waitForSelector(".ask b:has-text('Write to these 2 addresses?')");
     assert.deepEqual(await page.$$eval(".write-many-list li", (lines) => lines.map((line) => line.textContent)), ["HR 2300 → 7", "HR 3300 → 9"]);
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/write-many-confirm.png" });
-    await page.click("[data-act=raw-write-many]");
+    // clicked twice in a row, before any answer: sent once (the journal below holds it once)
+    await page.$eval("[data-act=raw-write-many]", (button) => { button.click(); button.click(); });
     await page.waitForSelector(".toast:has-text('2 values written')");
     await page.waitForSelector(".status .chip:has-text('2 changed by you')");
     assert.equal(await held(page, 2), "7");
@@ -102,7 +103,7 @@ export default {
     await page.selectOption("#explore-order", "BADC");
     await page.waitForSelector(".ask [data-act=raw-write]", { state: "detached" });
     await page.selectOption("#explore-order", "ABCD");
-    await page.click(".ask [data-act=raw-write]");
+    await page.$eval(".ask [data-act=raw-write]", (button) => { button.click(); button.click(); });
     await page.waitForSelector(".toast:has-text('Written')");
     assert.deepEqual(single.map((request) => [request.key, request.raw.area, request.raw.order, request.check]), [[DRIVE, "holding_register", "ABCD", undefined]]);
   },

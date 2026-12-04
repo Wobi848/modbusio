@@ -35,9 +35,12 @@ async function checkWriteMany() {
 }
 
 async function writeMany() {
-  if (writeMovedAway()) return;
-  const done = await attempt(() => api.writeMany(manyRequest(state.asking)));
+  if (state.asking?.kind !== "raw-write-many" || writeMovedAway()) return;
+  const request = manyRequest(state.asking);
+  // cleared before sending: a second click on the confirmation cannot send it again
   state.asking = null;
+  render();
+  const done = await attempt(() => api.writeMany(request));
   const refused = done?.entries.find((entry) => entry.error);
   if (refused) toast(t("write.refused", { reason: refused.error }), true);
   else if (done) toast(counted("ex.manyDone", done.entries.length));

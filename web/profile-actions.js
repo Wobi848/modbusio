@@ -179,9 +179,12 @@ export function writeMovedAway() {
 }
 
 async function rawWrite() {
-  if (writeMovedAway()) return;
-  const entry = await attempt(() => api.write(rawRequest()));
+  if (state.asking?.kind !== "raw-write" || writeMovedAway()) return;
+  const request = rawRequest();
+  // cleared before sending: a second click on the confirmation cannot send it again
   state.asking = null;
+  render();
+  const entry = await attempt(() => api.write(request));
   if (entry?.error) toast(t("write.refused", { reason: entry.error }), true);
   else if (entry) toast(t("write.done", { value: entry.text, before: entry.before_text ?? "–" }));
   state.journal = (await attempt(api.journal)) ?? state.journal;
