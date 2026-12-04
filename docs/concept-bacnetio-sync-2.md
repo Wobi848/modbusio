@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), step 10 (`guardian/app-window`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
