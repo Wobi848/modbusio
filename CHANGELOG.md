@@ -49,6 +49,9 @@
 
 ### Added
 
+- *Settings → Own traffic*: every request modbusio sends and its answer as named bytes, with time,
+  answer time and the outcome in words (also the bytes of an answer at a wrong speed or parity);
+  counters with *Reset*, a device filter and *Save for Wireshark*. The last 2000 are kept in memory.
 - *Map the device* in *Registers*: the ranges of all four areas over 0–65535, each with *Open in
   Registers*. Read requests only; on a serial line or behind a gateway the search found it says
   first about how long it takes and asks; *Stop* keeps what was found.

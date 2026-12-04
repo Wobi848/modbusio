@@ -1456,3 +1456,103 @@ async fn a_map_ends_when_its_device_is_taken_off_the_site() {
     let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
     assert_eq!(status, StatusCode::OK, "the next map can start");
 }
+
+#[tokio::test]
+async fn own_traffic_lists_exchanges_filters_by_device_resets_and_saves_for_wireshark() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    // adding the device asked it once already
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    assert_eq!(own["counters"]["requests"], 1, "{own}");
+    call(&app, "POST", "/api/traffic/reset", None).await;
+    let (status, own) = call(&app, "GET", "/api/traffic", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(own["counters"]["requests"], 0);
+    assert_eq!(own["kept"], 2000);
+    let (status, _) = call(&app, "GET", "/api/traffic.pcapng", None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "nothing to save yet");
+
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/read",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    // no profile: the call is refused before anything is sent, so ask the device directly
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    let exchanges = own["exchanges"].as_array().expect("exchanges");
+    assert!(!exchanges.is_empty(), "{own}");
+    assert_eq!(exchanges[0]["device"], key);
+    assert_eq!(exchanges[0]["unit"], 2);
+    assert_eq!(exchanges[0]["outcome"]["kind"], "answered");
+    assert!(!exchanges[0]["request"].as_str().expect("hex").is_empty());
+    assert!(!exchanges[0]["answer"].as_str().expect("hex").is_empty());
+    assert_eq!(own["counters"]["requests"], own["counters"]["answers"]);
+
+    let (_, other) = call(&app, "GET", "/api/traffic?device=tcp:1.2.3.4:502/9", None).await;
+    assert!(other["exchanges"].as_array().expect("list").is_empty());
+    let last = exchanges.last().expect("one")["number"]
+        .as_u64()
+        .expect("number");
+    let (_, later) = call(&app, "GET", &format!("/api/traffic?after={last}"), None).await;
+    assert!(later["exchanges"].as_array().expect("list").is_empty());
+
+    let (status, _) = call(
+        &app,
+        "GET",
+        &format!("/api/traffic.pcapng?device={key}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, reset) = call(&app, "POST", "/api/traffic/reset", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(reset["counters"]["requests"], 0);
+    assert!(reset["exchanges"].as_array().expect("list").is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn own_traffic_shows_the_bytes_of_an_answer_at_a_wrong_speed() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio_serial::SerialPort;
+    // a line that answers every request with noise, as a device at another speed or parity does
+    let (mut ours, theirs) = tokio_serial::SerialStream::pair().expect("a pseudo-terminal");
+    let name = theirs.name().expect("a name");
+    std::mem::forget(theirs);
+    tokio::spawn(async move {
+        let mut request = [0u8; 64];
+        while ours.read(&mut request).await.is_ok() {
+            let _ = ours.write_all(&[0xff, 0x00, 0x55, 0xaa, 0x13]).await;
+        }
+    });
+    let app = app();
+    let key = format!("serial:{name}:9600:8N1/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    let exchange = &own["exchanges"].as_array().expect("exchanges")[0];
+    assert_eq!(own["counters"]["damaged"], 1, "{own}");
+    assert_eq!(
+        exchange["answer"], "FF 00 55 AA 13",
+        "the bytes thrown away are shown: {own}"
+    );
+}

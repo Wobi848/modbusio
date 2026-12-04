@@ -48,6 +48,7 @@ const ERROR_PATTERNS = [
   [/^add points to record first$/, "recordFirst"],
   [/^a recording holds at most (\d+) points$/, "recordMost"],
   [/^no capture yet: start one and stop it$/, "noCapture"],
+  [/^no own traffic yet$/, "noTraffic"],
   [/^the device does not answer Read Device Identification \(43\/14\)$/, "noIdentity"],
   [/^only pages served by this modbusio may use it$/, "foreignPage"],
   [/^(.+) has no unit ID after a \/$/, "noUnit"],

@@ -96,6 +96,8 @@ export const api = {
   capture: () => call("GET", "/api/capture"),
   captureStart: () => call("POST", "/api/capture/start"),
   captureStop: () => call("POST", "/api/capture/stop"),
+  traffic: (after) => call("GET", after ? `/api/traffic?after=${after}` : "/api/traffic"),
+  trafficReset: () => call("POST", "/api/traffic/reset"),
 };
 
 /** Links to files; the time zone goes along so times are the viewer's. */

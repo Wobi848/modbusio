@@ -11,6 +11,7 @@ import { attempt, deviceName, go, pickFile, remember, render, selectDevice, sele
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
 import { analyserActions, analyserField } from "./analyser-actions.js";
+import { trafficActions, trafficField } from "./traffic-actions.js";
 import { refreshSession } from "./session.js";
 import { setUpdateCheck } from "./update.js";
 import { nextSort } from "./sorting.js";
@@ -209,6 +210,7 @@ export const actions = {
   ...profileActions,
   ...mapActions,
   ...analyserActions,
+  ...trafficActions,
   ...pointActions,
   ...selectionActions,
   ...leaveActions,
@@ -548,6 +550,7 @@ export function onField(element) {
     return false;
   }
   if (dataset.analyser) return analyserField(element);
+  if (dataset.traffic) return trafficField(element);
   if (element.id === "point-filter") { state.pointFilter = element.value; return true; }
   if (element.id === "site-search") {
     state.siteSearch = element.value;

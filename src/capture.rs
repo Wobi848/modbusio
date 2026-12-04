@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use crate::endpoint::Endpoint;
+use crate::traffic::Traffic;
 
 /// Frames kept at most, so a forgotten capture cannot fill the memory.
 pub const MOST_FRAMES: usize = 200_000;
@@ -30,6 +31,8 @@ pub struct Frame {
 #[derive(Default)]
 pub struct Capture {
     frames: Mutex<Option<Vec<Frame>>>,
+    /// Own exchanges, kept always (not only while a capture runs).
+    pub traffic: Traffic,
 }
 
 impl Capture {
