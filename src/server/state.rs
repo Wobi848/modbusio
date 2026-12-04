@@ -15,6 +15,7 @@ use crate::access::Limits;
 use crate::capture::Capture;
 use crate::endpoint::Target;
 use crate::links::Links;
+use crate::map::Mapping;
 use crate::profile::{self, Profile};
 use crate::record::Recording;
 use crate::scan::Search;
@@ -38,6 +39,8 @@ pub struct AppState {
     pub web_address: Option<SocketAddr>,
     /// The running or last search.
     pub search: Mutex<Option<Arc<Search>>>,
+    /// The running or last map of a device (`map.rs`).
+    pub map: Mutex<Option<Arc<Mapping>>>,
     pub site: Mutex<Site>,
     pub profiles: Mutex<Vec<Profile>>,
     pub journal: Mutex<Journal>,

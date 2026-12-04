@@ -62,7 +62,7 @@ function forgetReadingAgain() {
   state.explorer.moved = {};
 }
 
-async function runExplore() {
+export async function runExplore() {
   const explorer = state.explorer;
   const start = Number(explorer.start);
   const count = Number(explorer.count);

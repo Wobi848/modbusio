@@ -1357,3 +1357,102 @@ async fn a_whole_line_leaves_the_site_and_the_others_stay() {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn map_the_device_asks_first_on_a_slow_line_then_lists_the_ranges() {
+    let app = app();
+    let meter = format!("tcp:{}/1", common::meter(false).await);
+    let (status, check) = call(
+        &app,
+        "POST",
+        "/api/map",
+        Some(json!({ "key": meter, "check": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{check}");
+    assert_eq!(check["slow"], false, "a direct TCP device starts at once");
+    assert_eq!(check["requests"], 4 * 656 * 3);
+    assert!(check["estimate_seconds"].is_u64());
+    let serial = format!("rtu-tcp:{}/5", common::rtu_gateway().await);
+    let (_, check) = call(
+        &app,
+        "POST",
+        "/api/map",
+        Some(json!({ "key": serial, "check": true })),
+    )
+    .await;
+    assert_eq!(check["slow"], true, "RTU over TCP is a serial line");
+    let (_, report) = call(&app, "GET", "/api/map", None).await;
+    assert_eq!(report["finished"], true, "checking starts nothing");
+
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": meter }))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": meter }))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "one map at a time");
+    let report = loop {
+        let (_, report) = call(&app, "GET", "/api/map", None).await;
+        if report["finished"] == true {
+            break report;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(report["key"], meter.as_str());
+    assert_eq!(report["ranges"].as_array().expect("ranges").len(), 8);
+    assert_eq!(
+        report["ranges"][1],
+        json!({ "area": "holding_register", "start": 1000, "end": 1063 })
+    );
+    assert_eq!(report["done"], report["total"]);
+    let (status, _) = call(&app, "POST", "/api/map/stop", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": "nothing" }))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_map_ends_when_its_device_is_taken_off_the_site() {
+    let app = app();
+    // a slow device, so the map is still running when it is taken off
+    let (listener, address) = common::listener().await;
+    let slow = common::sim::Device {
+        most_registers: 125,
+        delay: Duration::from_millis(5),
+        ..common::sim::Device::default()
+    };
+    tokio::spawn(common::sim::serve_tcp(
+        listener,
+        common::sim::Units::new(vec![(1, slow)]),
+        false,
+    ));
+    let key = format!("tcp:{address}/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/add",
+        Some(json!({ "key": key, "name": "Slow" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/remove",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let report = loop {
+        let (_, report) = call(&app, "GET", "/api/map", None).await;
+        if report["finished"] == true {
+            break report;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(report["stopped"]["code"], "device_removed");
+    assert_eq!(report["stopped_by_user"], false);
+    assert!(report["done"].as_u64() < report["total"].as_u64());
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
+    assert_eq!(status, StatusCode::OK, "the next map can start");
+}

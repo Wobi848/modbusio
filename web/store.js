@@ -70,7 +70,7 @@ export const state = {
   live: false,
   /** Which folds of a point's details are open. */
   pointFolds: { orders: false, technical: false },
-  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, addingMany: null, again: null, changes: null, moved: {} },
+  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, addingMany: null, again: null, changes: null, moved: {}, map: null },
   profileId: null,
   profileDraft: null,
   pointIndex: null,

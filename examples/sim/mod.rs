@@ -35,6 +35,9 @@ pub struct Device {
     pub single_writes_only: bool,
     /// Time before every answer.
     pub delay: Duration,
+    /// Refuses a read of an address it does not have with exception 03 instead of 02, as some
+    /// devices do: a gap then looks like a request too large.
+    pub gaps_as_value: bool,
 }
 
 /// The addresses of a request. After 65535 there is none: the device refuses with exception 02.
@@ -48,6 +51,15 @@ fn span(address: u16, count: usize) -> impl Iterator<Item = Result<u16, Exceptio
 }
 
 impl Device {
+    /// The exception for an address the device does not have.
+    fn missing(&self) -> ExceptionCode {
+        if self.gaps_as_value {
+            ExceptionCode::IllegalDataValue
+        } else {
+            ExceptionCode::IllegalDataAddress
+        }
+    }
+
     fn read_registers(
         &self,
         area: &BTreeMap<u16, u16>,
@@ -58,40 +70,29 @@ impl Device {
             return Err(ExceptionCode::IllegalDataValue);
         }
         span(address, usize::from(count))
-            .map(|at| {
-                at.and_then(|at| {
-                    area.get(&at)
-                        .copied()
-                        .ok_or(ExceptionCode::IllegalDataAddress)
-                })
-            })
+            .map(|at| at.and_then(|at| area.get(&at).copied().ok_or(self.missing())))
             .collect()
     }
 
     fn read_bits(
+        &self,
         area: &BTreeMap<u16, bool>,
         address: u16,
         count: u16,
     ) -> Result<Vec<bool>, ExceptionCode> {
         span(address, usize::from(count))
-            .map(|at| {
-                at.and_then(|at| {
-                    area.get(&at)
-                        .copied()
-                        .ok_or(ExceptionCode::IllegalDataAddress)
-                })
-            })
+            .map(|at| at.and_then(|at| area.get(&at).copied().ok_or(self.missing())))
             .collect()
     }
 
     pub fn answer(&mut self, request: Request<'static>) -> Result<Response, ExceptionCode> {
         match request {
-            Request::ReadCoils(address, count) => {
-                Device::read_bits(&self.coils, address, count).map(Response::ReadCoils)
-            }
-            Request::ReadDiscreteInputs(address, count) => {
-                Device::read_bits(&self.discrete, address, count).map(Response::ReadDiscreteInputs)
-            }
+            Request::ReadCoils(address, count) => self
+                .read_bits(&self.coils, address, count)
+                .map(Response::ReadCoils),
+            Request::ReadDiscreteInputs(address, count) => self
+                .read_bits(&self.discrete, address, count)
+                .map(Response::ReadDiscreteInputs),
             Request::ReadInputRegisters(address, count) => self
                 .read_registers(&self.input, address, count)
                 .map(Response::ReadInputRegisters),
@@ -209,7 +210,9 @@ fn text_registers(text: &str, registers: usize) -> Vec<u16> {
 }
 
 /// An electricity meter on TCP: floats in ABCD in the input registers, energy as u32 Wh, two
-/// holding registers for its settings, identification (43/14 and Report Server ID).
+/// holding registers for its settings, identification (43/14 and Report Server ID). Its ranges lie
+/// far apart in all four areas, for *Map the device*: HR 100–101 and 1000–1063, IR 0–15, 20–21 and
+/// 5000–5049, coils 0–7, discrete inputs 0–3 and 100–103.
 pub fn energy_meter() -> Device {
     let mut device = Device {
         name: "EM-340 energy meter",
@@ -235,6 +238,21 @@ pub fn energy_meter() -> Device {
     device.holding.insert(100, 50);
     device.holding.insert(101, 1);
     device.read_only.push(101);
+    // a table of tariff settings far from the rest
+    for offset in 0..64 {
+        device.holding.insert(1000 + offset, 0);
+    }
+    // the last 50 quarter-hour demands, in W
+    for offset in 0..50 {
+        device.input.insert(5000 + offset, 1200 + offset * 10);
+    }
+    // relay outputs, the inputs of the tariff and pulse terminals, the alarm states
+    for address in 0..8 {
+        device.coils.insert(address, false);
+    }
+    for address in [0, 1, 2, 3, 100, 101, 102, 103] {
+        device.discrete.insert(address, address == 0);
+    }
     device
 }
 
