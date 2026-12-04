@@ -138,6 +138,9 @@ pub enum Request {
     Echo {
         data: u16,
     },
+    /// 0x11 Report Server ID (spec 6.13): the function code alone. The spec names it a serial
+    /// line function; many TCP devices and gateways answer it too.
+    ReportServerId,
 }
 
 impl Request {
@@ -150,12 +153,16 @@ impl Request {
             Request::WriteRegisters { .. } => 0x10,
             Request::Identify { .. } => 0x2B,
             Request::Echo { .. } => 0x08,
+            Request::ReportServerId => 0x11,
         }
     }
 
     /// The request changes nothing in the device: sending it twice does no harm.
     pub fn only_reads(&self) -> bool {
-        matches!(self, Request::Read { .. } | Request::Identify { .. })
+        matches!(
+            self,
+            Request::Read { .. } | Request::Identify { .. } | Request::ReportServerId
+        )
     }
 
     /// The normal answer repeats the request byte for byte (spec 6.5, 6.6, 6.8).
@@ -201,6 +208,7 @@ impl Request {
                 push_u16(&mut pdu, 0x0000);
                 push_u16(&mut pdu, *data);
             }
+            Request::ReportServerId => {}
         }
         pdu
     }
@@ -242,6 +250,7 @@ pub enum Response {
     Written,
     Identity(Identity),
     Echo(u16),
+    ServerId(ServerId),
 }
 
 /// The objects of a Read Device Identification answer.
@@ -259,6 +268,43 @@ impl Identity {
             .iter()
             .find(|(id, _)| *id == object)
             .map(|(_, text)| text.as_str())
+    }
+}
+
+/// The answer to Report Server ID (spec 6.13): the bytes after the byte count. The spec gives the
+/// server ID a device specific length and puts the run indicator (00 OFF, FF ON) after it, then
+/// additional data; where the server ID ends only the device's manual says.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ServerId {
+    pub data: Vec<u8>,
+}
+
+impl ServerId {
+    /// Where the run indicator most likely is: the first 00 or FF after at least one byte of
+    /// server ID. Devices with a one-byte server ID (the most common form) and devices with a
+    /// text that holds neither byte split right; `None` when no byte can be the run indicator.
+    pub fn run_indicator_at(&self) -> Option<usize> {
+        self.data
+            .iter()
+            .skip(1)
+            .position(|&byte| byte == 0x00 || byte == 0xFF)
+            .map(|at| at + 1)
+    }
+
+    /// The server ID: the bytes before the run indicator, or all when there is none.
+    pub fn server_id(&self) -> &[u8] {
+        &self.data[..self.run_indicator_at().unwrap_or(self.data.len())]
+    }
+
+    /// The run indicator: `Some(true)` for FF (ON), `Some(false)` for 00 (OFF).
+    pub fn running(&self) -> Option<bool> {
+        self.run_indicator_at().map(|at| self.data[at] == 0xFF)
+    }
+
+    /// The additional data after the run indicator.
+    pub fn additional(&self) -> &[u8] {
+        self.run_indicator_at()
+            .map_or(&[][..], |at| &self.data[at + 1..])
     }
 }
 
@@ -382,6 +428,19 @@ pub fn decode_response(request: &Request, pdu: &[u8]) -> Result<Response, PduErr
             }
             Ok(Response::Echo(echoed))
         }
+        Request::ReportServerId => {
+            // spec 6.13: byte count, then server ID, run indicator and additional data
+            let Some(&bytes) = pdu.get(1) else {
+                return malformed("no byte count");
+            };
+            let data = &pdu[2..];
+            if data.len() != bytes as usize {
+                return malformed("byte count does not match the data");
+            }
+            Ok(Response::ServerId(ServerId {
+                data: data.to_vec(),
+            }))
+        }
     }
 }
 
@@ -453,6 +512,10 @@ pub fn decode_request(pdu: &[u8]) -> Option<Request> {
             (word(0)? == 0).then_some(())?;
             Some(Request::Echo { data: word(2)? })
         }
+        0x11 => {
+            fixed(0)?;
+            Some(Request::ReportServerId)
+        }
         _ => None,
     }
 }
@@ -494,7 +557,8 @@ pub fn response_length(bytes: &[u8]) -> Result<Option<usize>, String> {
         return need(2);
     }
     match function {
-        0x01..=0x04 => match bytes.get(1) {
+        // spec 6.1 to 6.4 and 6.13: a byte count, then that many bytes
+        0x01..=0x04 | 0x11 => match bytes.get(1) {
             Some(&count) => need(2 + count as usize),
             None => Ok(None),
         },
@@ -518,6 +582,7 @@ pub fn request_length(bytes: &[u8]) -> Result<Option<usize>, String> {
             None => Ok(None),
         },
         0x2B => need(4),
+        0x11 => need(1),
         _ => Err(format!("unknown function {function:02X}")),
     }
 }
@@ -721,6 +786,7 @@ mod tests {
             },
             Request::Identify { code: 1, object: 0 },
             Request::Echo { data: 0xA537 },
+            Request::ReportServerId,
         ];
         for request in requests {
             assert_eq!(decode_request(&request.encode()), Some(request));
@@ -736,6 +802,59 @@ mod tests {
         assert_eq!(decode_request(&[0x03, 0, 1, 0]), None);
         assert_eq!(decode_request(&[0x41, 0, 1]), None);
         assert_eq!(decode_request(&[]), None);
+    }
+
+    #[test]
+    fn report_server_id_is_encoded_and_decoded_as_the_spec_shows() {
+        // spec 6.13: the request is the function code alone; the answer a byte count, the server
+        // ID, the run indicator (FF ON) and additional data
+        let request = Request::ReportServerId;
+        assert_eq!(request.encode(), [0x11]);
+        assert!(request.only_reads());
+        let answer = [0x11, 0x06, 0x2A, 0xFF, b'E', b'M', b'-', b'3'];
+        assert_eq!(response_length(&answer), Ok(Some(answer.len())));
+        assert_eq!(response_length(&answer[..4]), Ok(None));
+        assert_eq!(request_length(&[0x11]), Ok(Some(1)));
+        let Ok(Response::ServerId(server)) = decode_response(&request, &answer) else {
+            panic!("server ID expected");
+        };
+        assert_eq!(server.server_id(), [0x2A]);
+        assert_eq!(server.running(), Some(true));
+        assert_eq!(server.additional(), b"EM-3");
+        // spec 6.13: the error answer is 0x91 with exception 01 or 04
+        assert_eq!(
+            decode_response(&request, &[0x91, 0x01]),
+            Err(PduError::Exception(Exception::ILLEGAL_FUNCTION))
+        );
+        assert!(matches!(
+            decode_response(&request, &[0x11, 0x03, 0x2A, 0xFF]),
+            Err(PduError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn a_server_id_of_any_length_is_taken_as_the_device_gives_it() {
+        // spec 6.13: the server ID's length is device specific; the run indicator follows it
+        let text = ServerId {
+            data: b"ACME RC\x00v2".to_vec(),
+        };
+        assert_eq!(text.server_id(), b"ACME RC");
+        assert_eq!(text.running(), Some(false));
+        assert_eq!(text.additional(), b"v2");
+        // a server ID of FF is the server ID, the FF after it the run indicator
+        let ones = ServerId {
+            data: vec![0xFF, 0xFF],
+        };
+        assert_eq!(ones.server_id(), [0xFF]);
+        assert_eq!(ones.running(), Some(true));
+        // nothing that can be a run indicator: all of it is the server ID
+        let bare = ServerId {
+            data: vec![0x12, 0x34],
+        };
+        assert_eq!(bare.server_id(), [0x12, 0x34]);
+        assert_eq!(bare.running(), None);
+        assert!(bare.additional().is_empty());
+        assert_eq!(ServerId::default().running(), None);
     }
 
     #[test]
