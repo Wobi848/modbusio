@@ -45,7 +45,7 @@ true when the commands, paths or rules they name change.
 - Never say "done" while known points are open. Name them and work through them.
 - Bigger changes: concept in `docs/` first, then code (skill concept).
 - User-facing changes go in `CHANGELOG.md` under "Unreleased".
-- Docs change in the same pull request as the code: `README.md` (Usage), the web API in
+- Docs change in the same pull request as the code: `docs/manual.md` (and the short `README.md` Usage), the web API in
   `docs/api.md`, a concept's state in its `docs/concept-*.md`. `tests/docs.rs` fails when a route
   of the API or a simulator in `examples/` is not described.
 

@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -147,9 +147,10 @@ gateway (1–247, each a timeout when silent) and the content of a device.
   searched in parts. The result adds to the site, as today.
 - **Where does a device keep its data** (*Registers → Map the device*): the explorer reads today
   up to 2000 addresses of one area. *Map the device* asks all four areas over 0–65535 in coarse
-  blocks, halving only where an answer comes, and draws a map of the ranges that exist (`HR 0–119`,
-  `HR 1000–1063`, `IR 0–49`, coils none). Read requests only; on a serial line or through a gateway
-  it says first how long it takes. This is the step before a register list is known and is what the
+  blocks, halving only where an answer comes, and draws a map of the ranges that exist (the
+  simulated meter: `HR 100–101`, `HR 1000–1063`, `IR 5000–5049`, `coil 0–7`; an area without any
+  says *none found*). Read requests only; on a serial line, RTU over TCP or a TCP address the search
+  found to be a gateway it says first how long it takes at least. This is the step before a register list is known and is what the
   field job of 4 December would have wanted. Decided: ranges only (section 7, 3).
 
 ### C. Shorter search settings (from `concept-search-settings.md`)
@@ -297,7 +298,7 @@ Rows of `concept.md` section 3.2 that change place; updated there when built, no
 | Search settings' fields and hints | one long form | groups, explanations on request | `ui/01-search`, `ui/05-serial` |
 | Areas on a phone | tabs | *Areas* button | `ui/19-panes`, `ui/07-settings` |
 | New: selection, context menu, Ctrl+C, Ctrl+F, F5, F2 | — | every list | a new `ui/15-selection` |
-| New: *Map the device* | — | *Registers* | `explore.rs`, a simulator with ranges far apart, `ui/02-explore` |
+| New: *Map the device* | — | *Registers* | `tests/map.rs`, `tests/api.rs`, the simulated meter with ranges far apart, `tests/web/device-map.test.js`, `ui/23-map` |
 | New: narrowed search by addresses and several subnets | — | *Search settings*, *Narrow the search* | `scan.rs`, `api.rs` |
 | New: registers read again at a chosen rate, changes marked and counted | — | *Registers*, *Read every*, *Read again* | `explore.rs`, `api.rs`, `tests/web/explore-again.test.js`, `ui/02-explore` |
 | New: own traffic as frames, counters, saved | — (capture for Wireshark only) | *Settings → Own traffic* | `capture.rs`, `api.rs`, a new `ui/16-own-traffic` |
@@ -338,7 +339,7 @@ Each step a branch and a pull request, tests and screenshots at 1366 and 1920 li
 | 6 | Selection, context menu, keys; drag-toggle replaced (A.3) | `web/keys.js`, new `web/context-menu.js` and `web/selection.js`, `web/explorer.js` | 3 |
 | 7 | Right column on request, *Device data* (A.4) | `web/workspace.js`, `web/panels.js` | 4 |
 | 8 | Phone (A.4) | `web/shell.js`, CSS | 5 |
-| 9 | *Map the device* (B) | `src/explore.rs`, `web/explorer.js`, a simulator | after 6 |
+| 9 | *Map the device* (B) | `src/map.rs`, `src/server/mapping.rs`, `web/device-map.js`, `web/map-actions.js`, `web/explorer.js`, `examples/sim` | after 6 |
 | 10 | App window, short README and manual (D) | `src/main.rs`, `README.md`, `docs/manual.md`, `tests/docs.rs` | any |
 | 11 | AI access (E): concept first | `docs/concept-ai.md` | after approval |
 | F0 | Benchmark against the simulators, modbusio and QModMaster's library (libmodbus) | `benches/` or a script in `tests/`, results in this concept | any |

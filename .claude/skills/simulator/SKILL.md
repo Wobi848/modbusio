@@ -17,7 +17,7 @@ independent of modbusio's, so a test does not pass because both sides share a bu
   answering every unit, or as a gateway with exception 0B), and serving them over TCP, RTU over TCP
   or a serial line.
 - `simulated_meter`, `simulated_gateway` (`--rtu`), `simulated_rtu` (a pseudo-terminal): the
-  examples, described in README.md (`tests/docs.rs` checks it).
+  examples, described in docs/manual.md (`tests/docs.rs` checks it).
 - `tests/common/mod.rs` includes `examples/sim` and starts devices on free loopback ports.
 
 ## Steps

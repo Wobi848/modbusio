@@ -4,6 +4,9 @@
 
 ### Changed
 
+- modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
+  tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
+  `docs/manual.md`.
 - The network search stays fast and ends: gateways show *units not searched*, and *Search units
   behind gateways* (all or the chosen ones) asks the units behind them in the background, with
   progress and *Stop* in the status bar. *Narrow the search → Only these addresses* takes addresses,
@@ -46,6 +49,12 @@
 
 ### Added
 
+- *Settings → Own traffic*: every request modbusio sends and its answer as named bytes, with time,
+  answer time and the outcome in words (also the bytes of an answer at a wrong speed or parity);
+  counters with *Reset*, a device filter and *Save for Wireshark*. The last 2000 are kept in memory.
+- *Map the device* in *Registers*: the ranges of all four areas over 0–65535, each with *Open in
+  Registers*. Read requests only; on a serial line or behind a gateway the search found it says
+  first about how long it takes and asks; *Stop* keeps what was found.
 - *Test connection* in *Add device …* and in a device's data: on TCP the connect time, then one
   read, each result in words (refused, no answer, an exception, answered in 23 ms). A connection
   that is open already is used, not cut. No ICMP ping.

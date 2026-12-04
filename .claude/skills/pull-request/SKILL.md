@@ -20,7 +20,7 @@ release).
 ## In the same pull request as the code
 
 - `CHANGELOG.md` under "Unreleased": what a user notices.
-- `README.md` (Usage) for what a user sees; `docs/api.md` for routes (`tests/docs.rs` checks every
+- `docs/manual.md` (and the short `README.md` Usage) for what a user sees; `docs/api.md` for routes (`tests/docs.rs` checks every
   route and simulator); the concept's status.
 - `docs/concept.md` section 3.2 when a function is added or moves, with its test.
 - Texts in every language (skill new-text).

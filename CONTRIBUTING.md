@@ -41,4 +41,5 @@ On Linux they can run in a network namespace of their own:
 
 One topic per pull request, on its own branch. Say what changes for the user and how it was
 tested. User-facing changes go in `CHANGELOG.md` under *Unreleased*; a new or changed route of the
-web API in `docs/api.md` (a test checks it), a new simulator in `README.md`.
+web API in `docs/api.md` (a test checks it), a new simulator in `docs/manual.md`
+(a test checks both).

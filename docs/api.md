@@ -184,6 +184,38 @@ took (`took_ms`), and at least the rate chosen after a round without answer. A b
 large (exception 03) lowers the device's limit for the next round (`notes`). 400 for an empty list
 or more than 2000 addresses, or a key that is not a device address.
 
+`POST /api/map` `{key, check?}` maps the device (*Map the device* in *Registers*): all four areas
+over 0–65535 in blocks of 100 (fewer per request where the device takes fewer), read requests only.
+A block that answers exists whole; a refused block is asked once more for its first address and
+for the one after it; only where an address answers is the block halved until every address is
+known, and a range reaching down into the block before is followed there. A range inside a block
+that neither starts on its first two addresses nor touches a range found is not found. A request
+refused with exception 03 is asked again in halves for that span; only when all its addresses
+answered in smaller requests was it too large, and only then is the map's limit lowered (many
+devices answer 03 for a gap too). At the end the lower of these limits and the device's saved ones
+is kept with the device; what reading, the explorer or a write learnt meanwhile stays. With
+`check: true` nothing is started: one read request is timed → `{slow, requests, answer_ms,
+estimate_seconds}`, `slow` true on a serial line, RTU over TCP or a TCP address the search found
+to be a gateway, where the page asks before it starts. `requests` and `estimate_seconds` are an
+estimate, not a bound: from the device's saved limits and one answer; fewer where a block is refused at
+once, more where ranges are found or a block is refused as too large, and the waits of requests
+that get no answer come on top.
+`409` while the bus analyser listens to the line, `400` for a key that is not a device address,
+`502` when the line fails at the check. Without `check` the map starts in the background → `{}`;
+`409` while a map runs or the bus analyser listens to the line, `400` for a key that is not a
+device address. A map of a device on the site ends after the request under way once the device is
+taken off the site (alone, with its line, or another site opened).
+
+`GET /api/map` → the running or last map: `{key, finished, ranges: [{area, start, end}], refused:
+[{area, code}], mapped, area, done, total, requests, timeouts, stopped, stopped_by_user}`;
+`timeouts` counts the requests without answer, each of which cost a whole wait. `ranges` grow while
+it runs, `end` included; `refused` names an area whose read function the device refused (exception
+01); `mapped` lists the areas asked to their end, so one of them without ranges has none; `done` of `total` addresses (four areas of 65,536) are covered, `area` is the one being
+mapped. `stopped` is `{code, text}` when the line, a gateway (exception 0A or 0B) or a device that
+never answered (three timeouts before any answer) ended it, `{code: "device_removed"}` when the
+device was taken off the site. `POST /api/map/stop` ends it after the
+request under way; `stopped_by_user` is then true and what was found stays.
+
 ## Profiles
 
 `GET /api/profiles` → `[{id, name, vendor, model, origin, points, used_by}]`.
