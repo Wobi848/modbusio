@@ -155,12 +155,47 @@ pub async fn journaled(
     describe: impl Fn(&[u16]) -> String,
     now: std::time::SystemTime,
 ) -> Result<Entry, String> {
+    let mut entries = journaled_many(
+        links,
+        vec![planned],
+        limits,
+        timeout,
+        journal,
+        path,
+        describe,
+        now,
+    )
+    .await?;
+    Ok(entries.remove(0))
+}
+
+/// Does `plans`, next to one another in one area of one device and in this order, as one request
+/// (15 or 16 for more than one item), and logs each as an entry of its own: each can be put back
+/// alone. The old values of all are read in one request first; without them nothing is written.
+#[allow(clippy::too_many_arguments)]
+pub async fn journaled_many(
+    links: &Links,
+    plans: Vec<Planned>,
+    limits: &mut Limits,
+    timeout: Duration,
+    journal: &std::sync::Mutex<Journal>,
+    path: Option<&std::path::Path>,
+    describe: impl Fn(&[u16]) -> String,
+    now: std::time::SystemTime,
+) -> Result<Vec<Entry>, String> {
+    let Some(first) = plans.first() else {
+        return Ok(Vec::new());
+    };
+    let values: Vec<u16> = plans
+        .iter()
+        .flat_map(|planned| planned.values.iter().copied())
+        .collect();
     let outcome = write(
         links,
-        &planned.target,
-        planned.area,
-        planned.address,
-        &planned.values,
+        &first.target,
+        first.area,
+        first.address,
+        &values,
         limits,
         timeout,
     )
@@ -168,28 +203,45 @@ pub async fn journaled(
     let since = now
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
-    let mut journal = up_to_date(journal, path);
-    let entry = Entry {
-        id: journal.next_id(),
-        time: since.as_secs(),
-        device: planned.target.key(),
-        point: planned.point,
-        area: planned.area,
-        address: planned.address,
-        before_text: outcome.before.as_deref().map(&describe),
-        before: outcome.before,
-        written: planned.values,
-        after: outcome.after,
-        text: planned.text,
-        restores: planned.restores,
-        error: outcome.error.map(|error| error.to_string()),
+    let error = outcome.error.map(|error| error.to_string());
+    let part = |registers: &Option<Vec<u16>>, span: std::ops::Range<usize>| {
+        registers
+            .as_ref()
+            .and_then(|registers| registers.get(span))
+            .map(<[u16]>::to_vec)
     };
-    journal.entries.push(entry.clone());
-    if let Some(path) = path {
-        crate::storage::append_entry(path, &entry)
-            .map_err(|error| format!("done, but the log file could not be saved: {error}"))?;
+    let mut journal = up_to_date(journal, path);
+    let mut entries = Vec::new();
+    let mut offset = 0;
+    for planned in plans {
+        let span = offset..offset + planned.values.len();
+        offset = span.end;
+        let before = part(&outcome.before, span.clone());
+        let entry = Entry {
+            id: journal.next_id(),
+            time: since.as_secs(),
+            device: planned.target.key(),
+            point: planned.point,
+            area: planned.area,
+            address: planned.address,
+            before_text: before.as_deref().map(&describe),
+            before,
+            written: planned.values,
+            after: part(&outcome.after, span),
+            text: planned.text,
+            restores: planned.restores,
+            error: error.clone(),
+        };
+        journal.entries.push(entry.clone());
+        entries.push(entry);
     }
-    Ok(entry)
+    if let Some(path) = path {
+        for entry in &entries {
+            crate::storage::append_entry(path, entry)
+                .map_err(|error| format!("done, but the log file could not be saved: {error}"))?;
+        }
+    }
+    Ok(entries)
 }
 
 /// The log of every write, in the order written.

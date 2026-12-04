@@ -98,6 +98,7 @@ pub fn router(state: Shared) -> Router {
             get(writing::session).post(writing::set_session),
         )
         .route("/api/write", post(writing::write))
+        .route("/api/write-many", post(writing::write_many))
         .route("/api/journal", get(writing::journal))
         .route("/api/restore", post(writing::restore))
         .route("/api/journal.csv", get(writing::journal_csv))

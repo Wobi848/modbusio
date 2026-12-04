@@ -255,6 +255,18 @@ point not writable, `400` for unit 0, the broadcast. With `check: true` only the
 as the confirmation is asked: → `{checked: true, text}`, the value as it would be written; nothing
 is read, written or logged.
 
+`POST /api/write-many` `{key, area, address, type?, order?, values, confirm_raw: true}` writes
+several raw holding registers or coils next to one another in one request (function 16 or 15).
+Each of `values` is typed as for `/api/write`; with `type` left out (`u16`, `bool` for coils) each
+takes one address, with `u32`, `f32` … in the word order `order` each takes the registers of its
+type after the one before. The old values of all are read in one request first: without them, as
+in a gap, nothing is written. Read back after. → `{entries: [entry]}`, one log entry per value,
+each put back alone by `/api/restore`; a refusal is set as `error` on each. `400` without
+`confirm_raw`, for a value the type does not take, above 123 registers or 1968 coils in one write
+(Modbus Application Protocol 1.1b3, 6.12 and 6.11), past address 65535, and for unit 0; `409`
+while locked. With `check: true` → `{checked: true, texts, registers}`: each value in words and
+every register as it would be written; nothing is read, written or logged.
+
 `GET /api/journal` → `{entries: [entry, standing, kept_other, original, original_text], standing}`.
 `standing` marks writes not put back yet; `original` is what restoring writes, in registers, and
 `original_text` the same in words.

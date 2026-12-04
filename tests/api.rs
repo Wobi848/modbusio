@@ -816,6 +816,123 @@ async fn a_site_file_is_checked_whole_before_anything_of_it_is_kept() {
 }
 
 #[tokio::test]
+async fn several_raw_values_are_written_at_once_and_put_back_each_alone() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    // the two ramps, 300 each
+    let many = |address: u16, values: Value| json!({ "key": key, "area": "holding_register", "address": address, "values": values, "confirm_raw": true });
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(2, json!(["7", "9"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "locked: {refused}");
+    call(
+        &app,
+        "POST",
+        "/api/session",
+        Some(json!({ "unlocked": true })),
+    )
+    .await;
+    let mut unconfirmed = many(2, json!(["7", "9"]));
+    unconfirmed["confirm_raw"] = json!(false);
+    let (status, _) = call(&app, "POST", "/api/write-many", Some(unconfirmed)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(0, json!(vec!["1"; 124]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        refused["error"],
+        "at most 123 holding registers in one write (Modbus Application Protocol 1.1b3, 6.12)"
+    );
+    let coils = json!({ "key": key, "area": "coil", "address": 0, "values": vec!["on"; 1969], "confirm_raw": true });
+    let (status, refused) = call(&app, "POST", "/api/write-many", Some(coils)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    // a check, as the confirmation is asked: one typed value over two registers
+    let mut typed = many(2, json!(["458761"]));
+    typed["type"] = json!("u32");
+    typed["check"] = json!(true);
+    let (status, checked) = call(&app, "POST", "/api/write-many", Some(typed)).await;
+    assert_eq!(status, StatusCode::OK, "{checked}");
+    assert_eq!(
+        checked,
+        json!({ "checked": true, "texts": ["458761"], "registers": [7, 9] })
+    );
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["entries"], json!([]), "a check is not logged");
+
+    let (status, written) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(2, json!(["7", "9"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let entries = written["entries"].as_array().expect("entries");
+    let each: Vec<(&Value, &Value, &Value)> = entries
+        .iter()
+        .map(|entry| (&entry["address"], &entry["before"], &entry["after"]))
+        .collect();
+    assert_eq!(
+        each,
+        [
+            (&json!(2), &json!([300]), &json!([7])),
+            (&json!(3), &json!([300]), &json!([9]))
+        ]
+    );
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["standing"], 2, "a line per address");
+    // one address put back alone, the other stays
+    let first = entries[0]["id"].clone();
+    let (status, restored) = call(
+        &app,
+        "POST",
+        "/api/restore",
+        Some(json!({ "ids": [first] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    let ramps = json!({ "key": key, "area": "holding_register", "start": 2, "count": 2 });
+    let held = |explored: &Value| -> Vec<Value> {
+        explored["rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|row| row["value"].clone())
+            .collect()
+    };
+    let (_, explored) = call(&app, "POST", "/api/explore", Some(ramps.clone())).await;
+    assert_eq!(held(&explored), [json!(300), json!(9)], "{explored}");
+    call(&app, "POST", "/api/restore", Some(json!({ "all": true }))).await;
+    let (_, explored) = call(&app, "POST", "/api/explore", Some(ramps)).await;
+    assert_eq!(held(&explored), [json!(300), json!(300)], "{explored}");
+
+    // into a gap: the old values cannot be read, so nothing is written
+    let (status, gap) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(3, json!(["1", "2"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{gap}");
+    assert!(gap["entries"][0]["error"].is_string(), "{gap}");
+    assert_eq!(gap["entries"][0]["before"], Value::Null);
+    let coils = json!({ "key": key, "area": "coil", "address": 0, "values": ["on", "on"], "confirm_raw": true });
+    let (status, written) = call(&app, "POST", "/api/write-many", Some(coils)).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert_eq!(written["entries"][1]["after"], json!([1]), "{written}");
+}
+
+#[tokio::test]
 async fn writes_over_one_another_are_put_back_newest_first() {
     let app = app();
     let key = drive_on_site(&app).await;
