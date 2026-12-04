@@ -9,6 +9,8 @@ import { attempt, render, state, toast } from "./store.js";
 
 /** How often the page asks for the report while a map runs. */
 const POLL_MS = 400;
+/** How long the page waits before asking again when the server gave no report. */
+const RETRY_MS = 2000;
 
 /** Times one request; on a slow line the page asks with the estimate, else the map starts at once. */
 async function askMap() {
@@ -41,12 +43,30 @@ async function startMap(key) {
   await pollMap();
 }
 
+/** Follows the map's report until it ends. A report that does not come is said in the map's strip
+ * and asked again: the map goes on in the server meanwhile. */
 async function pollMap() {
-  const report = await attempt(() => api.mapReport());
-  if (!report) return;
+  let report;
+  try {
+    report = await api.mapReport();
+  } catch (error) {
+    if (state.explorer.map) state.explorer.map = { ...state.explorer.map, lost: error.message };
+    render();
+    setTimeout(pollMap, RETRY_MS);
+    return;
+  }
   state.explorer.map = report;
   render();
   if (!report.finished) setTimeout(pollMap, POLL_MS);
+}
+
+/** After the page was loaded again: a map still running in the server is shown and followed. */
+export async function resumeMap() {
+  const report = await api.mapReport();
+  if (report.finished || !report.key) return;
+  state.explorer.map = report;
+  render();
+  await pollMap();
 }
 
 export const mapActions = {

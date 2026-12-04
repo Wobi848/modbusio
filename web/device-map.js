@@ -41,16 +41,22 @@ function askMapHtml(state) {
   return `<div class="map-ask">${askHtml(t("ex.mapAskTitle"), t("ex.mapAskWhy", { minutes: asking.minutes, requests: localNumber(asking.requests), ms: asking.answerMs }), [["map-start", t("ex.mapStart")]])}</div>`;
 }
 
+/** Requests without answer, each a whole wait: why a map takes longer than said. */
+const timeoutsText = (report) => (report.timeouts ? ` ${t("ex.mapTimeouts", { count: localNumber(report.timeouts) })}` : "");
+
+/** The page lost the server's report for a while (`lost`, set by map-actions.js); it keeps asking. */
+const lostText = (report) => (report.lost ? ` ${t("ex.mapLost", { reason: h(report.lost) })}` : "");
+
 function statusHtml(report) {
   const count = report.ranges.length;
   if (!report.finished) {
     const area = report.area ? t(`area.${report.area}`) : "";
-    return `<div class="strip info" data-strip="map">${t("ex.mapRunning", { percent: percentDone(report), area, count })} <button type="button" data-act="stop-map">${t("ex.mapStop")}</button></div>`;
+    return `<div class="strip ${report.lost ? "err" : "info"}" data-strip="map">${t("ex.mapRunning", { percent: percentDone(report), area, count })}${timeoutsText(report)}${lostText(report)} <button type="button" data-act="stop-map">${t("ex.mapStop")}</button></div>`;
   }
   const close = `<button type="button" class="quiet" data-act="close-map">${t("ex.mapClose")}</button>`;
-  if (report.stopped) return `<div class="strip err" data-strip="map">${t("ex.mapFailed", { reason: h(codeText(report.stopped.code)), count })} ${close}</div>`;
-  if (report.stopped_by_user) return `<div class="strip" data-strip="map">${t("ex.mapStopped", { count })} ${close}</div>`;
-  return `<div class="strip info" data-strip="map">${t("ex.mapDone", { count, requests: localNumber(report.requests) })} ${close}</div>`;
+  if (report.stopped) return `<div class="strip err" data-strip="map">${t("ex.mapFailed", { reason: h(codeText(report.stopped.code)), count })}${timeoutsText(report)} ${close}</div>`;
+  if (report.stopped_by_user) return `<div class="strip" data-strip="map">${t("ex.mapStopped", { count })}${timeoutsText(report)} ${close}</div>`;
+  return `<div class="strip info" data-strip="map">${t("ex.mapDone", { count, requests: localNumber(report.requests) })}${timeoutsText(report)} ${close}</div>`;
 }
 
 function rangeHtml(range) {

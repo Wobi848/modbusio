@@ -4,6 +4,7 @@
 import { api } from "./api.js";
 import { actions, loadJournal, loadSite, onChange, onField, pollScan, readDevice } from "./actions.js";
 import { loadPorts, pollAnalyser } from "./analyser-actions.js";
+import { resumeMap } from "./map-actions.js";
 import { dialogHtml, nextbarHtml, sideHtml, statusHtml } from "./shell.js";
 import { importHtml } from "./profiles.js";
 import { leaveHtml } from "./leave.js";
@@ -189,6 +190,7 @@ async function start() {
   if (!state.explorer.key && state.site.devices.length) state.explorer.key = state.site.devices[0].key;
   render();
   if (scan && !scan.finished) attempt(pollScan);
+  attempt(resumeMap);
   await attempt(pollAnalyser);
   attempt(loadPorts);
   setInterval(tick, 1000);

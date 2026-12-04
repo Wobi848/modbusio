@@ -61,6 +61,25 @@ test("the map lists each range with its button; a slow line is asked first", () 
   assert.match(running, /Mapping … 37 % · Input registers · ranges found: 3/);
   assert.match(running, /data-act="stop-map"/);
   const asking = mapHtml({ explorer: { map: null }, asking: { kind: "map", key: "k", minutes: 7, requests: 5248, answerMs: 80 } }, EXPLORE_AREAS, "");
-  assert.match(asking, /about 7 min: at least 5248 read requests at 80 ms each/);
+  assert.match(asking, /at least 7 min: 5248 read requests or more at 80 ms each/);
+  assert.match(asking, /a whole wait for each request without answer/);
   assert.match(asking, /data-act="map-start"/);
+});
+
+test("an area asked to its end without ranges says none found", () => {
+  const html = mapHtml({ explorer: { map: report() }, asking: null }, EXPLORE_AREAS, "Meter");
+  assert.match(html, /data-area="coil"><b>Coils<\/b><span class="hint">none found</);
+});
+
+test("requests without answer are counted, a lost report is said while the map goes on", () => {
+  const quiet = mapHtml({ explorer: { map: report() }, asking: null }, EXPLORE_AREAS, "Meter");
+  assert.doesNotMatch(quiet, /without answer/);
+  const slow = mapHtml({ explorer: { map: report({ finished: false, timeouts: 12 }) }, asking: null }, EXPLORE_AREAS, "Meter");
+  assert.match(slow, /Requests without answer: 12\./);
+  const lost = mapHtml({ explorer: { map: report({ finished: false, lost: "Failed to fetch" }) }, asking: null }, EXPLORE_AREAS, "Meter");
+  assert.match(lost, /class="strip err" data-strip="map">Mapping/);
+  assert.match(lost, /No report from modbusio \(Failed to fetch\); asking again\./);
+  assert.match(lost, /data-act="stop-map"/, "Stop stays");
+  const removed = mapHtml({ explorer: { map: report({ stopped: { code: "device_removed", text: "" } }) }, asking: null }, EXPLORE_AREAS, "Meter");
+  assert.match(removed, /The map ended early: device taken off the site\./);
 });

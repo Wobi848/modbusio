@@ -52,7 +52,7 @@ export default {
     await page.selectOption("#explore-key", SERIAL);
     await page.click("[data-act=map-device]");
     await page.waitForSelector(".map-ask .ask:has-text('Map the device over this line?')");
-    assert.match(await page.textContent(".map-ask"), /about \d+ min: at least \d+ read requests at \d+ ms each/);
+    assert.match(await page.textContent(".map-ask"), /at least \d+ min: \d+ read requests or more at \d+ ms each/);
     await page.click(".map-ask [data-act=cancel-ask]");
     assert.equal(await page.$(".map-ask"), null);
     assert.equal(started, 0, "nothing sent after Cancel");
@@ -60,6 +60,20 @@ export default {
     await page.click(".map-ask [data-act=map-start]");
     await page.waitForSelector("[data-strip=map]:has-text('Mapping')");
     assert.ok(await page.isDisabled("[data-act=map-device]"), "one map at a time");
+    // loaded again, the page shows the map still running
+    await open(page, base, { area: "explorer" });
+    await page.waitForSelector("[data-strip=map]:has-text('Mapping')");
+    assert.match(await page.textContent(".device-map h3"), /Map of Room controller/);
+    // a report that does not come is said, and asked again
+    let failed = 0;
+    await page.route("**/api/map", (route) => {
+      if (route.request().method() !== "GET" || failed >= 1) return route.continue();
+      failed += 1;
+      return route.abort();
+    });
+    await page.waitForSelector("[data-strip=map].err:has-text('No report from modbusio')");
+    await page.waitForSelector("[data-strip=map].info:has-text('Mapping')", { timeout: 10000 });
+    await page.unroute("**/api/map");
     await page.click("[data-act=stop-map]");
     await page.waitForSelector(".toast:has-text('The map stops after the request under way')");
     await page.waitForSelector("[data-strip=map]:has-text('Map stopped')", { timeout: 15000 });
