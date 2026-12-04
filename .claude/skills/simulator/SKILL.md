@@ -12,7 +12,7 @@ independent of modbusio's, so a test does not pass because both sides share a bu
 ## The parts
 
 - `examples/sim/mod.rs`: the device model (`Device`: four areas, which addresses exist, read-only
-  registers, most registers per request, identification, refusing 16 for one register, a delay),
+  registers, most registers per request, identification and Report Server ID (`server_id`, 0x11), refusing 16 for one register, a delay),
   the devices (`energy_meter`, `heat_meter`, `drive`, `room_controller`), `Units` (devices by unit;
   answering every unit, or as a gateway with exception 0B), and serving them over TCP, RTU over TCP
   or a serial line.

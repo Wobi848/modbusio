@@ -78,7 +78,7 @@ and writes there fail with `not sent`: modbusio sends nothing on a trunk it list
 `GET /api/site` → `{id, name, devices: [{key, name, kind, line, unit, profile, profile_name, points,
 vendor, product, revision, server_id, limits}]}`. `limits` is what modbusio learnt: `{most_registers,
 most_bits, no_holes, single_register_write}`. `server_id` is what Report Server ID (0x11) told in
-one line: the server ID and the additional data, each as text where printable, else hex
+one line: the server ID and the additional data, each as text where printable and longer than one byte, else hex
 (`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02.
 
 `POST /api/site/rename` `{name}` → the site.
@@ -120,7 +120,8 @@ offer it.
 6.13), a read request only, also on TCP, where many devices and gateways answer it →
 `{error: null, bytes, server_id: {hex, text}, run_indicator, additional: {hex, text}}` and keeps
 `server_id` on the device. `bytes` is all the answer after its byte count in hex; `text` has the
-printable ASCII characters, a dot for each other byte, empty when none is printable. The spec
+printable ASCII characters, a dot for each other byte, spaces at both ends removed, empty when
+none is printable. The spec
 gives the server ID a device specific length and puts the run indicator after it, so the split
 is a guess: the first byte 00 or FF after at least one byte of server ID is taken as the run
 indicator (`"on"` FF, `"off"` 00); without one `run_indicator` is null and all bytes are the server
