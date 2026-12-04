@@ -18,6 +18,16 @@ use crate::protocol::{Exception, PduError, Request, Response, pdu, rtu, tcp};
 pub trait ByteStream: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> ByteStream for T {}
 
+/// Why a connection could not be opened, for *Test connection* to say it in words.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OpenCause {
+    /// The host answered that nothing listens on the port.
+    Refused,
+    /// Nothing came back before the connect timeout.
+    NoAnswer,
+    Other,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum LinkError {
     /// No answer in time.
@@ -36,7 +46,7 @@ pub enum LinkError {
     /// The device closed or reset the connection.
     Closed,
     /// The connection could not be opened.
-    Open(String),
+    Open(String, OpenCause),
     /// modbusio did not send the request, for this reason.
     NotSent(String),
     Io(String),
@@ -47,7 +57,7 @@ impl LinkError {
     pub fn drops_connection(&self) -> bool {
         matches!(
             self,
-            LinkError::Closed | LinkError::Io(_) | LinkError::Open(_)
+            LinkError::Closed | LinkError::Io(_) | LinkError::Open(..)
         )
     }
 
@@ -69,7 +79,7 @@ impl LinkError {
             LinkError::Malformed(_) => "malformed".into(),
             LinkError::OtherUnit(_) => "other_unit".into(),
             LinkError::Closed => "closed".into(),
-            LinkError::Open(_) => "open".into(),
+            LinkError::Open(..) => "open".into(),
             LinkError::NotSent(_) => "not_sent".into(),
             LinkError::Io(_) => "io".into(),
         }
@@ -92,7 +102,7 @@ impl fmt::Display for LinkError {
                 "unit {unit} answered instead: another master on the line, or two devices with one address"
             ),
             LinkError::Closed => f.write_str("the device closed the connection"),
-            LinkError::Open(reason) => write!(f, "cannot open the connection: {reason}"),
+            LinkError::Open(reason, _) => write!(f, "cannot open the connection: {reason}"),
             LinkError::NotSent(reason) => write!(f, "not sent: {reason}"),
             LinkError::Io(reason) => write!(f, "connection failed: {reason}"),
         }
@@ -364,13 +374,20 @@ impl Link {
 
 async fn connect(address: SocketAddr, connect_timeout: Duration) -> Result<TcpStream, LinkError> {
     match tokio::time::timeout(connect_timeout, TcpStream::connect(address)).await {
-        Err(_) => Err(LinkError::Open(format!("{address} does not answer"))),
-        Ok(Err(error)) if error.kind() == io::ErrorKind::ConnectionRefused => {
-            Err(LinkError::Open(format!(
+        Err(_) => Err(LinkError::Open(
+            format!("{address} does not answer"),
+            OpenCause::NoAnswer,
+        )),
+        Ok(Err(error)) if error.kind() == io::ErrorKind::ConnectionRefused => Err(LinkError::Open(
+            format!(
                 "{address} refuses the connection (no Modbus server on this port, or it takes no more connections)"
-            )))
-        }
-        Ok(Err(error)) => Err(LinkError::Open(format!("{address}: {error}"))),
+            ),
+            OpenCause::Refused,
+        )),
+        Ok(Err(error)) => Err(LinkError::Open(
+            format!("{address}: {error}"),
+            OpenCause::Other,
+        )),
         Ok(Ok(stream)) => Ok(stream),
     }
 }

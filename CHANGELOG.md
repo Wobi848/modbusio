@@ -46,6 +46,9 @@
 
 ### Added
 
+- *Test connection* in *Add device …* and in a device's data: on TCP the connect time, then one
+  read, each result in words (refused, no answer, an exception, answered in 23 ms). A connection
+  that is open already is used, not cut. No ICMP ping.
 - *Leave the site* in the site field: asks first while values you wrote are not put back.
 - Report Server ID (0x11): asked in the search where a device refuses 43/14, and with *Report server ID*
   in a device's details: the server ID, the run indicator and the additional data as hex and text.
