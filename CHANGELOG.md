@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Notes above the device, point and register lists are one line: what happened and what to do; the
+  technical text behind *Details*. *Hide* moves them into the status bar (*2 notes*), from where they
+  open again; hidden stays hidden while Live reads, and a note not seen before shows itself. Points
+  that could not be read and an exploration that stopped are notes of the same kind. Section heads in
+  sentence case; an empty *Recording*, *Watch list* or *Registers* offers the next step as a button.
 - The search settings are shorter: fields most searches leave empty sit in the groups *Narrow the
   search*, *Slow devices* and, on a serial line, *Check the line*; a group opens by itself when
   something is set in it and names it in its title. The explanations show with *Show explanations*
