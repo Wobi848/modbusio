@@ -161,7 +161,6 @@ async fn report_server_id_is_read_on_a_serial_line() {
         baud: 19200,
         parity: Parity::Even,
         stop_bits: 1,
-        rts: None,
     };
     let links = common::links();
     let drive = common::target(Endpoint::Serial(settings), 2);
@@ -219,7 +218,6 @@ async fn rtu_on_a_serial_line_reads_and_stays_silent_for_missing_units() {
         baud: 19200,
         parity: Parity::Even,
         stop_bits: 1,
-        rts: None,
     };
     let room = common::target(Endpoint::Serial(settings.clone()), 5);
     let answer = links
@@ -242,34 +240,32 @@ async fn rtu_on_a_serial_line_reads_and_stays_silent_for_missing_units() {
 #[tokio::test]
 async fn a_port_without_an_rts_line_is_refused_with_direction_by_rts_and_works_without() {
     use modbusio::endpoint::{Parity, RtsDirection, SerialSettings};
+    use std::collections::BTreeMap;
     // a pseudo-terminal has no modem lines, as virtual ports on Windows may not either
     let links = common::links();
     let port = common::trunk();
-    let with_rts = |rts| {
-        common::target(
-            Endpoint::Serial(SerialSettings {
-                port: port.clone(),
-                baud: 19200,
-                parity: Parity::Even,
-                stop_bits: 1,
-                rts,
-            }),
-            5,
-        )
-    };
+    let target = common::target(
+        Endpoint::Serial(SerialSettings {
+            port: port.clone(),
+            baud: 19200,
+            parity: Parity::Even,
+            stop_bits: 1,
+        }),
+        5,
+    );
+    let by_rts = BTreeMap::from([(port, RtsDirection::default())]);
+    links.use_rts(&by_rts).await;
     let refused = links
-        .exchange(
-            &with_rts(Some(RtsDirection::default())),
-            &read(Area::InputRegister, 0, 3),
-            WAIT,
-        )
+        .exchange(&target, &read(Area::InputRegister, 0, 3), WAIT)
         .await;
     let Err(LinkError::Open(text, _)) = refused else {
         panic!("expected a refusal, got {refused:?}")
     };
     assert!(text.contains("no RTS line"), "{text}");
+    // the same device, the same key: only the port's setting differs
+    links.use_rts(&BTreeMap::new()).await;
     let answer = links
-        .exchange(&with_rts(None), &read(Area::InputRegister, 0, 3), WAIT)
+        .exchange(&target, &read(Area::InputRegister, 0, 3), WAIT)
         .await;
     assert!(answer.is_ok(), "{answer:?}");
 }
@@ -550,7 +546,6 @@ async fn a_line_the_analyser_holds_gets_no_request_at_any_speed_until_released()
             baud,
             parity: Parity::Even,
             stop_bits: 1,
-            rts: None,
         })
     };
     links.hold(&at(19200)).await;

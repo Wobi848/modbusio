@@ -61,6 +61,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/listen", post(scanning::listen))
         .route("/api/site", get(sites::site))
         .route("/api/site/rename", post(sites::rename))
+        .route("/api/site/rts", post(sites::set_rts))
         .route("/api/sites", get(sites::list))
         .route("/api/sites/new", post(sites::create))
         .route("/api/sites/open", post(sites::open))

@@ -1330,12 +1330,115 @@ async fn delays_of_a_direction_by_rts_beyond_a_second_are_refused() {
         ),
         (
             "/api/scan/units",
-            json!({ "endpoint": "serial:COM3:9600:8E1:rts=0,5000" }),
+            json!({ "endpoint": "serial:COM3:9600:8E1", "rts": { "before_ms": 0, "after_ms": 5000 } }),
+        ),
+        (
+            "/api/site/rts",
+            json!({ "port": "COM3", "rts": { "before_ms": 2000, "after_ms": 0 } }),
         ),
     ] {
         let (status, _) = call(&app, "POST", route, Some(body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{route}");
     }
+}
+
+#[tokio::test]
+async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry() {
+    use modbusio::protocol::Area;
+    use modbusio::write::Entry;
+    let state = Arc::new(AppState::new(None).expect("state"));
+    let app = router(state.clone());
+    call(&app, "POST", "/api/profiles", Some(drive_profile())).await;
+    let keys = ["serial:COM3:9600:8E1/5", "serial:COM3:19200:8N1/6"];
+    for key in keys {
+        call(
+            &app,
+            "POST",
+            "/api/devices/add",
+            Some(json!({ "key": key, "name": "Meter" })),
+        )
+        .await;
+    }
+    call(
+        &app,
+        "POST",
+        "/api/devices/update",
+        Some(json!({ "key": keys[0], "profile": "fu-7" })),
+    )
+    .await;
+    state.journal().entries.push(Entry {
+        id: 1,
+        time: 1,
+        device: keys[0].into(),
+        point: None,
+        area: Area::HoldingRegister,
+        address: 0,
+        before: Some(vec![1]),
+        written: vec![2],
+        after: Some(vec![2]),
+        text: "2".into(),
+        before_text: None,
+        restores: None,
+        error: None,
+    });
+    let (_, before) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(before["rts"], json!({}));
+    let journal = state.journal().entries.clone();
+
+    let (status, on) = call(
+        &app,
+        "POST",
+        "/api/site/rts",
+        Some(json!({ "port": "COM3", "rts": { "before_ms": 2, "after_ms": 3 } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{on}");
+    assert_eq!(
+        on["rts"],
+        json!({ "COM3": { "before_ms": 2, "after_ms": 3 } })
+    );
+    assert_eq!(
+        on["devices"], before["devices"],
+        "no key, name or profile changed"
+    );
+    assert_eq!(state.journal().entries, journal);
+
+    let (_, off) = call(
+        &app,
+        "POST",
+        "/api/site/rts",
+        Some(json!({ "port": "COM3", "rts": null })),
+    )
+    .await;
+    assert_eq!(off["rts"], json!({}));
+    assert_eq!(off["devices"], before["devices"]);
+}
+
+#[tokio::test]
+async fn a_search_keeps_the_ports_direction_by_rts_on_the_site_and_leaves_it_when_left_out() {
+    let app = app();
+    let rts = json!({ "before_ms": 1, "after_ms": 4 });
+    // no such port: the search ends with a note, but the setting was asked for
+    call(
+        &app,
+        "POST",
+        "/api/scan/units",
+        Some(json!({ "endpoint": "serial:modbusio-no-such-port:9600:8E1", "rts": rts })),
+    )
+    .await;
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(site["rts"], json!({ "modbusio-no-such-port": rts }));
+    call(&app, "POST", "/api/scan/stop", Some(json!({}))).await;
+    // left out: unchanged
+    call(
+        &app,
+        "POST",
+        "/api/scan/units",
+        Some(json!({ "endpoint": "serial:modbusio-no-such-port:9600:8E1" })),
+    )
+    .await;
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(site["rts"], json!({ "modbusio-no-such-port": rts }));
 }
 
 #[tokio::test]

@@ -2,14 +2,14 @@
 //! often takes only one connection, and a serial line only one request at a time, so all requests
 //! to a line wait for each other here.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::time::Instant;
 
 use crate::capture::Capture;
-use crate::endpoint::{Endpoint, Target};
+use crate::endpoint::{Endpoint, RtsDirection, Target};
 use crate::link::{Link, LinkError};
 use crate::protocol::{Request, Response};
 
@@ -48,6 +48,8 @@ pub struct Links {
     slots: Mutex<HashMap<String, Slot>>,
     /// Serial lines the bus analyser listens to: modbusio sends nothing there meanwhile.
     held: Mutex<HashSet<String>>,
+    /// The serial ports driven by RTS, by port name; set from the open site (`use_rts`).
+    rts: Mutex<BTreeMap<String, RtsDirection>>,
     pub capture: Arc<Capture>,
     idle_close: Duration,
 }
@@ -63,6 +65,7 @@ impl Links {
         Links {
             slots: Mutex::default(),
             held: Mutex::default(),
+            rts: Mutex::default(),
             capture,
             idle_close: IDLE_CLOSE,
         }
@@ -75,10 +78,14 @@ impl Links {
     }
 
     fn slot(&self, endpoint: &Endpoint) -> Slot {
+        self.slot_of(&endpoint.line_key())
+    }
+
+    fn slot_of(&self, line_key: &str) -> Slot {
         self.slots
             .lock()
             .expect("links lock")
-            .entry(endpoint.line_key())
+            .entry(line_key.to_string())
             .or_default()
             .clone()
     }
@@ -148,6 +155,39 @@ impl Links {
         }
     }
 
+    fn rts_of(&self, endpoint: &Endpoint) -> Option<RtsDirection> {
+        let Endpoint::Serial(settings) = endpoint else {
+            return None;
+        };
+        self.rts
+            .lock()
+            .expect("rts lock")
+            .get(&settings.port)
+            .copied()
+    }
+
+    /// Takes the ports driven by RTS as they are (the site's), without closing anything: for the
+    /// start, when no line is open. Returns the ports whose setting changed.
+    pub fn replace_rts(&self, ports: &BTreeMap<String, RtsDirection>) -> Vec<String> {
+        let mut now = self.rts.lock().expect("rts lock");
+        let changed = now
+            .keys()
+            .chain(ports.keys())
+            .filter(|port| now.get(*port) != ports.get(*port))
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>();
+        *now = ports.clone();
+        changed.into_iter().collect()
+    }
+
+    /// Takes the ports driven by RTS and closes the lines whose setting changed: they open again
+    /// with it at the next request.
+    pub async fn use_rts(&self, ports: &BTreeMap<String, RtsDirection>) {
+        for port in self.replace_rts(ports) {
+            *self.slot_of(&format!("serial:{port}")).lock().await = None;
+        }
+    }
+
     /// Opens the line into `open`, closing what was open there.
     async fn open<'slot>(
         &self,
@@ -157,7 +197,9 @@ impl Links {
     ) -> Result<&'slot mut Link, LinkError> {
         // close first: a serial port cannot be opened twice
         *open = None;
-        let link = open.insert(Link::open(endpoint, CONNECT_TIMEOUT, self.capture.clone()).await?);
+        let rts = self.rts_of(endpoint);
+        let link =
+            open.insert(Link::open(endpoint, CONNECT_TIMEOUT, self.capture.clone(), rts).await?);
         // a serial port stays open: it is modbusio's alone, and opening it can reset an adapter
         if !matches!(endpoint, Endpoint::Serial(_)) {
             tokio::spawn(close_when_idle(

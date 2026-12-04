@@ -26,7 +26,6 @@ pub async fn scan(
             baud,
             parity,
             stop_bits,
-            rts: None,
         },
         units: (from..=to).collect(),
         all_speeds,

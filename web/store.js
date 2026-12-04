@@ -47,6 +47,8 @@ export const state = {
   selected: null,
   /** A line chosen in the tree instead of a device: the list shows its devices. */
   selectedLine: null,
+  /** The adapter of the line being set in the device list: its port and the fields (rts.js). */
+  lineRts: null,
   /** Wires folded shut in the tree, by their name. */
   collapsed: {},
   readings: {},

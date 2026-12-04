@@ -16,10 +16,9 @@ Errors come as `{"error": "text in words"}` with the status:
 | 502 | the line or the device did not do what was asked |
 
 A **device key** names a device everywhere: its line and unit ID, `tcp:10.0.0.5:502/1`,
-`rtu-tcp:10.0.0.9:4001/2`, `serial:COM3:9600:8E1/5`. A serial line whose adapter does not switch
-between sending and receiving by itself carries its direction by RTS as a last part,
-`serial:COM3:9600:8E1:rts=2,3/5` (RTS up 2 ms before sending, down 3 ms after the last byte, each
-0 to 1000 ms); without that part RTS is not touched, as in every key saved before. Areas are `coil`, `discrete_input`,
+`rtu-tcp:10.0.0.9:4001/2`, `serial:COM3:9600:8E1/5`. The key never holds the direction by RTS of an
+adapter that does not switch between sending and receiving by itself: that is a setting of the
+serial port on the site (`rts`, below), so turning it on or off changes no key. Areas are `coil`, `discrete_input`,
 `input_register`, `holding_register`. Types are `bool u16 s16 u32 s32 u64 s64 f32 f64`, `textN`
 (N characters) and `bitN` (bit N of a register). Word orders are `ABCD CDAB BADC DCBA`.
 
@@ -61,13 +60,13 @@ its last unit counts as `units_searched` in the site. `400` for an empty `gatewa
 `retries`, `404` for a gateway the site does not have, `409` when the site has no gateway or while
 a search runs.
 
-`POST /api/scan/units` `{endpoint, from?, to?, timeout_ms?, retries?}` asks units `from`–`to` (1–247)
-on one line: `tcp:IP:PORT` (a gateway), `rtu-tcp:IP:PORT`, `serial:PORT:SPEED:FRAME` (with
-`:rts=BEFORE,AFTER` for an adapter without automatic direction).
+`POST /api/scan/units` `{endpoint, from?, to?, timeout_ms?, retries?, rts?}` asks units `from`–`to`
+(1–247) on one line: `tcp:IP:PORT` (a gateway), `rtu-tcp:IP:PORT`, `serial:PORT:SPEED:FRAME`.
+`rts` is described with `POST /api/site/rts`; on a serial line it is kept for the port.
 
 `POST /api/scan/settings` `{port, units?, timeout_ms?, rts?}` tries the usual speeds and frames on a
-serial port with units 1–10 (or the given ones) until one answers. `rts` is `{before_ms, after_ms}`
-(0–1000 each, `400` otherwise): the adapter is switched to sending by RTS around each request.
+serial port with units 1–10 (or the given ones) until one answers. `rts` as for `/api/scan/units`
+is kept for the port and used by the search.
 
 `GET /api/scan` → the report of the running or last search: `{phase, done, total, devices: [{key,
 vendor, product, revision, server_id}], hosts: [{address, gateway, every_unit, answered}], notes, finished,
@@ -77,7 +76,7 @@ settings, estimate_seconds}`. When a search ends, its devices join the open site
 
 `POST /api/scan/other-settings` `{port, baud, frame, from?, to?, timeout_ms?, all_speeds?, check?, rts?}`
 finds devices at other serial settings (`docs/concept-other-settings.md`): `baud` and `frame` are
-the trunk's setting, and `rts` (as above) its direction by RTS, kept at every setting asked; it listens first and sends nothing while another master talks (note
+the trunk's setting, and `rts` (as above) the port's direction by RTS, kept for the port and used at every setting asked; it listens first and sends nothing while another master talks (note
 `other_master`), then asks every unit at every setting (9600, 19200, 38400, 115200 and the trunk's
 speed, with `all_speeds` also 1200, 2400, 4800, 57600; frames 8E1, 8N1, 8N2, 8O1) → `{started,
 estimate_seconds}`. Without `timeout_ms` the wait suits each speed. With `check: true` nothing is
@@ -104,6 +103,14 @@ one line: the server ID and the additional data, each as text where printable an
 (`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02.
 
 `POST /api/site/rename` `{name}` → the site.
+
+`POST /api/site/rts` `{port, rts}` sets the direction by RTS of a serial port's adapter for the open
+site: `rts` is `{before_ms, after_ms}` (0–1000 ms each, `400` otherwise) to turn it on, `null` to turn
+it off → the site. modbusio raises RTS, waits `before_ms`, sends, waits until the bytes have left
+the adapter and `after_ms`, and lowers RTS; the port's line is closed and opens again with the
+setting. No device key, profile, write-log entry or learnt limit changes. In `rts` of the search
+routes a left-out `rts` keeps the site's setting, `null` turns it off. The command line has no RTS
+option: it never reads the site's setting and leaves RTS alone.
 
 `GET /api/sites` → `[{id, name, devices, open}]`.
 

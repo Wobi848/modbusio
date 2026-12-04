@@ -10,6 +10,7 @@ import { codeText, setLanguage, t } from "./i18n.js";
 import { attempt, deviceName, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
+import { rtsDelays, rtsFields } from "./rts.js";
 import { analyserActions, analyserField } from "./analyser-actions.js";
 import { trafficActions, trafficField } from "./traffic-actions.js";
 import { refreshSession } from "./session.js";
@@ -41,14 +42,9 @@ export async function loadJournal() {
   state.journal = await api.journal();
 }
 
-/** The delays of a direction by RTS from the dialog's fields: nothing when it is off, an error text
- * when a delay is no number of milliseconds up to 1000 (the server's limit too). */
-export function rtsDelays(search) {
-  if (!search.rts) return {};
-  const [before, after] = [search.rtsBefore, search.rtsAfter].map((text) => (String(text).trim() === "" ? 0 : Number(text)));
-  const fine = (delay) => Number.isInteger(delay) && delay >= 0 && delay <= 1000;
-  if (!fine(before) || !fine(after)) return { error: t("search.badRts") };
-  return { rts: { before_ms: before, after_ms: after } };
+/** The adapter of the chosen port in the search settings is the site's: what the port has is shown. */
+function takeRtsOfPort() {
+  Object.assign(state.search, rtsFields(state.site, state.search.serialPort));
 }
 
 /** The search's request from the dialog's fields; an error text when a field is wrong. */
@@ -78,8 +74,7 @@ export function searchRequest(search) {
   if (!Number.isInteger(retries) || retries < 0 || retries > 5) return { error: t("search.badRetries") };
   const { rts, error } = rtsDelays(search);
   if (error) return { error };
-  const direction = rts ? `:rts=${rts.before_ms},${rts.after_ms}` : "";
-  return { kind: "units", body: { endpoint: `serial:${search.serialPort}:${search.baud}:${search.frame}${direction}`, from, to, timeout_ms: timeout, retries } };
+  return { kind: "units", body: { endpoint: `serial:${search.serialPort}:${search.baud}:${search.frame}`, from, to, timeout_ms: timeout, retries, rts } };
 }
 
 /** The search for devices at other settings from the dialog's fields: the speed and frame there
@@ -88,7 +83,7 @@ export function otherSettingsRequest(search) {
   const request = searchRequest({ ...search, mode: "serial" });
   if (request.error) return request;
   const { from, to, timeout_ms: timeoutMs } = request.body;
-  return { body: { port: search.serialPort, baud: Number(search.baud), frame: search.frame, from, to, timeout_ms: timeoutMs, all_speeds: Boolean(search.allSpeeds), rts: rtsDelays(search).rts } };
+  return { body: { port: search.serialPort, baud: Number(search.baud), frame: search.frame, from, to, timeout_ms: timeoutMs, all_speeds: Boolean(search.allSpeeds), rts: request.body.rts } };
 }
 
 /** The answer of a tool of the line shows where one tapped, also when the dialog scrolls (a phone). */
@@ -245,8 +240,10 @@ export const actions = {
   "search-dialog": async () => {
     state.menu = "search";
     state.searchFolds = {};
+    takeRtsOfPort();
     render();
     await attempt(loadSearchChoices);
+    takeRtsOfPort();
     render();
   },
   explanations: () => { toggleExplanations(state); render(); },
@@ -411,6 +408,23 @@ export const actions = {
     state.collapsed[element.dataset.line] = !state.collapsed[element.dataset.line];
     render();
   },
+  "line-adapter-menu": () => {
+    const line = state.selectedLine;
+    state.lineRts = { port: line, ...rtsFields(state.site, line) };
+    state.menu = "line-adapter";
+    render();
+  },
+  "save-line-rts": async () => {
+    const { port, ...fields } = state.lineRts;
+    const { rts, error } = rtsDelays(fields);
+    if (error) { toast(error, true); return; }
+    const site = await attempt(() => api.setRts(port, rts));
+    if (!site) return;
+    state.site = site;
+    state.menu = null;
+    toast(rts ? t("search.rtsSavedOn", { line: port, before: rts.before_ms, after: rts.after_ms }) : t("search.rtsSavedOff", { line: port }));
+    render();
+  },
   "ask-remove-line": () => { state.asking = { kind: "remove-line" }; state.menu = null; render(); },
   "remove-line": async () => {
     const line = state.selectedLine;
@@ -556,7 +570,14 @@ export const actions = {
 /** Fields that change the state as they are typed or chosen. */
 export function onField(element) {
   const { dataset } = element;
+  if (dataset.search === "serialPort") {
+    state.search.serialPort = element.value;
+    takeRtsOfPort();
+    remember();
+    return true;
+  }
   if (dataset.search) { state.search[dataset.search] = element.value; remember(); refreshFoldTitles(state.search); return false; }
+  if (dataset.lineRts) { state.lineRts[dataset.lineRts] = element.type === "checkbox" ? element.checked : element.value; return false; }
   if (dataset.searchCheck) {
     state.search[dataset.searchCheck] = element.checked;
     remember();

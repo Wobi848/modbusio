@@ -18,7 +18,8 @@ pub enum Parity {
 }
 
 /// An adapter without automatic direction: RTS is raised before and lowered after each request
-/// (docs/concept-bacnetio-sync-2.md, F.5). Off is `None` in [`SerialSettings::rts`].
+/// (docs/concept-bacnetio-sync-2.md, F.5). Kept per serial port in the site, not in the line's
+/// settings, so it is no part of any device key. Off is no entry.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct RtsDirection {
     /// Wait after raising RTS, before the first byte.
@@ -31,16 +32,6 @@ pub struct RtsDirection {
 pub const RTS_DELAY_MAX_MS: u16 = 1000;
 
 impl RtsDirection {
-    /// `2,3`, as written in the endpoint text after `rts=`.
-    fn parse(text: &str) -> Option<RtsDirection> {
-        let (before, after) = text.split_once(',')?;
-        let direction = RtsDirection {
-            before_ms: before.parse().ok()?,
-            after_ms: after.parse().ok()?,
-        };
-        direction.is_valid().then_some(direction)
-    }
-
     pub fn is_valid(&self) -> bool {
         self.before_ms <= RTS_DELAY_MAX_MS && self.after_ms <= RTS_DELAY_MAX_MS
     }
@@ -52,8 +43,6 @@ pub struct SerialSettings {
     pub baud: u32,
     pub parity: Parity,
     pub stop_bits: u8,
-    /// Direction by RTS; `None` for an adapter that switches by itself (the usual case).
-    pub rts: Option<RtsDirection>,
 }
 
 /// Speeds a serial search tries, the usual ones first.
@@ -127,19 +116,13 @@ impl fmt::Display for Endpoint {
         match self {
             Endpoint::Tcp(address) => write!(f, "tcp:{address}"),
             Endpoint::RtuOverTcp(address) => write!(f, "rtu-tcp:{address}"),
-            Endpoint::Serial(settings) => {
-                write!(
-                    f,
-                    "serial:{}:{}:{}",
-                    settings.port,
-                    settings.baud,
-                    settings.frame_text()
-                )?;
-                match settings.rts {
-                    Some(rts) => write!(f, ":rts={},{}", rts.before_ms, rts.after_ms),
-                    None => Ok(()),
-                }
-            }
+            Endpoint::Serial(settings) => write!(
+                f,
+                "serial:{}:{}:{}",
+                settings.port,
+                settings.baud,
+                settings.frame_text()
+            ),
         }
     }
 }
@@ -166,18 +149,6 @@ impl FromStr for Endpoint {
             return Ok(Endpoint::Tcp(address(rest)?));
         }
         if let Some(rest) = text.strip_prefix("serial:") {
-            // an old text has no direction: it is a new part at the end, and only when RTS is on
-            let (rest, rts) = match rest.rsplit_once(":rts=") {
-                Some((rest, direction)) => (
-                    rest,
-                    Some(RtsDirection::parse(direction).ok_or_else(|| {
-                        format!(
-                            "{direction} is not delays like 2,3 (at most {RTS_DELAY_MAX_MS} ms)"
-                        )
-                    })?),
-                ),
-                None => (rest, None),
-            };
             // the port may hold colons on no system we know, but split from the right to be safe
             let mut parts = rest.rsplitn(3, ':');
             let frame = parts.next().unwrap_or_default();
@@ -198,7 +169,6 @@ impl FromStr for Endpoint {
                 baud,
                 parity,
                 stop_bits,
-                rts,
             }));
         }
         Ok(Endpoint::Tcp(address(text)?))
@@ -284,40 +254,6 @@ mod tests {
         );
         assert!("serial:COM3:9600:7E1".parse::<Endpoint>().is_err());
         assert!("serial:COM3:fast:8E1".parse::<Endpoint>().is_err());
-    }
-
-    #[test]
-    fn rts_direction_is_part_of_the_text_only_when_on() {
-        let on: Endpoint = "serial:COM3:9600:8E1:rts=2,3".parse().expect("parses");
-        let Endpoint::Serial(settings) = &on else {
-            panic!("a serial line")
-        };
-        assert_eq!(
-            settings.rts,
-            Some(RtsDirection {
-                before_ms: 2,
-                after_ms: 3
-            })
-        );
-        assert_eq!(on.to_string(), "serial:COM3:9600:8E1:rts=2,3");
-        // a site saved before RTS existed has no part for it and loads with RTS off
-        let old: Endpoint = "serial:COM3:9600:8E1".parse().expect("parses");
-        let Endpoint::Serial(settings) = &old else {
-            panic!("a serial line")
-        };
-        assert_eq!(settings.rts, None);
-        assert_eq!(old.to_string(), "serial:COM3:9600:8E1");
-        // the same port is one line, with or without RTS
-        assert_eq!(on.line_key(), old.line_key());
-        assert!("serial:COM3:9600:8E1:rts=2".parse::<Endpoint>().is_err());
-        assert!(
-            "serial:COM3:9600:8E1:rts=2,5000"
-                .parse::<Endpoint>()
-                .is_err()
-        );
-        let target = Target::parse_key("serial:COM3:9600:8E1:rts=2,3/12").expect("parses");
-        assert_eq!(target.unit, 12);
-        assert_eq!(target.key(), "serial:COM3:9600:8E1:rts=2,3/12");
     }
 
     #[test]

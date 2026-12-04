@@ -184,6 +184,7 @@ impl Link {
         endpoint: &Endpoint,
         connect_timeout: Duration,
         capture: Arc<Capture>,
+        rts: Option<RtsDirection>,
     ) -> Result<Link, LinkError> {
         let (io, addresses, gap, direction) = match endpoint {
             Endpoint::Tcp(address) | Endpoint::RtuOverTcp(address) => {
@@ -202,12 +203,18 @@ impl Link {
                 (io, addresses, Duration::from_millis(5), None)
             }
             Endpoint::Serial(settings) => {
-                let port = crate::serial::open(settings)?;
+                let mut port = crate::serial::open(settings)?;
+                let direction = match rts {
+                    Some(rts) => {
+                        crate::serial::lower_rts(&mut port, &settings.port)?;
+                        Some(RtsSend {
+                            rts,
+                            baud: settings.baud,
+                        })
+                    }
+                    None => None,
+                };
                 let gap = Duration::from_micros(rtu::frame_gap_micros(settings.baud));
-                let direction = settings.rts.map(|rts| RtsSend {
-                    rts,
-                    baud: settings.baud,
-                });
                 (Io::Rtu(port), None, gap, direction)
             }
         };
@@ -484,7 +491,8 @@ struct RtsSend {
 
 /// Puts a frame on the line. With a direction: RTS up, the delay before, the bytes, the time they
 /// need to leave the adapter, the delay after, RTS down (docs/concept-bacnetio-sync-2.md, F.5).
-/// RTS goes down also when sending failed, or the adapter would stay on the line.
+/// RTS goes down also when sending failed or the future is dropped (the caller's timeout, a
+/// closed line), or the adapter would stay on the bus.
 async fn send_frame(
     stream: &mut Box<dyn ByteStream>,
     frame: &[u8],
@@ -494,10 +502,44 @@ async fn send_frame(
         stream.write_all(frame).await?;
         return stream.flush().await;
     };
-    stream.set_request_to_send(true)?;
-    let sent = send_with_rts_up(stream, frame, direction).await;
-    let lowered = stream.set_request_to_send(false);
+    let mut raised = RtsRaised::up(stream)?;
+    let sent = send_with_rts_up(raised.stream(), frame, direction).await;
+    let lowered = raised.lower();
     sent.and(lowered)
+}
+
+/// RTS is up while this lives. Dropping it lowers RTS, which is all a dropped future can do; the
+/// error of that case has nobody to go to, [`RtsRaised::lower`] hands it on.
+struct RtsRaised<'stream> {
+    stream: &'stream mut Box<dyn ByteStream>,
+    lowered: bool,
+}
+
+impl<'stream> RtsRaised<'stream> {
+    fn up(stream: &'stream mut Box<dyn ByteStream>) -> io::Result<RtsRaised<'stream>> {
+        stream.set_request_to_send(true)?;
+        Ok(RtsRaised {
+            stream,
+            lowered: false,
+        })
+    }
+
+    fn stream(&mut self) -> &mut Box<dyn ByteStream> {
+        self.stream
+    }
+
+    fn lower(&mut self) -> io::Result<()> {
+        self.lowered = true;
+        self.stream.set_request_to_send(false)
+    }
+}
+
+impl Drop for RtsRaised<'_> {
+    fn drop(&mut self) {
+        if !self.lowered {
+            let _ = self.stream.set_request_to_send(false);
+        }
+    }
 }
 
 async fn send_with_rts_up(
@@ -616,6 +658,27 @@ mod tests {
         assert_eq!(noted(&events), ["rts up", "write", "rts down"]);
         assert!(since(&events, 0, 1) >= Duration::from_millis(20));
         assert!(since(&events, 1, 2) >= Duration::from_millis(9 + 30));
+    }
+
+    #[tokio::test]
+    async fn a_dropped_send_lowers_rts() {
+        let events = Events::default();
+        let mut stream: Box<dyn ByteStream> = Box::new(Noting(events.clone()));
+        let direction = RtsSend {
+            rts: RtsDirection {
+                before_ms: 500,
+                after_ms: 0,
+            },
+            baud: 9600,
+        };
+        // the caller gives up in the middle of the delay before the bytes
+        let cut = tokio::time::timeout(
+            Duration::from_millis(20),
+            send_frame(&mut stream, &[0; 8], Some(direction)),
+        )
+        .await;
+        assert!(cut.is_err(), "the send was cut short");
+        assert_eq!(noted(&events), ["rts up", "rts down"]);
     }
 
     #[tokio::test]

@@ -10,7 +10,7 @@ use serde::Serialize;
 use tokio::task::JoinSet;
 
 use crate::diagnosis::{Note, NoteView};
-use crate::endpoint::{BAUD_RATES, Endpoint, RtsDirection, SerialSettings, Target};
+use crate::endpoint::{BAUD_RATES, Endpoint, SerialSettings, Target};
 use crate::link::LinkError;
 use crate::links::Links;
 use crate::protocol::{Area, Exception, Request, Response, ServerId};
@@ -464,7 +464,6 @@ pub async fn find_settings(
     port: String,
     units: Vec<u8>,
     timeout: Duration,
-    rts: Option<RtsDirection>,
     search: Arc<Search>,
 ) -> Option<SerialSettings> {
     let candidates: Vec<SerialSettings> = BAUD_RATES
@@ -475,7 +474,6 @@ pub async fn find_settings(
                 baud,
                 parity,
                 stop_bits,
-                rts,
             })
         })
         .collect();

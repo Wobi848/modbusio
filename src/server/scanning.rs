@@ -124,13 +124,37 @@ pub(super) fn refuse_held(state: &Shared, endpoint: &Endpoint) -> Result<(), Api
     Ok(())
 }
 
-/// The delays of a direction by RTS stay within what the endpoint text allows.
-pub(super) fn check_rts(rts: Option<RtsDirection>) -> Result<(), ApiError> {
-    match rts {
-        Some(rts) if !rts.is_valid() => Err(ApiError::bad_request(format!(
+/// What a request says about the adapter of its serial port: left out keeps what the site has,
+/// `null` turns direction by RTS off, `{before_ms, after_ms}` turns it on.
+pub(super) type RtsChange = Option<Option<RtsDirection>>;
+
+/// Tells `rts: null` (off) from a left-out `rts` (unchanged), which `Option` alone does not.
+pub(super) fn rts_change<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<RtsChange, D::Error> {
+    Option::deserialize(deserializer).map(Some)
+}
+
+/// The delays of a direction by RTS stay within what the page offers.
+pub(super) fn check_rts(change: RtsChange) -> Result<(), ApiError> {
+    match change {
+        Some(Some(rts)) if !rts.is_valid() => Err(ApiError::bad_request(format!(
             "the RTS delays are at most {RTS_DELAY_MAX_MS} ms"
         ))),
         _ => Ok(()),
+    }
+}
+
+/// Keeps what a search says about the adapter of its port on the site, where every later request
+/// to that port finds it.
+pub(super) async fn keep_rts(
+    state: &Shared,
+    port: &str,
+    change: RtsChange,
+) -> Result<(), ApiError> {
+    match change {
+        Some(rts) => state.set_rts(port, rts).await,
+        None => Ok(()),
     }
 }
 
@@ -140,7 +164,6 @@ pub(super) fn serial_line(port: &str) -> Endpoint {
         baud: 9600,
         parity: crate::endpoint::Parity::Even,
         stop_bits: 1,
-        rts: None,
     })
 }
 
@@ -310,6 +333,9 @@ pub struct UnitScan {
     to: Option<u8>,
     timeout_ms: Option<u64>,
     retries: Option<u8>,
+    /// The adapter of a serial line, see [`RtsChange`].
+    #[serde(default, deserialize_with = "rts_change")]
+    rts: RtsChange,
 }
 
 pub async fn scan_units(
@@ -328,8 +354,12 @@ pub async fn scan_units(
         request.timeout_ms,
         if endpoint.is_serial_line() { 300 } else { 500 },
     )?;
+    check_rts(request.rts)?;
     refuse_held(&state, &endpoint)?;
     let search = begin(&state)?;
+    if let Endpoint::Serial(settings) = &endpoint {
+        keep_rts(&state, &settings.port, request.rts).await?;
+    }
     let links = state.links.clone();
     run(
         &state,
@@ -405,8 +435,9 @@ pub struct SettingsSearch {
     /// Units to try at each setting; 1 to 10 when left out.
     units: Option<Vec<u8>>,
     timeout_ms: Option<u64>,
-    /// An adapter without automatic direction.
-    rts: Option<RtsDirection>,
+    /// The adapter of the port, see [`RtsChange`].
+    #[serde(default, deserialize_with = "rts_change")]
+    rts: RtsChange,
 }
 
 pub async fn find_settings(
@@ -426,18 +457,11 @@ pub async fn find_settings(
     check_rts(request.rts)?;
     refuse_held(&state, &serial_line(&request.port))?;
     let search = begin(&state)?;
+    keep_rts(&state, &request.port, request.rts).await?;
     let links = state.links.clone();
     let task_search = search.clone();
     run(&state, search.clone(), async move {
-        scan::find_settings(
-            links,
-            request.port,
-            units,
-            timeout,
-            request.rts,
-            task_search,
-        )
-        .await;
+        scan::find_settings(links, request.port, units, timeout, task_search).await;
     });
     Ok(Json(json!({ "started": true })))
 }

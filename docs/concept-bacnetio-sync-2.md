@@ -257,9 +257,15 @@ What modbusio adds:
    lowered also when sending fails, and when the port is opened (most systems raise RTS then).
    Not checked: a real adapter on either system (a pseudo-terminal has no modem lines; the order
    and the delays are tested with a port that notes them). RTS high means *transmit*, as on
-   nearly every adapter; an adapter with the opposite sense is not served. The direction is
-   stored in the line's text (`serial:COM3:9600:8E1:rts=2,3`), only when on, so every saved site
-   loads as before; the bus analyser never sends and does not use it.
+   nearly every adapter; an adapter with the opposite sense is not served. The direction belongs
+   to the serial port, not to a line's settings: it is stored in the site per port (`rts`,
+   missing means off, so every saved site loads as before) and is no part of any device key,
+   which profiles, the write log and *Restore*, watch, recording and learnt limits hang on; turning
+   it on or off changes none of them (`tests/api.rs`). It is set in the search settings (the
+   search writes it for its port), and for an existing port in *More …* of the chosen line; the
+   line is closed and opens again with it. Sending lowers RTS also when the future is dropped
+   (a guard, tested in `src/link.rs`). The bus analyser never sends and does not use it; the
+   command line has no RTS option and leaves RTS alone.
 6. **Is it there?** *Add device …* and *Device data* get *Test connection*: TCP connect time, then
    one read, each result in words (refused, no answer, exception, answered in 23 ms). No ICMP
    ping: it needs rights the program does not have on Windows without admin, and many plants block

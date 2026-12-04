@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 globalThis.document = { documentElement: {} };
 const { setLanguage } = await import("../../web/i18n.js");
 const { dialogHtml, adapterParts } = await import("../../web/shell.js");
-const { searchRequest, otherSettingsRequest, rtsDelays } = await import("../../web/actions.js");
+const { searchRequest, otherSettingsRequest } = await import("../../web/actions.js");
+const { rtsDelays, rtsFields } = await import("../../web/rts.js");
 const { state } = await import("../../web/store.js");
 setLanguage("en");
 
@@ -36,15 +37,22 @@ test("when it is on the group is open and its title names the delays", () => {
   assert.deepEqual(adapterParts(search()), []);
 });
 
-test("the unit search names the direction in the line, only when it is on", () => {
+test("the searches say what the adapter is: the delays when on, null when off, never in the line's text", () => {
   assert.equal(searchRequest(search()).body.endpoint, "serial:/dev/ttyUSB0:19200:8E1");
-  assert.equal(searchRequest(search({ rts: true, rtsBefore: "3", rtsAfter: "" })).body.endpoint, "serial:/dev/ttyUSB0:19200:8E1:rts=3,0");
+  assert.equal(searchRequest(search()).body.rts, null);
+  const on = searchRequest(search({ rts: true, rtsBefore: "3", rtsAfter: "" })).body;
+  assert.equal(on.endpoint, "serial:/dev/ttyUSB0:19200:8E1", "the device key does not change with RTS");
+  assert.deepEqual(on.rts, { before_ms: 3, after_ms: 0 });
+  assert.deepEqual(otherSettingsRequest(search({ rts: true, rtsBefore: "1", rtsAfter: "4" })).body.rts, { before_ms: 1, after_ms: 4 });
+  assert.equal(otherSettingsRequest(search()).body.rts, null);
+  assert.deepEqual(rtsDelays(search({ rts: true })), { rts: { before_ms: 2, after_ms: 2 } });
 });
 
-test("the searches of the line's tools take the delays along", () => {
-  assert.deepEqual(otherSettingsRequest(search({ rts: true, rtsBefore: "1", rtsAfter: "4" })).body.rts, { before_ms: 1, after_ms: 4 });
-  assert.equal(otherSettingsRequest(search()).body.rts, undefined);
-  assert.deepEqual(rtsDelays(search({ rts: true })), { rts: { before_ms: 2, after_ms: 2 } });
+test("the fields of a port come from the site: its delays, or off with 2 ms each when the site has none", () => {
+  const site = { rts: { COM3: { before_ms: 5, after_ms: 7 } } };
+  assert.deepEqual(rtsFields(site, "COM3"), { rts: true, rtsBefore: "5", rtsAfter: "7" });
+  assert.deepEqual(rtsFields(site, "COM4"), { rts: false, rtsBefore: "2", rtsAfter: "2" });
+  assert.deepEqual(rtsFields({}, "COM3"), { rts: false, rtsBefore: "2", rtsAfter: "2" }, "an older site answer has no RTS");
 });
 
 test("a delay that is no number of milliseconds up to 1000 is refused in words", () => {

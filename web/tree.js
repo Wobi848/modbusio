@@ -30,8 +30,10 @@ function wireNode(state, group, problems) {
   const devices = open ? group.devices.map((device, index) => deviceNode(state, group, device, index === group.devices.length - 1, problems)).join("") : "";
   const chosen = !state.selected && state.selectedLine === group.line;
   const mixed = group.mixed ? `<span class="chip err" title="${t("tree.mixed")}">⚠ ${group.others}</span>` : "";
+  const direction = state.site.rts?.[group.line];
+  const rts = direction ? `<span class="chip" title="${t("search.rtsOn")}: ${direction.before_ms}/${direction.after_ms} ms">RTS</span>` : "";
   const toggle = `<button type="button" class="quiet twisty" data-act="toggle-line" data-line="${h(group.line)}" aria-expanded="${open}" aria-label="${open ? t("tree.close") : t("tree.open")}">${open ? "▾" : "▸"}</button>`;
-  return `<div class="node level-2 port${chosen ? " active" : ""}" role="treeitem" aria-expanded="${open}" aria-selected="${chosen}" data-act="select-line" data-line="${h(group.line)}">${toggle}<span class="label mono">${h(group.line)}</span><span class="end">${mixed || (group.settings ? `<span class="hint mono">${h(group.settings)}</span>` : "")}<span class="count">${group.devices.length}</span></span></div><div class="branches" role="group">${devices}</div>`;
+  return `<div class="node level-2 port${chosen ? " active" : ""}" role="treeitem" aria-expanded="${open}" aria-selected="${chosen}" data-act="select-line" data-line="${h(group.line)}">${toggle}<span class="label mono">${h(group.line)}</span><span class="end">${rts}${mixed || (group.settings ? `<span class="hint mono">${h(group.settings)}</span>` : "")}<span class="count">${group.devices.length}</span></span></div><div class="branches" role="group">${devices}</div>`;
 }
 
 export function treeHtml(state) {
