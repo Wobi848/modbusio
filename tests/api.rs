@@ -673,6 +673,67 @@ async fn report_server_id_is_shown_in_parts_and_kept_and_a_refusal_named() {
 }
 
 #[tokio::test]
+async fn test_connection_times_the_connect_and_reads_the_first_register() {
+    let app = app();
+    let address = common::gateway().await;
+    let test = |key: String| {
+        let app = app.clone();
+        async move {
+            let (status, answer) = call(
+                &app,
+                "POST",
+                "/api/devices/test",
+                Some(json!({ "key": key })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{answer}");
+            answer
+        }
+    };
+    // a device not on the site: connect time, then holding register 0
+    let answer = test(format!("tcp:{address}/2")).await;
+    assert_eq!(answer["connect"]["ok"], true);
+    assert!(answer["connect"]["ms"].is_u64());
+    assert_eq!(answer["read"]["ok"], true);
+    assert!(answer["read"]["ms"].is_u64());
+    assert_eq!(answer["area"], "holding_register");
+    assert_eq!(answer["address"], 0);
+    // a unit the gateway cannot reach: connected, and the exception named
+    let answer = test(format!("tcp:{address}/9")).await;
+    assert_eq!(answer["connect"]["ok"], true);
+    assert_eq!(answer["read"]["ok"], false);
+    assert_eq!(answer["read"]["code"], "exception_0b");
+    assert_eq!(answer["read"]["answered"], false);
+    // nothing listens on the port: refused, no read
+    let answer = test("tcp:127.0.0.1:1/1".into()).await;
+    assert_eq!(answer["connect"]["code"], "refused");
+    assert_eq!(answer["read"], Value::Null);
+    // a device on the site with a profile: its first known register
+    let key = drive_on_site(&app).await;
+    call(&app, "POST", "/api/profiles", Some(drive_profile())).await;
+    let update = json!({ "key": key, "profile": "fu-7" });
+    call(&app, "POST", "/api/devices/update", Some(update)).await;
+    let answer = test(key).await;
+    assert_eq!(answer["read"]["ok"], true);
+    assert_eq!(answer["address"], 1);
+    // a serial line: no connect step, the read only
+    #[cfg(unix)]
+    {
+        let answer = test(format!("serial:{}:9600:8N1/1", common::trunk())).await;
+        assert_eq!(answer["connect"], Value::Null);
+        assert_eq!(answer["read"]["ok"], true, "{answer}");
+    }
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": "nonsense" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn wrong_requests_are_refused_in_words() {
     let app = app();
     for (path, body) in [

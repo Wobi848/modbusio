@@ -58,6 +58,8 @@ export const state = {
   leaving: false,
   /** The last Report Server ID answer: `{key, answer}` (server-id.js). */
   serverId: null,
+  /** Test connection: `{key, running}` while it runs, then `{key, answer}` (connection-test.js). */
+  connectionTest: null,
   selectedPoint: null,
   /** The rows chosen in each list, by the list's name: `{ chosen, anchor, cursor }` (selection-actions.js). */
   choice: {},

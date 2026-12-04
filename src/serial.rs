@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use crate::endpoint::SerialSettings;
-use crate::link::{ByteStream, LinkError};
+use crate::link::{ByteStream, LinkError, OpenCause};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PortChoice {
@@ -95,12 +95,15 @@ pub fn open(settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError>
         .flow_control(tokio_serial::FlowControl::None)
         .open_native_async()
         .map(|port| Box::new(port) as Box<dyn ByteStream>)
-        .map_err(|error| LinkError::Open(open_error_text(&settings.port, &error)))
+        .map_err(|error| LinkError::Open(open_error_text(&settings.port, &error), OpenCause::Other))
 }
 
 #[cfg(target_os = "android")]
 pub fn open(_settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError> {
-    Err(LinkError::Open("this system has no serial port".into()))
+    Err(LinkError::Open(
+        "this system has no serial port".into(),
+        OpenCause::Other,
+    ))
 }
 
 #[cfg(not(target_os = "android"))]

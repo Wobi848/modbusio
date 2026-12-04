@@ -372,6 +372,16 @@ export const actions = {
     render();
     document.getElementById("server-id-answer")?.scrollIntoView({ block: "nearest" });
   },
+  "test-connection": async () => {
+    const key = document.getElementById("add-key")?.value.trim() ?? selectedDevice()?.key;
+    if (!key) return;
+    state.connectionTest = { key, running: true };
+    render();
+    const answer = await attempt(() => api.testConnection(key));
+    state.connectionTest = answer ? { key, answer } : null;
+    render();
+    document.getElementById("connection-test-answer")?.scrollIntoView({ block: "nearest" });
+  },
   "ask-remove-device": () => { state.asking = { kind: "remove-device" }; render(); },
   "select-line": (element) => chooseInWorkspace(() => {
     selectDevice(null);

@@ -15,9 +15,10 @@ use crate::access::Limits;
 use crate::diagnosis::{Note, NoteView};
 use crate::endpoint::Target;
 use crate::explore;
+use crate::link::{LinkError, OpenCause};
 use crate::links::ANSWER_TIMEOUT;
 use crate::profile::{Point, Profile, Reading};
-use crate::protocol::{Area, pdu};
+use crate::protocol::{Area, Request, pdu};
 use crate::read;
 use crate::scan;
 
@@ -336,5 +337,59 @@ pub async fn server_id(
         "server_id": bytes(server.server_id()),
         "run_indicator": server.running().map(|on| if on { "on" } else { "off" }),
         "additional": bytes(server.additional()),
+    })))
+}
+
+/// What *Test connection* reads: the first point of the device's profile, else holding register 0.
+fn test_request(state: &Shared, key: &str) -> (Area, u16) {
+    state
+        .device(key)
+        .ok()
+        .and_then(|(device, _)| device.profile)
+        .and_then(|id| state.profile(&id))
+        .and_then(|profile| {
+            profile
+                .points
+                .first()
+                .map(|point| (point.area, point.address))
+        })
+        .unwrap_or((Area::HoldingRegister, 0))
+}
+
+fn failure(error: &LinkError) -> Value {
+    let code = match error {
+        LinkError::Open(_, OpenCause::Refused) => "refused".to_string(),
+        LinkError::Open(_, OpenCause::NoAnswer) => "timeout".to_string(),
+        other => other.code(),
+    };
+    json!({ "ok": false, "code": code, "text": error.to_string(), "answered": error.device_answered() })
+}
+
+fn outcome(result: &Result<std::time::Duration, LinkError>) -> Value {
+    match result {
+        Ok(took) => json!({ "ok": true, "ms": took.as_millis() as u64 }),
+        Err(error) => failure(error),
+    }
+}
+
+/// Is it there? (concept-bacnetio-sync-2.md, F.6): the connect time on TCP, then one read, each
+/// result in the answer; no ICMP ping. Read request only, device on the site or not.
+pub async fn test_connection(
+    State(state): State<Shared>,
+    Json(request): Json<Key>,
+) -> Result<Json<Value>, ApiError> {
+    let target = Target::parse_key(request.key.trim()).map_err(ApiError::bad_request)?;
+    let (area, address) = test_request(&state, &target.key());
+    let read = Request::Read {
+        area,
+        address,
+        count: 1,
+    };
+    let tested = state.links.test(&target, &read, ANSWER_TIMEOUT).await;
+    Ok(Json(json!({
+        "connect": tested.connect.as_ref().map(outcome),
+        "read": tested.answer.as_ref().map(outcome),
+        "area": area,
+        "address": address,
     })))
 }

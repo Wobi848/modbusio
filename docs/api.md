@@ -133,6 +133,17 @@ devices.
 `{objects: [{id, text}]}` and keeps vendor, product and version; `502` when the device does not
 offer it.
 
+`POST /api/devices/test` `{key}` is *Test connection*, for a device on the site or one not added yet
+(`400` for a key that is none). Read requests only, no ICMP ping. On TCP and RTU over TCP it opens
+the connection anew and times it, then sends one read of the device's first known register (the first
+point of its profile; holding register 0 without one) and times the answer. On a serial port there is
+no connect step, the read only → `{connect, read, area, address}`. `connect` is `null` on a serial
+port, else `{ok: true, ms}` or `{ok: false, code, text, answered}` with `code` `refused` (nothing
+listens on the port), `timeout` (no answer in time), `not_sent` or `open`. `read` is `null` when no
+connection could be made, else `{ok: true, ms}` or `{ok: false, code, text, answered}` with the codes
+of `stopped` in `/api/explore/again`; `answered` is true when the device itself answered, with an
+exception. Failures are part of the answer, not errors; nothing is kept on the device.
+
 `POST /api/devices/server-id` `{key}` asks Report Server ID (0x11, Application Protocol 1.1b3,
 6.13), a read request only, also on TCP, where many devices and gateways answer it →
 `{error: null, bytes, server_id: {hex, text}, run_indicator, additional: {hex, text}}` and keeps
