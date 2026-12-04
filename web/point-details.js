@@ -10,6 +10,12 @@ const SIGNIFICANT_DIGITS = 7;
 
 export const areaShort = (area) => AREA_SHORT[area] ?? area;
 
+/** Whether an area holds single bits (coils, discrete inputs) rather than registers. */
+export const isBits = (area) => area === "coil" || area === "discrete_input";
+
+/** The type a register becomes as a point, as the explorer suggests it. */
+export const suggestedType = (area) => (isBits(area) ? "bool" : "u16");
+
 /** The address as the Modicon convention numbers it: 40011 for holding register 10. Six digits
  * from address 9999 on, as the convention does. */
 export function modiconAddress(area, address) {

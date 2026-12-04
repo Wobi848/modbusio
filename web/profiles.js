@@ -1,6 +1,8 @@
 // Profiles (concept section 6): the list, the editor of one profile and its points, and the
 // import of a vendor's register list with a preview that reads the first points from a device.
 
+import { chosenIds, isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
+import { chosenHtml } from "./chosen-detail.js";
 import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { sortHead, sortRows } from "./sorting.js";
@@ -8,7 +10,7 @@ import { askHtml } from "./asking.js";
 import { codeText, counted, localNumber, t } from "./i18n.js";
 import { ORDERS, TYPES } from "./explorer.js";
 import { deviceName, registerView } from "./store.js";
-import { areaShort } from "./workspace.js";
+import { areaShort, chooseSeveralButton } from "./workspace.js";
 
 const AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 const ROLES = ["name", "group", "area", "address", "type", "count", "unit", "factor", "offset", "scale_register", "description", "access", "states", "order", "min", "max"];
@@ -65,27 +67,28 @@ function editorHtml(state) {
   };
   // sorted for the eye only: each row keeps the index of its point in the profile
   const rows = sortRows(draft.points.map((point, index) => [point, index]), sort, columns).map(([point, index]) => {
-    const active = index === state.pointIndex ? " active" : "";
-    return `<div class="row mprofile-points${active}" data-act="edit-point" data-index="${index}" role="option"><span class="name">${h(point.name)}</span><span class="cut">${h(point.group)}</span><span class="mono">${areaShort(point.area)} ${h(point.address)}</span><span class="mono">${h(point.type)}</span><span class="mono num">${point.factor !== 1 ? `× ${h(localNumber(point.factor))}` : ""}</span><span>${h(point.unit)}</span><span>${point.writable ? `<span class="chip">${t("pts.writable")}</span>` : ""}</span></div>`;
+    const active = isChosen(state, "profile-points", index) ? " active" : "";
+    return `<div class="row mprofile-points${active}" data-act="edit-point" data-index="${index}" data-id="${index}" role="option" aria-selected="${Boolean(active)}"><span class="name">${pickBox(state, "profile-points", index, point.name)}${h(point.name)}</span><span class="cut">${h(point.group)}</span><span class="mono">${areaShort(point.area)} ${h(point.address)}</span><span class="mono">${h(point.type)}</span><span class="mono num">${point.factor !== 1 ? `× ${h(localNumber(point.factor))}` : ""}</span><span>${h(point.unit)}</span><span>${point.writable ? `<span class="chip">${t("pts.writable")}</span>` : ""}</span></div>`;
   }).join("");
   const sorting = (label, key, className) => sortHead(label, "profilePoints", key, sort, className);
   const tableHead = `<div class="row mprofile-points head">${sorting(t("col.name"), "name")}${sorting(t("pt.group"), "group")}${sorting(t("col.address"), "address")}${sorting(t("pt.type"), "type")}${sorting(t("pt.factor"), "factor", "num")}${sorting(t("pt.unit"), "unit")}<span></span></div>`;
   const tools = `<div class="toolbar"><span class="hint">${counted("prof.pointCount", draft.points.length)}${draft.source ? ` · ${t("prof.source", { source: h(draft.source) })}` : ""}</span><div class="end">
-    <button type="button" class="tonal" data-act="add-profile-point">${t("prof.addPoint")}</button>
+    <button type="button" class="tonal" data-act="add-profile-point">${t("prof.addPoint")}</button>${chooseSeveralButton(state)}
     ${draft.id ? `<a class="button quiet" href="/api/profile.csv?id=${encodeURIComponent(draft.id)}" download>CSV</a><a class="button quiet" href="/api/profile.xlsx?id=${encodeURIComponent(draft.id)}" download>Excel</a>` : ""}
     ${draft.id ? `<button type="button" class="quiet" data-act="ask-delete-profile">${t("prof.delete")}</button>` : ""}</div></div>`;
   const deleting = state.asking?.kind === "delete-profile" ? askHtml(t("prof.deleteAsk", { name: draft.name }), t("prof.deleteWhy"), [["delete-profile", t("prof.delete")]]) : "";
   const closing = state.asking?.kind === "close-profile" ? askHtml(t("prof.closeAsk"), t("prof.closeWhy"), [["discard-profile", t("prof.discard")]]) : "";
-  return `<section class="listwrap">${detailBorder()}${head}${tools}${deleting}${closing}<div class="rows" data-keep="profile-points" role="listbox">${tableHead}${rows || `<div class="empty"><p>${t("prof.noPoints")}</p></div>`}</div></section>`;
+  return `<section class="listwrap">${detailBorder()}${head}${tools}${deleting}${closing}<div class="rows${pickingClass(state)}" data-keep="profile-points" ${listAttributes("profile-points")} role="listbox">${tableHead}${rows || `<div class="empty"><p>${t("prof.noPoints")}</p></div>`}</div></section>`;
 }
 
 function pointFormHtml(state) {
+  if (chosenIds(state, "profile-points").length > 1) return chosenHtml(state, "profile-points");
   const point = state.profileDraft?.points[state.pointIndex];
   if (!point) return `<aside class="detail"><p class="hint">${state.profileDraft ? t("prof.choosePoint") : t("prof.choose")}</p></aside>`;
   const text = (key, label, mono = false) => `<label class="form-field">${label}<input id="point-${key}" data-point-field="${key}" class="${mono ? "mono" : ""}" value="${h(point[key] ?? "")}"></label>`;
   const types = TYPES.map((type) => [type, type]).concat([["text20", "text20"]]);
   if (!types.some(([type]) => type === point.type)) types.push([point.type, point.type]);
-  return `<aside class="detail open" data-keep="point-form"><button type="button" class="quiet back" data-act="close-point-form">← ${t("back")}</button>
+  return `<aside class="detail${state.selecting ? "" : " open"}" data-keep="point-form"><button type="button" class="quiet back" data-act="close-point-form">← ${t("back")}</button>
     <div class="dhead"><b>${h(point.name || t("prof.newPoint"))}</b></div>
     ${text("name", t("col.name"))}${text("group", t("pt.group"))}
     <label class="form-field">${t("ex.area")}${select("point-area", 'data-point-field="area"', AREAS.map((area) => [area, t(`area.${area}`)]), point.area)}</label>

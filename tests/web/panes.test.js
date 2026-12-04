@@ -174,7 +174,7 @@ test("the point list is quiet: only its search, the views and the Areas menu abo
   assert.match(html, /class="row mpoints err"[^>]*data-point="Return"/, "a point in fault is marked for bold");
   assert.match(html, /class="row mpoints changed"[^>]*data-point="Flow"/, "a point changed by you is marked for bold");
   assert.match(html, /class="row mpoints"[^>]*data-point="Run"/, "the others carry no mark");
-  assert.match(html, /<div class="row group" role="presentation"><span class="name">Water<\/span><span class="count">2<\/span>/, "a group is a line with its count");
+  assert.match(html, /<div class="row group" data-group="Water" role="presentation"><span class="name">Water<\/span><span class="count">2<\/span>/, "a group is a line with its count");
 });
 
 test("the Areas menu ticks areas and says which are chosen", () => {

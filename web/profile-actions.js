@@ -2,6 +2,8 @@
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
+import { chosenRows } from "./selection-actions.js";
+import { areaShort, isBits, suggestedType } from "./point-details.js";
 import { parseStates } from "./profiles.js";
 import { refreshSession } from "./session.js";
 import { showNotesAgain } from "./notes.js";
@@ -12,7 +14,6 @@ const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "
 const OPTIONAL_FIELDS = ["scale_register", "min", "max"];
 /** How many registers *Show in Registers* reads from the point's address: the point and what follows. */
 const SHOW_IN_REGISTERS_COUNT = 20;
-const isBits = (area) => area === "coil" || area === "discrete_input";
 
 /** A number as typed, with a decimal comma or point; NaN when it is none. */
 export const typedNumber = (text) => (String(text).trim() === "" ? NaN : Number(String(text).trim().replace(",", ".")));
@@ -74,6 +75,8 @@ async function runExplore() {
   explorer.busy = true;
   explorer.row = null;
   explorer.adding = null;
+  explorer.addingMany = null;
+  delete state.choice.registers;
   render();
   const { key, area } = explorer;
   const result = await attempt(() => api.explore({ key, area, start, count }));
@@ -84,39 +87,72 @@ async function runExplore() {
   render();
 }
 
-async function savePoint() {
+/** What the form to add a register as a point starts with, and what *Add selected to profile …* takes for each register. */
+const defaultAdding = (explorer) => ({ name: "", group: "", type: suggestedType(explorer.area), factor: "1", unit: "", writable: false });
+
+/**
+ * Puts points into the explorer's device's profile: the profile it has, or a new one made from the
+ * device. `build(profileOrder)` makes the points. Returns the saved profile, or null with the
+ * reason shown. Nothing is written to a device.
+ */
+async function addToProfile(build) {
   const explorer = state.explorer;
-  const row = explorer.result?.rows.find((item) => item.address === explorer.row);
   const device = state.site.devices.find((item) => item.key === explorer.key);
-  if (!row || !device) return;
-  if (!explorer.adding.name.trim()) { toast(t("prof.needPointName"), true); return; }
+  if (!device) return null;
   let profile;
   if (device.profile) {
     const loaded = await attempt(() => api.profile(device.profile));
-    if (!loaded) return;
+    if (!loaded) return null;
     profile = loaded.profile;
   } else {
     profile = { id: "", name: deviceName(device), vendor: device.vendor ?? "", model: device.product ?? "", origin: "own", source: "", order: explorer.order, points: [] };
   }
-  const point = pointFromExplorer(explorer.adding, explorer, row, profile.order);
-  if (!Number.isFinite(point.factor) || point.factor === 0) { toast(t("prof.badFactor"), true); return; }
+  const points = build(profile.order);
+  if (points.some((point) => !Number.isFinite(point.factor) || point.factor === 0)) { toast(t("prof.badFactor"), true); return null; }
   // the same profile open in the editor: what is typed there and not saved counts too
   const draft = profile.id && state.profileDraft?.id === profile.id ? state.profileDraft : null;
   const typed = draft && state.profileDirty;
-  if ([...profile.points, ...(typed ? draft.points : [])].some((item) => item.name === point.name)) { toast(t("prof.twice", { name: point.name }), true); return; }
-  profile.points.push(point);
+  const taken = new Set([...profile.points, ...(typed ? draft.points : [])].map((item) => item.name));
+  const twice = points.find((point) => taken.has(point.name));
+  if (twice) { toast(t("prof.twice", { name: twice.name }), true); return null; }
+  profile.points.push(...points);
   const saved = await attempt(() => api.saveProfile(profile));
-  if (!saved) return;
-  // the editor takes the point as well, or saving there would write the profile without it
-  if (typed) draft.points.push(saved.points.find((item) => item.name === point.name));
+  if (!saved) return null;
+  // the editor takes the points as well, or saving there would write the profile without them
+  if (typed) draft.points.push(...points.map((point) => saved.points.find((item) => item.name === point.name)));
   else if (draft) state.profileDraft = saved;
   if (!device.profile) await attempt(() => api.updateDevice({ key: device.key, profile: saved.id }));
-  // the site names each device's point count, which this point changed
+  // the site names each device's point count, which these points changed
   state.site = (await attempt(api.site)) ?? state.site;
   state.profiles = (await attempt(api.profiles)) ?? state.profiles;
   delete state.readings[device.key];
+  return saved;
+}
+
+async function savePoint() {
+  const explorer = state.explorer;
+  const row = explorer.result?.rows.find((item) => item.address === explorer.row);
+  if (!row) return;
+  const name = explorer.adding.name.trim();
+  if (!name) { toast(t("prof.needPointName"), true); return; }
+  const saved = await addToProfile((profileOrder) => [pointFromExplorer(explorer.adding, explorer, row, profileOrder)]);
+  if (!saved) return;
   explorer.adding = null;
-  toast(t("ex.pointSaved", { name: point.name, profile: saved.name }));
+  toast(t("ex.pointSaved", { name, profile: saved.name }));
+  render();
+}
+
+/** *Add selected to profile …*: each chosen register as a point named by its address, with the explorer's suggested type and word order. */
+async function saveSelected() {
+  const explorer = state.explorer;
+  const rows = chosenRows("registers");
+  if (!rows.length) return;
+  const { group } = explorer.addingMany;
+  const saved = await addToProfile((profileOrder) => rows.map((row) =>
+    pointFromExplorer({ ...defaultAdding(explorer), name: `${areaShort(explorer.area)} ${row.address}`, group }, explorer, row, profileOrder)));
+  if (!saved) return;
+  explorer.addingMany = null;
+  toast(t("sel.added", { n: rows.length, profile: saved.name }));
   render();
 }
 
@@ -251,11 +287,18 @@ export const profileActions = {
   "explore-order": (element) => { state.explorer.order = element.dataset.order; remember(); render(); },
   "add-to-profile": () => {
     const explorer = state.explorer;
-    explorer.adding = { name: "", group: "", type: isBits(explorer.area) ? "bool" : "u16", factor: "1", unit: "", writable: false };
+    explorer.adding = defaultAdding(explorer);
     render();
     document.getElementById("add-point-name")?.focus();
   },
   "cancel-add": () => { state.explorer.adding = null; render(); },
+  "add-selected": () => {
+    state.explorer.addingMany = { group: "" };
+    render();
+    document.getElementById("add-many-group")?.focus();
+  },
+  "save-selected": () => saveSelected(),
+  "cancel-selected": () => { state.explorer.addingMany = null; render(); },
   "save-point": () => savePoint(),
   "ask-raw-write": async () => {
     await refreshSession();
@@ -365,6 +408,7 @@ export const profileActions = {
       if (dataset.explorer === "key" || dataset.explorer === "area") forgetReadingAgain();
       return ["order", "area", "key", "every"].includes(dataset.explorer);
     }
+    if (dataset.addingMany) { state.explorer.addingMany[dataset.addingMany] = element.value; return false; }
     if (dataset.adding) { state.explorer.adding[dataset.adding] = element.value; return false; }
     if (dataset.addingCheck) { state.explorer.adding[dataset.addingCheck] = element.checked; return false; }
     if (dataset.profile) { state.profileDraft[dataset.profile] = element.value; return changed() || dataset.profile === "order"; }

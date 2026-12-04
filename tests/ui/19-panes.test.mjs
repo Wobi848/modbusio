@@ -77,7 +77,7 @@ export default {
     assert.match(await page.textContent(".pagehead .lead"), /profile FU-7, 3 points · read \d\d:\d\d:\d\d/);
     await page.click(".nextbar #more-menu");
     assert.deepEqual(await page.locator(".menu.exports > :is(a, button)").evaluateAll((items) => items.map((item) => item.dataset.act ?? item.getAttribute("href").split("?")[0])),
-      ["toggle-live", "open-device-detail", "/api/points.csv", "/api/points.xlsx", "print-open"]);
+      ["toggle-live", "open-device-detail", "choose-several", "/api/points.csv", "/api/points.xlsx", "print-open"]);
     // live values, from the menu: it shows that it is on, and the page reads again by itself
     await page.click("[data-act=toggle-live]");
     await page.waitForSelector("[data-act=toggle-live][aria-pressed=true]");

@@ -21,3 +21,8 @@ export function marked(text, words) {
 }
 
 export const h = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/** A toggle in the action row: its label stays, the pressed look and the tick show the state. */
+export function toggleButton(act, on, label) {
+  return `<button type="button" class="quiet toggle" data-act="${act}" aria-pressed="${on}">${label}</button>`;
+}

@@ -56,7 +56,6 @@
   .row.points > .type, .row.points > .desc, .row.points > .id { display: none; }
   .row.points > .chips { display: contents; }
   .row.points > .chips > .chip { grid-column: 1 / -1; justify-self: start; }
-  .row.points > .chips > .quicks { grid-row: 1; grid-column: 3; }
   /* the point on a line of its own, so time, what and result share the second line */
   .row.log { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: 4px; }
   .row.log > .name { grid-column: 1 / -1; order: -1; }
@@ -82,6 +81,9 @@
   .detail { display: none; }
   .detail.open { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 30; box-shadow: var(--shadow); }
   .detail .back { display: inline-flex; margin-bottom: 8px; }
+  /* with the tick boxes on, what applies to the chosen rows is a sheet at the foot, so more can be ticked above it */
+  .detail.sheet { display: block; position: fixed; top: auto; right: 0; bottom: 0; width: min(440px, 100vw); max-height: 45vh; z-index: 30; border-top: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+  .detail.sheet .back { display: none; }
   .drawer-only { display: inline-flex; }
   .resize[data-panel=detail] { display: none; }
 }

@@ -1,0 +1,44 @@
+// The details while several rows are chosen: how many, and what applies to all of them (concept
+// docs/concept-bacnetio-sync-2.md, A.3). A button names its task and shows whether it is on.
+
+import { chosenIds } from "./choice.js";
+import { h, toggleButton } from "./html.js";
+import { t } from "./i18n.js";
+import { isBits, suggestedType } from "./point-details.js";
+import { isRecorded, isWatched } from "./watch-record.js";
+
+const copyButton = `<button type="button" class="quiet" data-act="copy-rows">${t("ctx.copyRows")}</button>`;
+
+function pointsActions(state) {
+  const names = new Set(chosenIds(state, "points"));
+  const points = (state.readings[state.selected]?.points ?? []).filter((point) => names.has(point.name));
+  const all = (isOn) => points.length > 0 && points.every((point) => isOn(state.selected, point.name));
+  return `${toggleButton("watch-chosen", all(isWatched), t("pt.watch"))}${toggleButton("record-chosen", all(isRecorded), t("pt.record"))}${copyButton}`;
+}
+
+/** The form of *Add selected to profile …*: the registers become points, nothing is written to the device. */
+function addingHtml(state, count) {
+  const { explorer } = state;
+  const lead = t("sel.addLead", { type: suggestedType(explorer.area), order: isBits(explorer.area) ? "–" : explorer.order });
+  return `<div class="ask add-point" role="group"><b>${t("sel.addTitle", { n: count })}</b><span class="hint">${lead}</span>
+    <label class="form-field">${t("pt.group")}<input id="add-many-group" data-adding-many="group" value="${h(explorer.addingMany.group)}"></label>
+    <div class="actions"><button type="button" data-act="save-selected">${t("sel.addGo", { n: count })}</button><button type="button" class="quiet" data-act="cancel-selected">${t("cancel")}</button></div></div>`;
+}
+
+function registersActions(state, count) {
+  const adding = state.explorer.addingMany;
+  const button = `<button type="button" class="tonal" data-act="add-selected"${adding ? " disabled" : ""}>${t("sel.addToProfile")}</button>`;
+  return { actions: `${button}${copyButton}`, extra: adding ? addingHtml(state, count) : "" };
+}
+
+/** The details of a list with several rows chosen. */
+export function chosenHtml(state, list) {
+  const count = chosenIds(state, list).length;
+  const { actions, extra = "" } = list === "points" ? { actions: pointsActions(state) }
+    : list === "registers" ? registersActions(state, count)
+      : { actions: copyButton };
+  return `<aside class="detail ${state.selecting ? "sheet" : "open"} many" data-keep="chosen-detail"><button type="button" class="quiet back" data-act="clear-choice">← ${t("back")}</button>
+    <div class="dhead"><b>${t("sel.chosen", { n: count })}</b><span class="sub">${t("sel.lead")}</span></div>
+    <div class="actions">${actions}<button type="button" class="quiet" data-act="clear-choice">${t("sel.clear")}</button></div>${extra}
+  </aside>`;
+}

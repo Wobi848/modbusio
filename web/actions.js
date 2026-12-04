@@ -3,6 +3,7 @@
 
 import { loadSearchChoices } from "./adapter-actions.js";
 import { api } from "./api.js";
+import { copyText } from "./clipboard.js";
 import { showWhole } from "./chart.js";
 import { setAccent, setBackground, setTheme } from "./look.js";
 import { codeText, setLanguage, t } from "./i18n.js";
@@ -18,6 +19,8 @@ import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
 import { pointActions } from "./point-actions.js";
+import { selectionActions } from "./selection-actions.js";
+import { isRecorded, isWatched, setRecorded, setWatched } from "./watch-record.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -131,23 +134,6 @@ export async function readDevice(quiet = false) {
   render();
 }
 
-export const isWatched = (key, point) => state.watch.some((one) => one.key === key && one.point === point);
-export const isRecorded = (key, point) => state.recording.series.some((series) => series.device === key && series.point === point);
-
-/** Puts a point on the watch list or takes it off. */
-export function setWatched(key, point, on) {
-  const index = state.watch.findIndex((one) => one.key === key && one.point === point);
-  if (on && index < 0) state.watch.push({ key, point });
-  if (!on && index >= 0) state.watch.splice(index, 1);
-  remember();
-}
-
-/** Adds a point to the recording or removes it; the server answers with the whole recording. */
-export async function setRecorded(key, point, on) {
-  const recording = await attempt(() => (on ? api.recordAdd(key, point) : api.recordRemove(key, point)));
-  if (recording) state.recording = recording;
-}
-
 /** Reads every device that has a profile, one after the other, for the problems across the site. */
 async function readAll() {
   const devices = state.site.devices.filter((device) => device.profile);
@@ -209,6 +195,7 @@ export const actions = {
   ...profileActions,
   ...analyserActions,
   ...pointActions,
+  ...selectionActions,
   ...leaveActions,
   go: (element) => go(element.dataset.area),
   sort: (element) => {
@@ -401,28 +388,10 @@ export const actions = {
   "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; state.menu = null; render(); },
   "toggle-live": () => { state.live = !state.live; render(); },
   "toggle-fold": (element) => { state.pointFolds[element.dataset.fold] = !state.pointFolds[element.dataset.fold]; render(); },
-  "copy-text": async (element) => {
-    try {
-      await navigator.clipboard.writeText(element.dataset.copy);
-      toast(t("pt.copied", { text: element.dataset.copy }));
-    } catch {
-      toast(t("pt.copyFailed"), true);
-    }
-  },
+  "copy-text": (element) => copyText(element.dataset.copy, t("pt.copied", { text: element.dataset.copy })),
   "toggle-watch": () => { setWatched(state.selected, state.selectedPoint, !isWatched(state.selected, state.selectedPoint)); render(); },
   "toggle-record": async () => {
     await setRecorded(state.selected, state.selectedPoint, !isRecorded(state.selected, state.selectedPoint));
-    render();
-  },
-  // the same switches in the point list, for the row they stand in
-  "quick-watch": (element) => {
-    const point = element.closest(".row").dataset.point;
-    setWatched(state.selected, point, !isWatched(state.selected, point));
-    render();
-  },
-  "quick-record": async (element) => {
-    const point = element.closest(".row").dataset.point;
-    await setRecorded(state.selected, point, !isRecorded(state.selected, point));
     render();
   },
   "read-all": () => readAll(),
