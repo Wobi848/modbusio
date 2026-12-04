@@ -19,7 +19,7 @@ import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
 import { pointActions } from "./point-actions.js";
-import { selectionActions } from "./selection-actions.js";
+import { clearChoice, selectionActions } from "./selection-actions.js";
 import { isRecorded, isWatched, setRecorded, setWatched } from "./watch-record.js";
 
 export async function loadSite() {
@@ -264,7 +264,13 @@ export const actions = {
     render();
   },
   "cancel-ask": () => { state.asking = null; render(); },
-  "select-device": (element) => chooseInWorkspace(() => selectDevice(element.dataset.key || null)),
+  "select-device": (element) => chooseInWorkspace(() => {
+    selectDevice(element.dataset.key || null);
+    // Copied from bacnetio (web/actions.js, tree-device), adapted: a click on the device in the
+    // navigation shows its data beside the list; below 1200 px they would cover the list, so there
+    // they open by More → Device data
+    if (element.closest?.(".tree") && element.dataset.key && matchMedia("(min-width: 1200px)").matches) state.deviceDetailOpen = true;
+  }),
   "add-device-menu": () => { state.menu = state.menu === "add-device" ? null : "add-device"; render(); },
   "add-device": async () => {
     const key = document.getElementById("add-key").value.trim();
@@ -383,7 +389,14 @@ export const actions = {
     remember();
     render();
   },
-  "select-point": (element) => { state.selectedPoint = element.dataset.point; state.asking = null; render(); },
+  "select-point": (element) => { state.selectedPoint = element.dataset.point; state.deviceDetailOpen = false; state.asking = null; render(); },
+  "close-device-data": () => {
+    state.deviceDetailOpen = false;
+    state.asking = null;
+    // in the device list the data show as the choice of that device: closing them ends the choice
+    if (!selectedDevice()) clearChoice();
+    render();
+  },
   "close-point": () => { state.selectedPoint = null; state.deviceDetailOpen = false; state.asking = null; render(); },
   "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; state.menu = null; render(); },
   "toggle-live": () => { state.live = !state.live; render(); },

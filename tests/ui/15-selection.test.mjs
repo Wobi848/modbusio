@@ -113,7 +113,7 @@ export default {
     await page.click(".row.mpoints:has-text('Output frequency')", { button: "right" });
     await page.waitForSelector(".context-menu");
     const labels = () => page.$$eval(".context-menu button", (buttons) => buttons.map((button) => button.querySelector("span:nth-child(2)").textContent));
-    assert.deepEqual(await labels(), ["Change value …", "Watch", "Record", "Read again", "Copy rows", "Show in Registers", "Device …"]);
+    assert.deepEqual(await labels(), ["Change value …", "Watch", "Record", "Read again", "Copy rows", "Show in Registers", "Device data"]);
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/selection-menu.png" });
     assert.equal(await page.isDisabled(".context-menu button:has-text('Change value')"), true, "a read-only point cannot be changed");
     assert.equal(await chosenCount("mpoints"), 1, "the right-click chose the row under it");
@@ -136,7 +136,7 @@ export default {
     // wires and devices of the navigation pane
     await page.click(".tree .node.level-3 .label:has-text('Drive')", { button: "right" });
     await page.waitForSelector(".context-menu");
-    assert.deepEqual(await labels(), ["Open", "Read again", "Copy rows", "Device …"]);
+    assert.deepEqual(await labels(), ["Open", "Read again", "Copy rows", "Device data"]);
     await page.keyboard.press("Escape");
     await page.click(".tree .node.port", { button: "right" });
     await page.waitForSelector(".context-menu");

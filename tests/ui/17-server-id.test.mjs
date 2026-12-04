@@ -34,6 +34,7 @@ export default {
     await page.waitForSelector(".side-card", { state: "attached" });
     await chooseDevice(page, "Drive");
     await page.click(".empty [data-act=read-device]");
+    await page.click(".detail .close-data");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click("#more-menu");
     await page.click("[data-act=open-device-detail]");

@@ -109,6 +109,9 @@ export default {
     const side = await width(".side");
     await drag("#resize-side", 60);
     assert.ok(Math.abs(await width(".side") - (side + 60)) <= 2, "the sidebar grew by the drag");
+    // the details are there once the device's data are asked for
+    await page.click("#more-menu");
+    await page.click("[data-act=open-device-detail]");
     const detail = await width(".detail");
     await drag("#resize-detail", -40);
     assert.ok(Math.abs(await width(".detail") - (detail + 40)) <= 2, "the details grew by the drag");

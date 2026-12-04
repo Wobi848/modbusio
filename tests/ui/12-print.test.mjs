@@ -45,6 +45,7 @@ export default {
     await page.fill("#point-filter", "");
     await page.click(".row.mpoints:has-text('Set frequency')");
     await page.keyboard.press("Escape");
+    await page.click("#more-menu");
     const href = await page.getAttribute("a[href*='points.xlsx']", "href");
     const query = new URL(href, base).searchParams;
     assert.equal(JSON.parse(query.get("heads")).Value, "Wert");

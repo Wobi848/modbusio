@@ -198,7 +198,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .empty h2 { font-size: 15px; color: var(--text); }
 
 .detail { min-height: 0; overflow: auto; padding: 20px; background: var(--surface); }
-.detail .back { display: none; }
+.detail .back, .detail .close-data { display: none; }
 /* on the phone the details cover the page head and its next step, so they repeat it */
 .detail .phone-only { display: none; }
 .dhead { display: grid; gap: 2px; margin-bottom: 10px; }

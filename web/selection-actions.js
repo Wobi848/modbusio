@@ -46,6 +46,7 @@ function showOneOf(list, ids) {
   const one = ids.length === 1 ? ids[0] : null;
   if (list === "points") {
     state.selectedPoint = one;
+    if (one !== null) state.deviceDetailOpen = false;
     state.asking = null;
   } else if (list === "profile-points") {
     state.pointIndex = one === null ? null : Number(one);
