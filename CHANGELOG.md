@@ -4,6 +4,9 @@
 
 ### Changed
 
+- The right column shows only while something is chosen. A device's own data (name, profile, Ask who
+  it is, Report server ID, Remove …) open there with a click on the device in the navigation, with
+  *More → Device data* or from the context menu, at the width you dragged last time.
 - Rows are chosen as in a file manager: click, Ctrl+click, Shift+click, Shift+arrows, Ctrl+A, Esc, or
   tick boxes with *More → Choose several* on a phone. With several chosen the details offer *Watch*,
   *Record* and *Copy rows* for the points shown, in *Registers* also *Add selected to profile …*. The
