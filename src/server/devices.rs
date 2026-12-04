@@ -328,7 +328,7 @@ pub async fn server_id(
     };
     let bytes = |bytes: &[u8]| json!({ "hex": scan::hex(bytes), "text": scan::printable(bytes) });
     state.keep_learnt(&request.key, |device| {
-        device.server_id = Some(scan::server_id_text(&server));
+        device.server_id = scan::server_id_text(&server);
     })?;
     Ok(Json(json!({
         "error": null,

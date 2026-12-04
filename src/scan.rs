@@ -491,8 +491,9 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 /// A Report Server ID answer in one line for lists: the server ID and the additional data, each
-/// as text where it is printable, else in hex. The run indicator is a state, not who it is.
-pub fn server_id_text(server: &ServerId) -> String {
+/// as text where it is printable, else in hex; `None` for an empty answer. The run indicator is a
+/// state, not who it is.
+pub fn server_id_text(server: &ServerId) -> Option<String> {
     // a single byte is a number rather than a letter
     let part = |bytes: &[u8]| {
         if bytes.len() > 1 && bytes.iter().all(|byte| (0x20..0x7F).contains(byte)) {
@@ -501,12 +502,13 @@ pub fn server_id_text(server: &ServerId) -> String {
             hex(bytes)
         }
     };
-    [server.server_id(), server.additional()]
+    let text = [server.server_id(), server.additional()]
         .into_iter()
         .filter(|bytes| !bytes.is_empty())
         .map(part)
         .collect::<Vec<_>>()
-        .join(" · ")
+        .join(" · ");
+    (!text.is_empty()).then_some(text)
 }
 
 async fn identify_all(links: &Links, timeout: Duration, search: &Search) {
@@ -543,7 +545,7 @@ async fn identify_all(links: &Links, timeout: Duration, search: &Search) {
                         if let Some(device) =
                             report.devices.iter_mut().find(|device| device.key == key)
                         {
-                            device.server_id = Some(server_id_text(&server));
+                            device.server_id = server_id_text(&server);
                         }
                     });
                 }
@@ -565,5 +567,20 @@ pub fn line_text(endpoint: &Endpoint) -> String {
             settings.baud,
             settings.frame_text()
         ),
+    }
+}
+
+#[cfg(test)]
+mod server_id_tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_server_id_answer_leaves_no_line() {
+        let empty = ServerId { data: Vec::new() };
+        assert_eq!(server_id_text(&empty), None);
+        let named = ServerId {
+            data: b"FU-7\xFF".to_vec(),
+        };
+        assert_eq!(server_id_text(&named).as_deref(), Some("FU-7"));
     }
 }
