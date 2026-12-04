@@ -16,6 +16,9 @@
 
 ### Added
 
+- Report Server ID (0x11): asked in the search where a device refuses 43/14, and with *Report server ID*
+  in a device's details: the server ID, the run indicator and the additional data as hex and text.
+  Read only.
 - Registers: *Read every* reads the addresses found again every 0.5 to 10 s (*Read again*), marks a value
   that changed and counts its changes; on a serial line it pauses after each round at least as long as
   the round took. Read requests only.

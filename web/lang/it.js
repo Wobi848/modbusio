@@ -32,6 +32,7 @@ export default {
     "dev.key": "Apparecchio", "dev.name": "Nome", "dev.add": "Aggiungi apparecchio", "dev.choose": "Scegliere un apparecchio nell'elenco: i suoi dettagli appaiono qui.",
     "dev.noProfile": "Nessun profilo", "dev.read": "Leggi i punti", "dev.explore": "Esplora i registri", "dev.importList": "Importa elenco registri …",
     "dev.identify": "Chiedi chi è", "dev.line": "Linea", "dev.vendor": "Produttore", "dev.product": "Prodotto", "dev.revision": "Versione",
+    "dev.serverId": "Chiedi l'ID server", "dev.serverIdTitle": "Report Server ID (0x11)", "dev.serverIdFact": "ID server", "dev.runIndicator": "Indicatore di marcia", "dev.runOn": "ON (FF)", "dev.runOff": "OFF (00)", "dev.runUnknown": "non distinguibile dall'ID server", "dev.additional": "Dati aggiuntivi", "dev.serverIdSplit": "La lunghezza dell'ID server dipende dal dispositivo; come indicatore di marcia vale il primo 00 o FF che segue. Il manuale del dispositivo lo dice con certezza.", "dev.serverIdNotOffered": "Il dispositivo non offre Report Server ID (eccezione 01).", "dev.serverIdRefused": "Report Server ID: {reason}.",
     "dev.limits": "Appreso", "dev.mostRegisters": "al massimo {n} registri per richiesta", "dev.noHoles": "nessuna lettura attraverso i vuoti",
     "dev.singleWrites": "06 per un singolo registro", "dev.remove": "Rimuovi dall'impianto", "dev.removeAsk": "Rimuovere questo apparecchio dall'impianto?",
     "dev.removeWhy": "Il suo nome e ciò che si è appreso su di esso vanno persi; il profilo resta. Nell'apparecchio non cambia nulla.",

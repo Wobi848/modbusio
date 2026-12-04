@@ -29,13 +29,16 @@ open a marked row, Escape to close.
   gateways in transparent mode), or a **serial line** over a USB RS-485 adapter (Windows and Linux):
   *Listen first* hears without sending whether another master is active and at which settings;
   *Find speed and frame* tries the usual ones; the search asks units 1–247 one by one. Devices found
-  join the open site with what they say about themselves (43/14 Read Device Identification). *Find devices at other settings* asks every unit at every
+  join the open site with what they say about themselves (43/14 Read Device Identification; a
+  device that refuses it is asked Report Server ID, 0x11). *Find devices at other settings* asks every unit at every
   usual setting, after listening first and only while the plant's master is stopped, and names the
   devices set to another speed, parity or stop bits than the trunk.
 - **Workspace**: the site's lines and devices as a tree, the device list, a device's points from
   its profile grouped by plant part, live every two seconds; the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
-  request, no reading across gaps, 06 for single registers).
+  request, no reading across gaps, 06 for single registers). A device's details ask *who it is*
+  (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
+  additional data), read requests only.
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved
   until each address is known) and what each register could mean: u16, s16, hex, text, and with
   the next register u32, s32 and float32 in each word order, the plausible order suggested.
@@ -112,11 +115,11 @@ On Linux the user must be in the group `dialout` once to open a serial port.
 To try it without a plant, start the simulators on loopback addresses:
 
 - `cargo run --example simulated_meter -- 127.0.0.2 5020` an electricity meter on Modbus TCP,
-  answering every unit, floats in ABCD, identification; `--one-connection` takes one connection at
-  a time.
+  answering every unit, floats in ABCD, identification (43/14 and Report Server ID);
+  `--one-connection` takes one connection at a time.
 - `cargo run --example simulated_gateway -- 127.0.0.3 5020` a gateway with a heat meter (unit 1,
   floats CDAB, a scale register), a drive (unit 2, gaps, 16 registers per request, refuses 16 for
-  one register) and a room controller (unit 5); other units answer exception 0B. `--rtu` passes
+  one register, refuses 43/14 but answers Report Server ID) and a room controller (unit 5); other units answer exception 0B. `--rtu` passes
   RTU frames over TCP instead.
 - `cargo run --example simulated_rtu` (Linux) the same three devices on a pseudo-terminal; it prints
   the terminal's name (`/dev/pts/7`), which modbusio opens like a USB RS-485 adapter.

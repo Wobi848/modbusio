@@ -45,6 +45,8 @@ export const state = {
   collapsed: {},
   readings: {},
   pointFilter: "",
+  /** The last Report Server ID answer: `{key, answer}` (server-id.js). */
+  serverId: null,
   selectedPoint: null,
   live: false,
   /** Which folds of a point's details are open. */

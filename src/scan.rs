@@ -13,7 +13,7 @@ use crate::diagnosis::{Note, NoteView};
 use crate::endpoint::{BAUD_RATES, Endpoint, SerialSettings, Target};
 use crate::link::LinkError;
 use crate::links::Links;
-use crate::protocol::{Area, Request, Response};
+use crate::protocol::{Area, Exception, Request, Response, ServerId};
 
 /// The unit IDs a direct TCP device usually answers on.
 pub const DIRECT_UNITS: [u8; 3] = [1, 255, 0];
@@ -52,6 +52,8 @@ pub struct Found {
     pub vendor: Option<String>,
     pub product: Option<String>,
     pub revision: Option<String>,
+    /// What Report Server ID (0x11) told, for a device that refuses 43/14.
+    pub server_id: Option<String>,
 }
 
 impl Found {
@@ -62,6 +64,7 @@ impl Found {
             vendor: None,
             product: None,
             revision: None,
+            server_id: None,
         }
     }
 }
@@ -435,12 +438,77 @@ pub async fn identify(
     links: &Links,
     target: &Target,
     timeout: Duration,
-) -> Option<crate::protocol::Identity> {
+) -> Result<crate::protocol::Identity, LinkError> {
     let request = Request::Identify { code: 1, object: 0 };
-    match links.exchange(target, &request, timeout).await {
-        Ok(Response::Identity(identity)) => Some(identity),
-        _ => None,
+    match links.exchange(target, &request, timeout).await? {
+        Response::Identity(identity) => Ok(identity),
+        _ => Err(LinkError::Malformed("an answer of another kind".into())),
     }
+}
+
+/// What the device reports by Report Server ID (0x11, spec 6.13). The spec names it a serial line
+/// function; it is sent on TCP too, as many TCP devices and gateways answer it.
+pub async fn report_server_id(
+    links: &Links,
+    target: &Target,
+    timeout: Duration,
+) -> Result<ServerId, LinkError> {
+    match links
+        .exchange(target, &Request::ReportServerId, timeout)
+        .await?
+    {
+        Response::ServerId(server) => Ok(server),
+        _ => Err(LinkError::Malformed("an answer of another kind".into())),
+    }
+}
+
+/// Bytes as text where they are printable ASCII, a dot for each other byte; empty when none is.
+pub fn printable(bytes: &[u8]) -> String {
+    if !bytes.iter().any(|byte| (0x20..0x7F).contains(byte)) {
+        return String::new();
+    }
+    bytes
+        .iter()
+        .map(|&byte| {
+            if (0x20..0x7F).contains(&byte) {
+                byte as char
+            } else {
+                '.'
+            }
+        })
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+/// Bytes in hex, `2A FF 45`.
+pub fn hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A Report Server ID answer in one line for lists: the server ID and the additional data, each
+/// as text where it is printable, else in hex; `None` for an empty answer. The run indicator is a
+/// state, not who it is.
+pub fn server_id_text(server: &ServerId) -> Option<String> {
+    // a single byte is a number rather than a letter
+    let part = |bytes: &[u8]| {
+        if bytes.len() > 1 && bytes.iter().all(|byte| (0x20..0x7F).contains(byte)) {
+            printable(bytes)
+        } else {
+            hex(bytes)
+        }
+    };
+    let text = [server.server_id(), server.additional()]
+        .into_iter()
+        .filter(|bytes| !bytes.is_empty())
+        .map(part)
+        .collect::<Vec<_>>()
+        .join(" · ");
+    (!text.is_empty()).then_some(text)
 }
 
 async fn identify_all(links: &Links, timeout: Duration, search: &Search) {
@@ -461,15 +529,28 @@ async fn identify_all(links: &Links, timeout: Duration, search: &Search) {
         if search.stopped() {
             break;
         }
-        if let Some(identity) = identify(links, &target, timeout).await {
-            let key = target.key();
-            search.update(|report| {
+        let key = target.key();
+        match identify(links, &target, timeout).await {
+            Ok(identity) => search.update(|report| {
                 if let Some(device) = report.devices.iter_mut().find(|device| device.key == key) {
                     device.vendor = identity.get(0).map(str::to_string);
                     device.product = identity.get(1).map(str::to_string);
                     device.revision = identity.get(2).map(str::to_string);
                 }
-            });
+            }),
+            // a device that does not offer 43/14 may still say who it is by 0x11
+            Err(LinkError::Exception(Exception::ILLEGAL_FUNCTION | Exception::ILLEGAL_ADDRESS)) => {
+                if let Ok(server) = report_server_id(links, &target, timeout).await {
+                    search.update(|report| {
+                        if let Some(device) =
+                            report.devices.iter_mut().find(|device| device.key == key)
+                        {
+                            device.server_id = server_id_text(&server);
+                        }
+                    });
+                }
+            }
+            Err(_) => {}
         }
         search.update(|report| report.done += 1);
     }
@@ -486,5 +567,20 @@ pub fn line_text(endpoint: &Endpoint) -> String {
             settings.baud,
             settings.frame_text()
         ),
+    }
+}
+
+#[cfg(test)]
+mod server_id_tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_server_id_answer_leaves_no_line() {
+        let empty = ServerId { data: Vec::new() };
+        assert_eq!(server_id_text(&empty), None);
+        let named = ServerId {
+            data: b"FU-7\xFF".to_vec(),
+        };
+        assert_eq!(server_id_text(&named).as_deref(), Some("FU-7"));
     }
 }

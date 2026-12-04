@@ -29,6 +29,7 @@ export default {
     "dev.key": "Device", "dev.name": "Name", "dev.add": "Add device", "dev.choose": "Choose a device in the list: its details show here.",
     "dev.noProfile": "No profile", "dev.read": "Read points", "dev.explore": "Explore registers", "dev.importList": "Import register list …",
     "dev.identify": "Ask who it is", "dev.line": "Line", "dev.vendor": "Vendor", "dev.product": "Product", "dev.revision": "Version",
+    "dev.serverId": "Report server ID", "dev.serverIdTitle": "Report Server ID (0x11)", "dev.serverIdFact": "Server ID", "dev.runIndicator": "Run indicator", "dev.runOn": "ON (FF)", "dev.runOff": "OFF (00)", "dev.runUnknown": "not told apart from the server ID", "dev.additional": "Additional data", "dev.serverIdSplit": "The server ID's length is device specific; the run indicator is taken as the first 00 or FF after it. The device's manual tells for sure.", "dev.serverIdNotOffered": "The device does not offer Report Server ID (exception 01).", "dev.serverIdRefused": "Report Server ID: {reason}.",
     "dev.limits": "Learnt", "dev.mostRegisters": "at most {n} registers per request", "dev.noHoles": "no reading across gaps",
     "dev.singleWrites": "06 for single registers", "dev.remove": "Remove from site", "dev.removeAsk": "Remove this device from the site?",
     "dev.removeWhy": "Its name and what was learnt about it go; the profile stays. Nothing changes in the device.",

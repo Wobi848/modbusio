@@ -28,6 +28,9 @@ pub struct Device {
     pub most_registers: u16,
     /// Read Device Identification objects (43/14), where the device offers it.
     pub identity: Vec<(u8, &'static str)>,
+    /// Report Server ID (0x11): server ID, run indicator, additional data, where the device
+    /// offers it; refused with exception 01 otherwise.
+    pub server_id: Option<(u8, bool, &'static str)>,
     /// Refuses function 16 for one register (exception 01): such devices want 06.
     pub single_writes_only: bool,
     /// Time before every answer.
@@ -118,6 +121,7 @@ impl Device {
                 Ok(Response::WriteMultipleCoils(address, values.len() as u16))
             }
             Request::ReadDeviceIdentification(code, first) => self.identify(code, first),
+            Request::ReportServerId => self.report_server_id(),
             _ => Err(ExceptionCode::IllegalFunction),
         }
     }
@@ -145,6 +149,16 @@ impl Device {
         self.coils
             .extend(places.into_iter().zip(values.iter().copied()));
         Ok(())
+    }
+
+    /// Byte count, server ID, run indicator (FF ON, 00 OFF), additional data (spec 6.13). Built
+    /// here, as tokio-modbus 0.17 counts its own 0x11 answer one byte short in the TCP header.
+    fn report_server_id(&self) -> Result<Response, ExceptionCode> {
+        let (id, running, additional) = self.server_id.ok_or(ExceptionCode::IllegalFunction)?;
+        let mut data = vec![0, id, if running { 0xFF } else { 0x00 }];
+        data.extend(additional.as_bytes());
+        data[0] = (data.len() - 1) as u8;
+        Ok(Response::Custom(0x11, data.into()))
     }
 
     fn identify(&self, code: ReadCode, first: u8) -> Result<Response, ExceptionCode> {
@@ -195,12 +209,13 @@ fn text_registers(text: &str, registers: usize) -> Vec<u16> {
 }
 
 /// An electricity meter on TCP: floats in ABCD in the input registers, energy as u32 Wh, two
-/// holding registers for its settings, identification.
+/// holding registers for its settings, identification (43/14 and Report Server ID).
 pub fn energy_meter() -> Device {
     let mut device = Device {
         name: "EM-340 energy meter",
         most_registers: 125,
         identity: vec![(0, "Simulated Meters"), (1, "EM-340"), (2, "2.1.0")],
+        server_id: Some((0x2A, true, "EM-340 2.1.0")),
         ..Device::default()
     };
     for (address, value) in [
@@ -244,12 +259,14 @@ pub fn heat_meter() -> Device {
 }
 
 /// A drive: holding registers with gaps between blocks, at most 16 registers per request, coils
-/// for run and reset, a fault code; refuses 16 for a single register.
+/// for run and reset, a fault code; refuses 16 for a single register. Refuses 43/14 but tells
+/// who it is by Report Server ID, as many older devices do.
 pub fn drive() -> Device {
     let mut device = Device {
         name: "FU-7 drive",
         most_registers: 16,
         single_writes_only: true,
+        server_id: Some((0x07, false, "FU-7 3.04")),
         ..Device::default()
     };
     device.holding.insert(0, 0); // command word

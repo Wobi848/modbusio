@@ -327,6 +327,16 @@ export const actions = {
     await attempt(loadSite);
     render();
   },
+  "server-id": async () => {
+    const device = selectedDevice();
+    if (!device) return;
+    const answer = await attempt(() => api.serverId(device.key));
+    if (!answer) return;
+    state.serverId = { key: device.key, answer };
+    if (!answer.error) await attempt(loadSite);
+    render();
+    document.getElementById("server-id-answer")?.scrollIntoView({ block: "nearest" });
+  },
   "ask-remove-device": () => { state.asking = { kind: "remove-device" }; render(); },
   "select-line": (element) => {
     state.selected = null;

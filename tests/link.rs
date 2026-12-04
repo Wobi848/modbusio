@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use modbusio::endpoint::Endpoint;
 use modbusio::link::LinkError;
-use modbusio::protocol::{Area, Exception, Request, Response};
+use modbusio::protocol::{Area, Exception, Request, Response, ServerId};
 use modbusio::values::{DataType, WordOrder, decode};
 
 const WAIT: Duration = Duration::from_millis(800);
@@ -110,6 +110,62 @@ async fn identification_is_read_where_the_device_offers_it() {
         panic!("identity expected, got {answer:?}");
     };
     assert_eq!(identity.get(1), Some("EM-340"));
+}
+
+fn server_id(response: Result<Response, LinkError>) -> ServerId {
+    match response {
+        Ok(Response::ServerId(server)) => server,
+        other => panic!("server ID expected, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn report_server_id_is_read_on_tcp_too() {
+    // spec 6.13 names it a serial line function; TCP devices answer it as well
+    let address = common::meter(false).await;
+    let links = common::links();
+    let target = common::target(Endpoint::Tcp(address), 1);
+    let server = server_id(
+        links
+            .exchange(&target, &Request::ReportServerId, WAIT)
+            .await,
+    );
+    assert_eq!(server.server_id(), [0x2A]);
+    assert_eq!(server.running(), Some(true));
+    assert_eq!(server.additional(), b"EM-340 2.1.0");
+}
+
+#[tokio::test]
+async fn report_server_id_passes_as_rtu_and_a_device_without_it_says_exception_01() {
+    let address = common::rtu_gateway().await;
+    let links = common::links();
+    let drive = common::target(Endpoint::RtuOverTcp(address), 2);
+    let server = server_id(links.exchange(&drive, &Request::ReportServerId, WAIT).await);
+    assert_eq!(server.server_id(), [0x07]);
+    assert_eq!(server.running(), Some(false));
+    assert_eq!(server.additional(), b"FU-7 3.04");
+    let room = common::target(Endpoint::RtuOverTcp(address), 5);
+    let refused = links.exchange(&room, &Request::ReportServerId, WAIT).await;
+    assert_eq!(
+        refused,
+        Err(LinkError::Exception(Exception::ILLEGAL_FUNCTION))
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn report_server_id_is_read_on_a_serial_line() {
+    use modbusio::endpoint::{Parity, SerialSettings};
+    let settings = SerialSettings {
+        port: common::trunk(),
+        baud: 19200,
+        parity: Parity::Even,
+        stop_bits: 1,
+    };
+    let links = common::links();
+    let drive = common::target(Endpoint::Serial(settings), 2);
+    let server = server_id(links.exchange(&drive, &Request::ReportServerId, WAIT).await);
+    assert_eq!(server.additional(), b"FU-7 3.04");
 }
 
 #[tokio::test]

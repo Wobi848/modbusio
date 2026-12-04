@@ -30,6 +30,7 @@ export default {
     "dev.key": "Gerät", "dev.name": "Name", "dev.add": "Gerät hinzufügen", "dev.choose": "Ein Gerät in der Liste wählen: Seine Details stehen dann hier.",
     "dev.noProfile": "Kein Profil", "dev.read": "Datenpunkte lesen", "dev.explore": "Register erkunden", "dev.importList": "Registerliste importieren …",
     "dev.identify": "Fragen, wer es ist", "dev.line": "Leitung", "dev.vendor": "Hersteller", "dev.product": "Produkt", "dev.revision": "Version",
+    "dev.serverId": "Server-ID abfragen", "dev.serverIdTitle": "Report Server ID (0x11)", "dev.serverIdFact": "Server-ID", "dev.runIndicator": "Run Indicator", "dev.runOn": "EIN (FF)", "dev.runOff": "AUS (00)", "dev.runUnknown": "nicht von der Server-ID zu unterscheiden", "dev.additional": "Weitere Daten", "dev.serverIdSplit": "Die Länge der Server-ID ist gerätespezifisch; als Run Indicator gilt das erste 00 oder FF danach. Sicher sagt es das Handbuch des Geräts.", "dev.serverIdNotOffered": "Das Gerät bietet Report Server ID nicht an (Exception 01).", "dev.serverIdRefused": "Report Server ID: {reason}.",
     "dev.limits": "Gelernt", "dev.mostRegisters": "höchstens {n} Register pro Anfrage", "dev.noHoles": "nicht über Lücken lesen",
     "dev.singleWrites": "06 für einzelne Register", "dev.remove": "Aus der Anlage entfernen", "dev.removeAsk": "Dieses Gerät aus der Anlage entfernen?",
     "dev.removeWhy": "Sein Name und was über es gelernt wurde, gehen weg; das Profil bleibt. Im Gerät ändert sich nichts.",

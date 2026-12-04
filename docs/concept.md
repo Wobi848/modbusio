@@ -95,6 +95,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Stop a running search | status bar | `api.rs` (one search at a time) |
 | Diagnosis in words: notes of a search, of reading, of the explorer | strips above the tables | `diagnosis.rs`, `tests/web/ui.test.js` (German notes) |
 | Read Device Identification (43/14) | search; device details, *Ask who it is* | `link.rs` (identification), `scan.rs` |
+| Report Server ID (0x11) where 43/14 is refused, also on TCP; server ID, run indicator and additional data as hex and text, kept on the device; read only (`docs/concept-bacnetio-sync-2.md` F.3) | search; device details, *Report server ID* | `modbusio-protocol` (`pdu.rs`), `link.rs`, `tests/scan.rs`, `api.rs` (server id), `scan.rs` (an empty answer), `tests/web/server-id.test.js`, `ui/17-server-id` |
 | Add a device by hand by its line and unit; chosen, and asked once whether it answers (TCP only) | workspace, *Add device …* | `api.rs` (asked whether it answers), `ui/01-search` |
 | Device names, profile chosen, removed from the site | device details | `api.rs`, `ui/03-write` |
 | A line chosen in the tree: its devices in the list, the whole line removed from the site after a question | tree, line heading | `api.rs` (a whole line leaves), `ui/01-search` |
@@ -159,7 +160,8 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 - **RTU over TCP** (serial gateways that pass RTU frames through, e.g. Moxa, USR, Waveshare in
   "transparent" mode), because many sites have them
 - Function codes: read 01, 02, 03, 04; write 05, 06, 15, 16; 43/14 Read Device Identification
-  where the device offers it; 08/00 echo for the trunk test
+  where the device offers it; 0x11 Report Server ID where 43/14 is refused (search, device details;
+  read only); 08/00 echo for the trunk test
 - Find devices (section 5), register explorer, profiles (section 6), writing behind the unlock
   (section 7), diagnosis in words (section 8)
 - Recording, watch list, CSV and Excel export, as in bacnetio
@@ -186,7 +188,8 @@ Modbus has no Who-Is. Finding means asking, carefully.
    device), then, when the host answers 0x0B/0x0A or is a known gateway, 1–247 to find the devices
    behind it.
 3. **Who is it:** 43/14 Read Device Identification (vendor, product, version) where offered;
-   otherwise "Modbus device, no identification".
+   where it refuses 43/14 with exception 01 or 02, Report Server ID (0x11); a device that does not
+   answer 43/14 at all is not asked again. Otherwise "Modbus device, no identification".
 4. A connection refused while the port showed open, or reset after the first request: "the device
    takes only one connection; another program holds it".
 

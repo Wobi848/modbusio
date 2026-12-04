@@ -8,4 +8,4 @@ pub mod pdu;
 pub mod rtu;
 pub mod tcp;
 
-pub use pdu::{Area, Exception, Identity, PduError, Request, Response};
+pub use pdu::{Area, Exception, Identity, PduError, Request, Response, ServerId};

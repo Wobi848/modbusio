@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`). Nothing built yet.
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -224,8 +224,11 @@ What modbusio adds:
    It reuses the bus analyser's frame view (`web/analyser.js`), which already names the parts of a
    frame. The last 2000 exchanges are kept in memory.
 3. **Report Server ID (0x11).** In *Device data*, beside *Ask who it is* (43/14), and in the
-   search for a device that refuses 43/14. The answer shown as server ID, run indicator and the
-   rest as hex and text. (The standard says *server*; QModMaster's *slave* is the older word.)
+   search for a device that refuses 43/14 with exception 01 or 02. In the details the answer shows
+   as server ID, run indicator and the rest as hex and text; in the search as one line, the server
+   ID and the additional data, without the run indicator. The spec gives no length of the server
+   ID: the run indicator is taken as the first 00 or FF after at least one byte, said as an
+   assumption, every byte shown. Built. (The standard says *server*; QModMaster's *slave* is the older word.)
 4. **Write several at once, raw.** In *Registers*, with several registers or coils chosen (A.3):
    *Write …* takes one value per address, or one typed value over its registers (u32, float, …).
    Sent with 0F or 10. **It writes:** behind the session unlock checked by the server, a
@@ -296,7 +299,7 @@ Rows of `concept.md` section 3.2 that change place; updated there when built, no
 | New: narrowed search by addresses and several subnets | — | *Search settings*, *Narrow the search* | `scan.rs`, `api.rs` |
 | New: registers read again at a chosen rate, changes marked and counted | — | *Registers*, *Read every*, *Read again* | `explore.rs`, `api.rs`, `tests/web/explore-again.test.js`, `ui/02-explore` |
 | New: own traffic as frames, counters, saved | — (capture for Wireshark only) | *Settings → Own traffic* | `capture.rs`, `api.rs`, a new `ui/16-own-traffic` |
-| New: Report Server ID (0x11) | — | *Device data*; the search | `crates/modbusio-protocol` (frame), `link.rs`, a simulator answering 0x11 |
+| New: Report Server ID (0x11) | — | *Device data*; the search | `modbusio-protocol` (`pdu.rs`), `tests/link.rs`, `tests/scan.rs`, `tests/api.rs`, `tests/web/server-id.test.js`, `ui/17-server-id` |
 | New: several raw registers or coils written at once | — | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (refused without unlock, above the limits, in a gap), `ui/03-write` |
 | New: RTS direction for serial adapters | — | serial settings, *Adapter* | `serial.rs`, by hand with an adapter |
 | New: test a connection | — | *Add device …*, *Device data* | `api.rs`, `ui/01-search` |

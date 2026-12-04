@@ -19,6 +19,7 @@ use crate::links::ANSWER_TIMEOUT;
 use crate::profile::{Point, Profile, Reading};
 use crate::protocol::{Area, pdu};
 use crate::read;
+use crate::scan;
 
 /// What changed in a device's limits, as notes.
 fn learnt(before: &Limits, after: &Limits) -> Vec<NoteView> {
@@ -292,9 +293,9 @@ pub async fn identify(
     Json(request): Json<Key>,
 ) -> Result<Json<Value>, ApiError> {
     let (_, target) = state.device(&request.key)?;
-    let identity = crate::scan::identify(&state.links, &target, ANSWER_TIMEOUT)
+    let identity = scan::identify(&state.links, &target, ANSWER_TIMEOUT)
         .await
-        .ok_or_else(|| {
+        .map_err(|_| {
             ApiError::device("the device does not answer Read Device Identification (43/14)")
         })?;
     let objects: Vec<Value> = identity
@@ -308,4 +309,32 @@ pub async fn identify(
         device.revision = identity.get(2).map(str::to_string);
     })?;
     Ok(Json(json!({ "objects": objects })))
+}
+
+/// Report Server ID (0x11, spec 6.13), a read request only. An exception or no answer is part of
+/// the answer, not an error: exception 01 means the device does not offer the function.
+pub async fn server_id(
+    State(state): State<Shared>,
+    Json(request): Json<Key>,
+) -> Result<Json<Value>, ApiError> {
+    let (_, target) = state.device(&request.key)?;
+    let server = match scan::report_server_id(&state.links, &target, ANSWER_TIMEOUT).await {
+        Ok(server) => server,
+        Err(error) => {
+            return Ok(Json(json!({
+                "error": { "code": error.code(), "text": error.to_string() },
+            })));
+        }
+    };
+    let bytes = |bytes: &[u8]| json!({ "hex": scan::hex(bytes), "text": scan::printable(bytes) });
+    state.keep_learnt(&request.key, |device| {
+        device.server_id = scan::server_id_text(&server);
+    })?;
+    Ok(Json(json!({
+        "error": null,
+        "bytes": scan::hex(&server.data),
+        "server_id": bytes(server.server_id()),
+        "run_indicator": server.running().map(|on| if on { "on" } else { "off" }),
+        "additional": bytes(server.additional()),
+    })))
 }

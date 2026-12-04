@@ -143,12 +143,14 @@ fn keep_found(state: &Shared, search: &Search) {
             kept.vendor = device.vendor.clone();
             kept.product = device.product.clone();
             kept.revision = device.revision.clone();
+            kept.server_id = device.server_id.clone();
             if !site.add(kept)
                 && let Some(known) = site.device_mut(&device.key)
             {
                 known.vendor = device.vendor.or(known.vendor.take());
                 known.product = device.product.or(known.product.take());
                 known.revision = device.revision.or(known.revision.take());
+                known.server_id = device.server_id.or(known.server_id.take());
             }
         }
     }

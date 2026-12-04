@@ -44,7 +44,9 @@ impl Asked {
             Request::WriteRegisters { address, values } => {
                 (Area::HoldingRegister, *address, values.clone())
             }
-            Request::Identify { .. } | Request::Echo { .. } => return None,
+            Request::Identify { .. } | Request::Echo { .. } | Request::ReportServerId => {
+                return None;
+            }
         };
         Some(Asked {
             area,
@@ -213,7 +215,9 @@ fn answered(waiting: Waiting, answer: &Frame) -> Exchange {
             Ok(Response::Registers(values)) => Outcome::Registers { values },
             Ok(Response::Bits(values)) => Outcome::Bits { values },
             Ok(Response::Written) => Outcome::Written,
-            Ok(Response::Identity(_) | Response::Echo(_)) => Outcome::Answered,
+            Ok(Response::Identity(_) | Response::Echo(_) | Response::ServerId(_)) => {
+                Outcome::Answered
+            }
             Err(PduError::Exception(exception)) => Outcome::Exception { code: exception.0 },
             Err(PduError::Malformed(reason)) => Outcome::Malformed { reason },
         },

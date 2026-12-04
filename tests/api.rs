@@ -542,6 +542,54 @@ async fn a_search_of_the_units_behind_a_gateway_adds_them_to_the_site() {
 }
 
 #[tokio::test]
+async fn report_server_id_is_shown_in_parts_and_kept_and_a_refusal_named() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/devices/server-id",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer["error"], Value::Null);
+    assert_eq!(answer["server_id"], json!({ "hex": "07", "text": "" }));
+    assert_eq!(answer["run_indicator"], "off");
+    assert_eq!(answer["additional"]["text"], "FU-7 3.04");
+    assert_eq!(answer["additional"]["hex"], "46 55 2D 37 20 33 2E 30 34");
+    assert_eq!(answer["bytes"], "07 00 46 55 2D 37 20 33 2E 30 34");
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(site["devices"][0]["server_id"], "07 · FU-7 3.04");
+    // the room controller does not offer 0x11: exception 01, said in the answer
+    let room = key.replace("/2", "/5");
+    call(
+        &app,
+        "POST",
+        "/api/devices/add",
+        Some(json!({ "key": room })),
+    )
+    .await;
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/devices/server-id",
+        Some(json!({ "key": room })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{refused}");
+    assert_eq!(refused["error"]["code"], "exception_01");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/server-id",
+        Some(json!({ "key": "tcp:127.0.0.1:1/1" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "a device not on the site");
+}
+
+#[tokio::test]
 async fn wrong_requests_are_refused_in_words() {
     let app = app();
     for (path, body) in [
