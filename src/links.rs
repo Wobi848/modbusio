@@ -28,6 +28,8 @@ pub struct Tested {
     pub connect: Option<Result<Duration, LinkError>>,
     /// How long the answer took, or why there was none; `None` when no connection could be made.
     pub answer: Option<Result<Duration, LinkError>>,
+    /// A connection was open already and was used as it is, so there is no connect time.
+    pub already_open: bool,
 }
 
 impl Tested {
@@ -35,6 +37,7 @@ impl Tested {
         Tested {
             connect: Some(Err(error)),
             answer: None,
+            already_open: false,
         }
     }
 }
@@ -113,28 +116,35 @@ impl Links {
         result
     }
 
-    /// Opens the line anew and times it (`connect`, `None` on a serial port, where opening is no
-    /// connecting), then sends `request` and times the answer. Read requests only: the caller
-    /// passes one.
+    /// Opens the line and times it (`connect`, `None` on a serial port, where opening is no
+    /// connecting, and `None` when a connection is open already: tearing it down would cut live
+    /// reading or a recording on a device that takes one connection only), then sends `request`
+    /// and times the answer. Read requests only: the caller passes one.
     pub async fn test(&self, target: &Target, request: &Request, timeout: Duration) -> Tested {
         let mut connect = None;
+        let mut already_open = false;
         if !matches!(target.endpoint, Endpoint::Serial(_)) {
             if self.is_held(&target.endpoint) {
                 return Tested::not_connected(LinkError::NotSent(held_text(&target.endpoint)));
             }
             let slot = self.slot(&target.endpoint);
             let mut open = slot.lock().await;
-            let started = Instant::now();
-            if let Err(error) = self.open(&slot, &mut open, &target.endpoint).await {
-                return Tested::not_connected(error);
+            if open.is_none() {
+                let started = Instant::now();
+                if let Err(error) = self.open(&slot, &mut open, &target.endpoint).await {
+                    return Tested::not_connected(error);
+                }
+                connect = Some(started.elapsed());
+            } else {
+                already_open = true;
             }
-            connect = Some(started.elapsed());
         }
         let started = Instant::now();
         let answer = self.exchange(target, request, timeout).await;
         Tested {
             connect: connect.map(Ok),
             answer: Some(answer.map(|_| started.elapsed())),
+            already_open,
         }
     }
 

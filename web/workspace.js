@@ -142,14 +142,16 @@ function addDeviceHtml(state) {
   return `<div class="ask add-device"><b>${t("dev.addByHand")}</b><span>${t("dev.addHint")}</span>
     <label class="form-field">${t("dev.key")}<input id="add-key" class="mono" placeholder="tcp:192.168.10.20:502/1" value="${h(state.addKey ?? "")}"></label>
     <label class="form-field">${t("dev.name")}<input id="add-name" value="${h(state.addName ?? "")}"></label>
-    <div class="actions"><button type="button" data-act="add-device">${t("dev.add")}</button>${testButton(state, state.addKey ?? "")}<button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button></div>
+    <div class="actions"><button type="button" data-act="add-device">${t("dev.add")}</button>${testButton(state, state.addKey ?? "", true)}<button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button></div>
     ${connectionTestHtml(state, state.addKey ?? "")}</div>`;
 }
 
 /** Test connection: a button that says it is working while it runs. */
-function testButton(state, key) {
+function testButton(state, key, typed = false) {
   const running = state.connectionTest?.running && state.connectionTest.key === key.trim();
-  return `<button type="button" class="quiet" data-act="test-connection"${running ? " disabled" : ""}>${t(running ? "conn.testing" : "conn.test")}</button>`;
+  // in Add device the key is the one typed; in the device data the device's own
+  const source = typed ? ` data-typed="1"` : ` data-key="${h(key)}"`;
+  return `<button type="button" class="quiet" data-act="test-connection"${source}${running ? " disabled" : ""}>${t(running ? "conn.testing" : "conn.test")}</button>`;
 }
 
 /** The last test of this device's key: the connect and the read, each in words. */

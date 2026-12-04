@@ -698,9 +698,14 @@ async fn test_connection_times_the_connect_and_reads_the_first_register() {
     assert!(answer["read"]["ms"].is_u64());
     assert_eq!(answer["area"], "holding_register");
     assert_eq!(answer["address"], 0);
-    // a unit the gateway cannot reach: connected, and the exception named
+    // a unit the gateway cannot reach, on the connection now open: it is used as it is, not torn
+    // down (a device with one connection would lose its live reading), and the exception named
     let answer = test(format!("tcp:{address}/9")).await;
-    assert_eq!(answer["connect"]["ok"], true);
+    assert_eq!(
+        answer["connect"],
+        json!({ "ok": true, "open": true }),
+        "{answer}"
+    );
     assert_eq!(answer["read"]["ok"], false);
     assert_eq!(answer["read"]["code"], "exception_0b");
     assert_eq!(answer["read"]["answered"], false);

@@ -372,9 +372,9 @@ export const actions = {
     render();
     document.getElementById("server-id-answer")?.scrollIntoView({ block: "nearest" });
   },
-  "test-connection": async () => {
-    const key = document.getElementById("add-key")?.value.trim() ?? selectedDevice()?.key;
-    if (!key) return;
+  "test-connection": async (element) => {
+    // an empty key typed goes to the server too, which says what is missing
+    const key = element.dataset.typed ? document.getElementById("add-key")?.value.trim() ?? "" : element.dataset.key;
     state.connectionTest = { key, running: true };
     render();
     const answer = await attempt(() => api.testConnection(key));

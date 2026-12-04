@@ -387,7 +387,11 @@ pub async fn test_connection(
     };
     let tested = state.links.test(&target, &read, ANSWER_TIMEOUT).await;
     Ok(Json(json!({
-        "connect": tested.connect.as_ref().map(outcome),
+        "connect": if tested.already_open {
+            Some(json!({ "ok": true, "open": true }))
+        } else {
+            tested.connect.as_ref().map(outcome)
+        },
         "read": tested.answer.as_ref().map(outcome),
         "area": area,
         "address": address,

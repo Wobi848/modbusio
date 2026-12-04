@@ -10,6 +10,7 @@ export function testLines(answer) {
 }
 
 function connectLine(connect) {
+  if (connect.ok && connect.open) return { ok: true, key: "conn.alreadyOpen" };
   if (connect.ok) return { ok: true, key: "conn.connectOk", params: { ms: connect.ms } };
   if (connect.code === "refused") return { ok: false, key: "conn.refused" };
   if (connect.code === "timeout") return { ok: false, key: "conn.connectNoAnswer" };
@@ -19,6 +20,7 @@ function connectLine(connect) {
 function readLine(read) {
   if (read.ok) return { ok: true, key: "conn.readOk", params: { ms: read.ms } };
   if (read.code === "timeout") return { ok: false, key: "conn.readNoAnswer" };
-  if (read.code?.startsWith("exception_")) return { ok: false, key: "conn.readException", params: { code: read.code } };
+  // an exception is an answer: the device is there, the register asked is not
+  if (read.code?.startsWith("exception_")) return { ok: true, key: "conn.readException", params: { code: read.code } };
   return { ok: false, key: "conn.readFailed", params: { code: read.code, text: read.text } };
 }

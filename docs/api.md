@@ -135,7 +135,8 @@ offer it.
 
 `POST /api/devices/test` `{key}` is *Test connection*, for a device on the site or one not added yet
 (`400` for a key that is none). Read requests only, no ICMP ping. On TCP and RTU over TCP it opens
-the connection anew and times it, then sends one read of the device's first known register (the first
+the connection and times it (an open connection is used as it is, `connect` then `{ok: true, open: true}`:
+tearing it down would cut live reading or a recording on a device that takes one connection only), then sends one read of the device's first known register (the first
 point of its profile; holding register 0 without one) and times the answer. On a serial port there is
 no connect step, the read only → `{connect, read, area, address}`. `connect` is `null` on a serial
 port, else `{ok: true, ms}` or `{ok: false, code, text, answered}` with `code` `refused` (nothing

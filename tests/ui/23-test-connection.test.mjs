@@ -19,7 +19,8 @@ export default {
     await page.click(".add-device [data-act=test-connection]");
     await page.waitForSelector(".add-device #connection-test-answer");
     const answer = await page.textContent(".add-device #connection-test-answer");
-    assert.match(answer, /Connected in \d+ ms\./);
+    // the gateway's connection is open from the drive's reading: used as it is, not cut
+    assert.match(answer, /Connected in \d+ ms\.|Connected already: the open connection is used, not cut\./);
     assert.match(answer, /Answered in \d+ ms\./);
     assert.match(answer, /Read: Holding registers, address 0\./);
     assert.equal(await page.inputValue("#add-key"), `tcp:127.0.0.3:${SIM_PORT}/5`, "the typed key stays");
@@ -52,7 +53,7 @@ export default {
     await page.click(".detail [data-act=test-connection]");
     await page.waitForSelector(".detail #connection-test-answer li.ok");
     const device = await page.textContent(".detail #connection-test-answer");
-    assert.match(device, /Connected in \d+ ms\./);
+    assert.match(device, /Connected in \d+ ms\.|Connected already/);
     assert.match(device, /Answered in \d+ ms\./);
     assert.match(device, /address 1\./, "the first point of the profile");
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/test-connection.png" });

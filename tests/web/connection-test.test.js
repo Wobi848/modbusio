@@ -21,6 +21,8 @@ test("on TCP the connect and the read each have a line, with the times", () => {
 
 test("on a serial port there is the read only", () => {
   assert.deepEqual(keys({ connect: null, read: { ok: true, ms: 80 } }), [[true, "conn.readOk"]]);
+  // an open connection is used, not cut, and said so
+  assert.deepEqual(keys({ connect: { ok: true, open: true }, read: { ok: true, ms: 3 } }), [[true, "conn.alreadyOpen"], [true, "conn.readOk"]]);
 });
 
 test("refused, no answer and other failures of the connect are told apart; no read follows", () => {
@@ -32,12 +34,12 @@ test("refused, no answer and other failures of the connect are told apart; no re
 test("no answer, an exception and other failures of the read are told apart", () => {
   const read = (fields) => keys({ connect: { ok: true, ms: 1 }, read: { ok: false, ...fields } })[1];
   assert.deepEqual(read({ code: "timeout" }), [false, "conn.readNoAnswer"]);
-  assert.deepEqual(read({ code: "exception_02" }), [false, "conn.readException"]);
+  assert.deepEqual(read({ code: "exception_02" }), [true, "conn.readException"]);
   assert.deepEqual(read({ code: "crc", text: "x" }), [false, "conn.readFailed"]);
 });
 
 test("every line and the button have their text in every language", () => {
-  const used = ["conn.test", "conn.testing", "conn.target", "conn.connectOk", "conn.refused", "conn.connectNoAnswer",
+  const used = ["conn.test", "conn.testing", "conn.target", "conn.connectOk", "conn.alreadyOpen", "conn.refused", "conn.connectNoAnswer",
     "conn.connectFailed", "conn.readOk", "conn.readNoAnswer", "conn.readException", "conn.readFailed"];
   for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
     for (const key of used) assert.ok(file.texts[key], `${language}: ${key}`);
