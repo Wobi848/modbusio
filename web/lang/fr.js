@@ -32,6 +32,7 @@ export default {
     "dev.key": "Appareil", "dev.name": "Nom", "dev.add": "Ajouter l'appareil", "dev.choose": "Choisir un appareil dans la liste : ses détails s'affichent ici.",
     "dev.noProfile": "Pas de profil", "dev.read": "Lire les points", "dev.explore": "Explorer les registres", "dev.importList": "Importer une liste de registres …",
     "dev.identify": "Demander qui il est", "dev.line": "Ligne", "dev.vendor": "Fabricant", "dev.product": "Produit", "dev.revision": "Version",
+    "dev.serverId": "Demander l'ID serveur", "dev.serverIdTitle": "Report Server ID (0x11)", "dev.serverIdFact": "ID serveur", "dev.runIndicator": "Indicateur de marche", "dev.runOn": "ON (FF)", "dev.runOff": "OFF (00)", "dev.runUnknown": "impossible à distinguer de l'ID serveur", "dev.additional": "Données supplémentaires", "dev.serverIdSplit": "La longueur de l'ID serveur dépend de l'appareil ; l'indicateur de marche est pris comme le premier 00 ou FF qui suit. Le manuel de l'appareil le dit avec certitude.", "dev.serverIdNotOffered": "L'appareil ne propose pas Report Server ID (exception 01).", "dev.serverIdRefused": "Report Server ID : {reason}.",
     "dev.limits": "Appris", "dev.mostRegisters": "au plus {n} registres par requête", "dev.noHoles": "pas de lecture par-dessus les trous",
     "dev.singleWrites": "06 pour un seul registre", "dev.remove": "Retirer de l'installation", "dev.removeAsk": "Retirer cet appareil de l'installation ?",
     "dev.removeWhy": "Son nom et ce qui a été appris sur lui disparaissent ; le profil reste. Rien ne change dans l'appareil.",

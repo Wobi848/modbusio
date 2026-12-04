@@ -57,6 +57,7 @@ export const api = {
   removeDevice: (key) => call("POST", "/api/devices/remove", { key }),
   removeLine: (line) => call("POST", "/api/devices/remove-line", { line }),
   identify: (key) => call("POST", "/api/devices/identify", { key }),
+  serverId: (key) => call("POST", "/api/devices/server-id", { key }),
   read: (key, points) => call("POST", "/api/devices/read", points ? { key, points } : { key }),
   values: (items) => call("POST", "/api/values", { items }),
   explore: (request) => call("POST", "/api/explore", request),

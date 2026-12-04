@@ -32,6 +32,7 @@ export default {
     "dev.key": "Equipo", "dev.name": "Nombre", "dev.add": "Añadir equipo", "dev.choose": "Elegir un equipo de la lista: sus detalles aparecen aquí.",
     "dev.noProfile": "Sin perfil", "dev.read": "Leer puntos", "dev.explore": "Explorar registros", "dev.importList": "Importar lista de registros …",
     "dev.identify": "Preguntar quién es", "dev.line": "Línea", "dev.vendor": "Fabricante", "dev.product": "Producto", "dev.revision": "Versión",
+    "dev.serverId": "Pedir el ID de servidor", "dev.serverIdTitle": "Report Server ID (0x11)", "dev.serverIdFact": "ID de servidor", "dev.runIndicator": "Indicador de marcha", "dev.runOn": "ON (FF)", "dev.runOff": "OFF (00)", "dev.runUnknown": "no se distingue del ID de servidor", "dev.additional": "Datos adicionales", "dev.serverIdSplit": "La longitud del ID de servidor depende del equipo; como indicador de marcha se toma el primer 00 o FF que le sigue. El manual del equipo lo dice con certeza.", "dev.serverIdNotOffered": "El equipo no ofrece Report Server ID (excepción 01).", "dev.serverIdRefused": "Report Server ID: {reason}.",
     "dev.limits": "Aprendido", "dev.mostRegisters": "como máximo {n} registros por petición", "dev.noHoles": "sin leer a través de huecos",
     "dev.singleWrites": "06 para un solo registro", "dev.remove": "Quitar de la instalación", "dev.removeAsk": "¿Quitar este equipo de la instalación?",
     "dev.removeWhy": "Su nombre y lo aprendido sobre él desaparecen; el perfil queda. Nada cambia en el equipo.",

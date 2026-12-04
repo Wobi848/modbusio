@@ -9,6 +9,7 @@ import { codeText, counted, currentLocale, localNumber, noteText, t } from "./i1
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
+import { bytesText, refusalKey, runIndicatorKey } from "./server-id.js";
 import { deviceName, deviceNameOnLine, readingText, registerView, selectedDevice } from "./store.js";
 
 export { areaShort };
@@ -182,6 +183,7 @@ function deviceDetailHtml(state) {
     [t("dev.vendor"), h(device.vendor ?? "–")],
     [t("dev.product"), h(device.product ?? "–")],
     [t("dev.revision"), h(device.revision ?? "–")],
+    ...(device.server_id ? [[t("dev.serverIdFact"), `<span class="mono">${h(device.server_id)}</span>`]] : []),
     [t("dev.limits"), h(limitsText(device.limits))],
   ].map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   const others = comparable(state, device);
@@ -201,12 +203,32 @@ function deviceDetailHtml(state) {
       <button type="button" class="quiet" data-act="explore-device">${t("dev.explore")}</button>
       <button type="button" class="quiet" data-act="import-for-device">${t("dev.importList")}</button>
       <button type="button" class="quiet" data-act="identify">${t("dev.identify")}</button>
+      <button type="button" class="quiet" data-act="server-id">${t("dev.serverId")}</button>
       <button type="button" class="quiet" data-act="ask-remove-device">${t("dev.remove")}</button>
     </div>
     ${removing}
+    ${serverIdHtml(state, device)}
     <dl class="facts">${facts}</dl>
     ${device.profile ? `<div class="actions"><a class="button quiet" href="/api/points.csv?key=${encodeURIComponent(device.key)}" download>${t("export.pointsCsv")}</a><a class="button quiet" href="${excelHref(state, `/api/points.xlsx?key=${encodeURIComponent(device.key)}`, [deviceName(device)])}" download>${t("export.pointsXlsx")}</a></div>` : ""}
   </aside>`;
+}
+
+/** The last Report Server ID answer of this device: its parts, or why there is none. */
+function serverIdHtml(state, device) {
+  if (state.serverId?.key !== device.key) return "";
+  const { answer } = state.serverId;
+  if (answer.error) {
+    const key = refusalKey(answer.error.code);
+    const why = key ? t(key) : t("dev.serverIdRefused", { reason: codeText(answer.error.code) });
+    return `<div id="server-id-answer" class="strip warn">${h(why)}</div>`;
+  }
+  const rows = [
+    [t("dev.serverIdFact"), `<span class="mono">${h(bytesText(answer.server_id))}</span>`],
+    [t("dev.runIndicator"), h(t(runIndicatorKey(answer.run_indicator)))],
+    [t("dev.additional"), `<span class="mono">${h(bytesText(answer.additional))}</span>`],
+  ].map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
+  return `<section id="server-id-answer" class="server-id"><b>${t("dev.serverIdTitle")}</b><dl class="facts">${rows}</dl>
+    <p class="hint">${t("dev.serverIdSplit")}</p></section>`;
 }
 
 /** The other devices a device can be compared with (compare.js): those with its profile. */
