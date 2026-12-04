@@ -50,6 +50,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/serial-ports", get(scanning::serial_ports))
         .route("/api/scan", get(scanning::state))
         .route("/api/scan/tcp", post(scanning::scan_tcp))
+        .route("/api/scan/gateways", post(scanning::scan_gateways))
         .route("/api/scan/units", post(scanning::scan_units))
         .route("/api/scan/settings", post(scanning::find_settings))
         .route("/api/scan/other-settings", post(settings_search::start))

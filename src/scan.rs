@@ -26,7 +26,7 @@ pub const SETTINGS_UNITS: [u8; 10] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Report {
-    /// `hosts`, `units`, `settings`, `identify`.
+    /// `hosts`, `units`, `gateways` (the units behind gateways), `settings`, `identify`.
     pub phase: String,
     pub done: usize,
     pub total: usize,
@@ -42,6 +42,9 @@ pub struct Report {
     /// The search for devices at other settings: where each unit answered.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub other_settings: Vec<crate::other_settings::UnitSettings>,
+    /// The lines whose units were asked to the end, without a stop or a failure.
+    #[serde(skip)]
+    pub lines_searched: Vec<Endpoint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -305,25 +308,122 @@ pub async fn search_units(
     search: Arc<Search>,
 ) {
     let units: Vec<u8> = (from..=to).collect();
-    let line = line_text(&endpoint);
     search.update(|report| {
         report.phase = "units".into();
         report.total = units.len();
         report.done = 0;
-        report.estimate_seconds =
-            Some((timeout * u32::from(retries + 1) * units.len() as u32).as_secs());
+        report.estimate_seconds = Some(line_seconds(timeout, retries, units.len()));
     });
+    let asked = units_on_line(&links, &endpoint, &units, timeout, retries, &search).await;
+    if asked != LineEnd::Failed
+        && search
+            .report
+            .lock()
+            .expect("report lock")
+            .devices
+            .is_empty()
+    {
+        search.note(Note::NothingAnswered {
+            line: line_text(&endpoint),
+        });
+    }
+    identify_all(&links, timeout, &search).await;
+}
+
+/// The units a gateway may have behind it: every address a serial line gives a device.
+pub const GATEWAY_UNITS: std::ops::RangeInclusive<u8> = 1..=247;
+
+/// The second step of a search: the units behind these gateways. Gateways on different hosts are
+/// asked at the same time; those on one host one after the other, as they may share its serial
+/// line, which only gets slower with every request more on it.
+pub async fn search_gateways(
+    links: Arc<Links>,
+    gateways: Vec<SocketAddr>,
+    timeout: Duration,
+    retries: u8,
+    search: Arc<Search>,
+) {
+    let units: Vec<u8> = GATEWAY_UNITS.collect();
+    let mut hosts: Vec<(std::net::IpAddr, Vec<SocketAddr>)> = Vec::new();
+    for gateway in gateways {
+        match hosts.iter_mut().find(|(ip, _)| *ip == gateway.ip()) {
+            Some((_, same)) => same.push(gateway),
+            None => hosts.push((gateway.ip(), vec![gateway])),
+        }
+    }
+    let longest = hosts.iter().map(|(_, same)| same.len()).max().unwrap_or(0);
+    search.update(|report| {
+        report.phase = "gateways".into();
+        report.total = units.len() * hosts.iter().map(|(_, same)| same.len()).sum::<usize>();
+        report.done = 0;
+        report.estimate_seconds = Some(line_seconds(timeout, retries, units.len() * longest));
+    });
+    let units = Arc::new(units);
+    let mut tasks = JoinSet::new();
+    for (_, same) in hosts {
+        let (links, units, search) = (links.clone(), units.clone(), search.clone());
+        tasks.spawn(async move {
+            for gateway in same {
+                let endpoint = Endpoint::Tcp(gateway);
+                let asked =
+                    units_on_line(&links, &endpoint, &units, timeout, retries, &search).await;
+                let found = search
+                    .report
+                    .lock()
+                    .expect("report lock")
+                    .devices
+                    .iter()
+                    .any(|device| device.target.endpoint == endpoint);
+                if asked == LineEnd::Asked && !found {
+                    search.note(Note::NothingAnswered {
+                        line: line_text(&endpoint),
+                    });
+                }
+            }
+        });
+    }
+    while tasks.join_next().await.is_some() {}
+    identify_all(&links, timeout, &search).await;
+}
+
+/// Seconds asking `units` on one line may take at most.
+fn line_seconds(timeout: Duration, retries: u8, units: usize) -> u64 {
+    (timeout * u32::from(retries + 1) * units as u32).as_secs()
+}
+
+/// How asking the units of one line ended.
+#[derive(Debug, PartialEq)]
+enum LineEnd {
+    /// Every unit was asked.
+    Asked,
+    Stopped,
+    /// The line itself failed.
+    Failed,
+}
+
+/// Asks each of `units` on one line, one after the other, and counts each in the report's `done`.
+/// A line asked to its end is named in the report's `lines_searched`.
+async fn units_on_line(
+    links: &Links,
+    endpoint: &Endpoint,
+    units: &[u8],
+    timeout: Duration,
+    retries: u8,
+    search: &Search,
+) -> LineEnd {
+    let line = line_text(endpoint);
     let mut damaged = 0;
-    let mut failed = false;
-    for unit in units {
+    let mut end = LineEnd::Asked;
+    for &unit in units {
         if search.stopped() {
+            end = LineEnd::Stopped;
             break;
         }
         let target = Target {
             endpoint: endpoint.clone(),
             unit,
         };
-        match probe_unit(&links, &target, timeout, retries).await {
+        match probe_unit(links, &target, timeout, retries).await {
             Probed::Answered => search.found(Found::new(target)),
             Probed::Damaged => damaged += 1,
             Probed::OtherUnit(answered) => search.note(Note::OtherUnit {
@@ -337,7 +437,7 @@ pub async fn search_units(
                     line: line.clone(),
                     reason: error.to_string(),
                 });
-                failed = true;
+                end = LineEnd::Failed;
                 break;
             }
             Probed::Gateway | Probed::Silent => {}
@@ -346,21 +446,14 @@ pub async fn search_units(
     }
     if damaged > 0 {
         search.note(Note::Damaged {
-            line: line.clone(),
+            line,
             count: damaged,
         });
     }
-    if !failed
-        && search
-            .report
-            .lock()
-            .expect("report lock")
-            .devices
-            .is_empty()
-    {
-        search.note(Note::NothingAnswered { line });
+    if end == LineEnd::Asked {
+        search.update(|report| report.lines_searched.push(endpoint.clone()));
     }
-    identify_all(&links, timeout, &search).await;
+    end
 }
 
 /// Tries the usual speeds and frames on a serial port with the units in `units` until one

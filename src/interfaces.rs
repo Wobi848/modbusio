@@ -102,6 +102,69 @@ impl Subnet {
     }
 }
 
+/// Most addresses one narrowed search asks: as many as four subnets of /22.
+pub const MOST_ADDRESSES: usize = 4096;
+
+/// The addresses of a narrowed search, separated by commas: single addresses (`10.0.0.21`),
+/// ranges (`10.0.0.20-40`, `10.0.0.20-10.0.0.40`) and subnets (`10.0.1.0/24`), each address
+/// once and in order.
+pub fn parse_addresses(text: &str) -> Result<Vec<Ipv4Addr>, String> {
+    let mut addresses = Vec::new();
+    for part in text
+        .split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+    {
+        addresses.extend(addresses_of(part)?);
+        if addresses.len() > MOST_ADDRESSES {
+            return Err(too_many());
+        }
+    }
+    if addresses.is_empty() {
+        return Err("give at least one address, range or subnet".into());
+    }
+    addresses.sort();
+    addresses.dedup();
+    Ok(addresses)
+}
+
+fn too_many() -> String {
+    format!("at most {MOST_ADDRESSES} addresses in one search: search a large site in parts")
+}
+
+fn addresses_of(part: &str) -> Result<Vec<Ipv4Addr>, String> {
+    if part.contains('/') {
+        let subnet = Subnet::parse(part)?;
+        return subnet.hosts(None).ok_or_else(|| {
+            format!("{part} is too large to ask address by address (up to /{MIN_SWEEP_PREFIX_LEN})")
+        });
+    }
+    let invalid =
+        || format!("{part} is not an address like 10.0.0.21 or a range like 10.0.0.20-40");
+    let Some((first, last)) = part.split_once('-') else {
+        return Ok(vec![part.parse().map_err(|_| invalid())?]);
+    };
+    let first: Ipv4Addr = first.trim().parse().map_err(|_| invalid())?;
+    let last = last.trim();
+    // the short form names only the last number: 10.0.0.20-40
+    let last: Ipv4Addr = match last.parse::<u8>() {
+        Ok(end) => {
+            let [a, b, c, _] = first.octets();
+            Ipv4Addr::new(a, b, c, end)
+        }
+        Err(_) => last.parse().map_err(|_| invalid())?,
+    };
+    if last < first {
+        return Err(format!("{part}: the first address is above the last"));
+    }
+    if (u32::from(last) - u32::from(first)) as usize >= MOST_ADDRESSES {
+        return Err(too_many());
+    }
+    Ok((u32::from(first)..=u32::from(last))
+        .map(Ipv4Addr::from)
+        .collect())
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Adapter {
     pub name: String,
@@ -277,6 +340,36 @@ mod tests {
         assert_eq!(targets.first(), Some(&Ipv4Addr::new(192, 168, 10, 1)));
         assert_eq!(targets.last(), Some(&Ipv4Addr::new(192, 168, 10, 254)));
         assert!(!targets.contains(&Ipv4Addr::new(192, 168, 10, 23)));
+    }
+
+    #[test]
+    fn a_narrowed_search_takes_addresses_ranges_and_several_subnets() {
+        let ip = |last| Ipv4Addr::new(10, 0, 0, last);
+        assert_eq!(parse_addresses("10.0.0.21").unwrap(), [ip(21)]);
+        assert_eq!(
+            parse_addresses("10.0.0.20-22, 10.0.0.21").unwrap(),
+            [ip(20), ip(21), ip(22)]
+        );
+        assert_eq!(
+            parse_addresses("10.0.0.30 - 10.0.0.31,10.0.0.5").unwrap(),
+            [ip(5), ip(30), ip(31)]
+        );
+        let subnets = parse_addresses("10.0.1.0/24, 10.0.2.0/24").unwrap();
+        assert_eq!(subnets.len(), 2 * 254);
+        assert_eq!(subnets[0], Ipv4Addr::new(10, 0, 1, 1));
+        assert_eq!(subnets[254], Ipv4Addr::new(10, 0, 2, 1));
+        for wrong in [
+            "",
+            " , ",
+            "10.0.0",
+            "10.0.0.40-20",
+            "10.0.0.1-300",
+            "10.0.0.0/16",
+            "10.0.0.0/22, 10.0.4.0/22, 10.0.8.0/22, 10.0.12.0/22, 10.0.16.0/24",
+            "10.0.0.1-10.1.0.0",
+        ] {
+            assert!(parse_addresses(wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]

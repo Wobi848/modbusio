@@ -135,9 +135,18 @@ pub(super) fn serial_line(port: &str) -> Endpoint {
 
 /// When a search ends, its devices join the open site with what was learnt about them.
 fn keep_found(state: &Shared, search: &Search) {
-    let found = search.report.lock().expect("report lock").devices.clone();
+    let report = search.report.lock().expect("report lock").clone();
+    let found = report.devices;
     {
         let mut site = state.site.lock().expect("site lock");
+        for host in report.hosts.iter().filter(|host| host.gateway) {
+            site.add_gateway(&host.address);
+        }
+        for line in &report.lines_searched {
+            if let Endpoint::Tcp(address) = line {
+                site.gateway_searched(&address.to_string());
+            }
+        }
         for device in found {
             let mut kept = SiteDevice::new(device.key.clone());
             kept.vendor = device.vendor.clone();
@@ -189,6 +198,8 @@ pub(super) fn timeout(milliseconds: Option<u64>, default: u64) -> Result<Duratio
 pub struct TcpScan {
     /// The plant's subnet; the adapter's when left out.
     subnet: Option<String>,
+    /// Only these addresses, instead of a subnet: `10.0.0.21, 10.0.0.20-40, 10.0.1.0/24`.
+    addresses: Option<String>,
     /// The adapter whose subnet to ask.
     interface: Option<Ipv4Addr>,
     port: Option<u16>,
@@ -204,28 +215,7 @@ pub async fn scan_tcp(
         return Err(ApiError::bad_request("the port must be 1 to 65535"));
     }
     let timeout = timeout(request.timeout_ms, 500)?;
-    let (subnet, own) = match request
-        .subnet
-        .as_deref()
-        .map(str::trim)
-        .filter(|text| !text.is_empty())
-    {
-        Some(text) => (Subnet::parse(text).map_err(ApiError::bad_request)?, None),
-        None => {
-            let adapter = interfaces::choose(request.interface, state.loopback)
-                .map_err(|error| ApiError::conflict(format!("{error:#}")))?;
-            (adapter.subnet(), Some(adapter.ip))
-        }
-    };
-    let subnet_text = format!("{}/{}", subnet.address, subnet.prefix_len);
-    let hosts = subnet.hosts(own).ok_or_else(|| {
-        ApiError::bad_request(
-            Note::SubnetTooLarge {
-                subnet: subnet_text.clone(),
-            }
-            .to_string(),
-        )
-    })?;
+    let (hosts, asked) = tcp_hosts(&state, &request)?;
     let search = begin(&state)?;
     let links = state.links.clone();
     let task_search = search.clone();
@@ -243,7 +233,7 @@ pub async fn scan_tcp(
         if report.hosts.is_empty() {
             report.notes.push(
                 Note::NoHostOpen {
-                    subnet: subnet_text,
+                    subnet: asked,
                     port,
                 }
                 .into(),
@@ -251,6 +241,54 @@ pub async fn scan_tcp(
         }
     });
     Ok(Json(json!({ "started": true })))
+}
+
+/// The addresses a TCP search asks, and how to name them: the addresses given, the subnet given,
+/// or the adapter's subnet without the adapter itself.
+fn tcp_hosts(state: &Shared, request: &TcpScan) -> Result<(Vec<Ipv4Addr>, String), ApiError> {
+    let given = |text: &Option<String>| {
+        text.as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+    };
+    let (subnet, addresses) = (given(&request.subnet), given(&request.addresses));
+    if let Some(addresses) = addresses {
+        if subnet.is_some() {
+            return Err(ApiError::bad_request(
+                "give a subnet or addresses, not both",
+            ));
+        }
+        let hosts = interfaces::parse_addresses(&addresses).map_err(ApiError::bad_request)?;
+        return Ok((hosts, addresses));
+    }
+    let (subnet, own) = match subnet {
+        Some(text) => (Subnet::parse(&text).map_err(ApiError::bad_request)?, None),
+        None => {
+            let adapter = interfaces::choose(request.interface, state.loopback)
+                .map_err(|error| ApiError::conflict(format!("{error:#}")))?;
+            (adapter.subnet(), Some(adapter.ip))
+        }
+    };
+    let subnet_text = format!("{}/{}", subnet.address, subnet.prefix_len);
+    let hosts = subnet.hosts(own).ok_or_else(|| {
+        ApiError::bad_request(
+            Note::SubnetTooLarge {
+                subnet: subnet_text.clone(),
+            }
+            .to_string(),
+        )
+    })?;
+    Ok((hosts, subnet_text))
+}
+
+/// Retries the page may ask for on each silent unit.
+fn retries(retries: Option<u8>) -> Result<u8, ApiError> {
+    let retries = retries.unwrap_or(0);
+    if retries > 5 {
+        return Err(ApiError::bad_request("at most 5 retries"));
+    }
+    Ok(retries)
 }
 
 #[derive(Deserialize)]
@@ -274,10 +312,7 @@ pub async fn scan_units(
             "units must run from 1 to 247, the first not above the last",
         ));
     }
-    let retries = request.retries.unwrap_or(0);
-    if retries > 5 {
-        return Err(ApiError::bad_request("at most 5 retries"));
-    }
+    let retries = retries(request.retries)?;
     let timeout = timeout(
         request.timeout_ms,
         if endpoint.is_serial_line() { 300 } else { 500 },
@@ -289,6 +324,66 @@ pub async fn scan_units(
         &state,
         search.clone(),
         scan::search_units(links, endpoint, from, to, timeout, retries, search),
+    );
+    Ok(Json(json!({ "started": true })))
+}
+
+#[derive(Deserialize)]
+pub struct GatewayScan {
+    /// The gateways (`10.0.0.9:502`) whose units are searched; all of the site's when left out.
+    gateways: Option<Vec<String>>,
+    timeout_ms: Option<u64>,
+    retries: Option<u8>,
+}
+
+/// The second step of a search: units 1 to 247 behind the site's gateways, or behind some of them.
+pub async fn scan_gateways(
+    State(state): State<Shared>,
+    Json(request): Json<GatewayScan>,
+) -> Result<Json<Value>, ApiError> {
+    let retries = retries(request.retries)?;
+    let timeout = timeout(request.timeout_ms, 500)?;
+    let known: Vec<String> = state
+        .site
+        .lock()
+        .expect("site lock")
+        .gateways
+        .iter()
+        .map(|gateway| gateway.address.clone())
+        .collect();
+    let chosen = match request.gateways {
+        None if known.is_empty() => {
+            return Err(ApiError::conflict("the site has no gateways"));
+        }
+        None => known,
+        Some(chosen) if chosen.is_empty() => {
+            return Err(ApiError::bad_request("no gateway chosen"));
+        }
+        Some(chosen) => {
+            if let Some(missing) = chosen.iter().find(|address| !known.contains(address)) {
+                return Err(ApiError::not_found(format!(
+                    "{missing} is not a gateway of this site"
+                )));
+            }
+            chosen
+        }
+    };
+    let mut gateways: Vec<std::net::SocketAddr> = Vec::new();
+    for address in chosen {
+        let address = address.parse().map_err(|_| {
+            ApiError::bad_request(format!("{address} is not an address with a port"))
+        })?;
+        refuse_held(&state, &Endpoint::Tcp(address))?;
+        if !gateways.contains(&address) {
+            gateways.push(address);
+        }
+    }
+    let search = begin(&state)?;
+    let links = state.links.clone();
+    run(
+        &state,
+        search.clone(),
+        scan::search_gateways(links, gateways, timeout, retries, search),
     );
     Ok(Json(json!({ "started": true })))
 }
