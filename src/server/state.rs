@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use crate::access::Limits;
 use crate::capture::Capture;
-use crate::endpoint::Target;
+use crate::endpoint::{RtsDirection, Target};
 use crate::links::Links;
 use crate::map::Mapping;
 use crate::profile::{self, Profile};
@@ -101,6 +101,7 @@ impl AppState {
             .and_then(|id| sites.iter().find(|site| site.id == id).cloned())
             .or_else(|| sites.first().cloned());
         if let Some(site) = open {
+            self.links.replace_rts(&site.rts);
             *self.site.lock().expect("site lock") = site;
         }
         if let Ok(Some(recording)) = storage::load_json::<Recording>(&dir.join(storage::RECORDING))
@@ -143,6 +144,36 @@ impl AppState {
             )
         })
         .map_err(|error| ApiError::internal(format!("cannot save the site: {error}")))
+    }
+
+    /// The lines take the serial ports of the open site that are driven by RTS; to be called
+    /// after the open site changed.
+    pub async fn use_site_rts(&self) {
+        let rts = self.site.lock().expect("site lock").rts.clone();
+        self.links.use_rts(&rts).await;
+    }
+
+    /// Turns direction by RTS on a serial port on (with its delays) or off, on the site and on
+    /// the line: it opens again with it. No device key changes.
+    pub async fn set_rts(&self, port: &str, rts: Option<RtsDirection>) -> Result<(), ApiError> {
+        let before = {
+            let mut site = self.site.lock().expect("site lock");
+            match rts {
+                Some(rts) => site.rts.insert(port.to_string(), rts),
+                None => site.rts.remove(port),
+            }
+        };
+        if let Err(error) = self.save_site() {
+            // the site in memory stays what the file and the open line have
+            let mut site = self.site.lock().expect("site lock");
+            match before {
+                Some(rts) => site.rts.insert(port.to_string(), rts),
+                None => site.rts.remove(port),
+            };
+            return Err(error);
+        }
+        self.use_site_rts().await;
+        Ok(())
     }
 
     pub fn save_profile(&self, profile: &Profile) -> Result<(), ApiError> {
@@ -272,6 +303,7 @@ pub fn new_site(name: &str, taken: &[Site]) -> Site {
         name: name.into(),
         devices: Vec::new(),
         gateways: Vec::new(),
+        rts: Default::default(),
     }
 }
 

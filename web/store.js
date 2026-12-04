@@ -35,6 +35,7 @@ export const state = {
     mode: "tcp", interface: "", subnet: "", addresses: "", port: "502",
     gateway: "", gatewayRtu: false,
     serialPort: "", baud: "9600", frame: "8E1",
+    rts: false, rtsBefore: "2", rtsAfter: "2",
     from: "1", to: "247", timeout: "", retries: "0",
   },
   /** Which folds of the search settings were opened or closed by hand, by name (search-folds.js); reset when the dialog opens. */
@@ -46,6 +47,8 @@ export const state = {
   selected: null,
   /** A line chosen in the tree instead of a device: the list shows its devices. */
   selectedLine: null,
+  /** The adapter of the line being set in the device list: its port and the fields (rts.js). */
+  lineRts: null,
   /** Wires folded shut in the tree, by their name. */
   collapsed: {},
   readings: {},

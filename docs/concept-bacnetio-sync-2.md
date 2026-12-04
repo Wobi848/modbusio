@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`), F.5 (`guardian/rts-direction`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -243,6 +243,29 @@ What modbusio adds:
    *Adapter*: *Direction by RTS* (off by default), with the delay before and after sending. Only
    if the serial crate offers it on Windows and Linux; checked in step F5 before anything is
    promised.
+   *Finding of step F5 (checked in `serialport` 4.10 and `mio-serial` 5.0, which `tokio-serial` 5
+   uses):* yes. `SerialPort::write_request_to_send` exists on both systems (Linux: the modem-line
+   ioctls `TIOCMBIS`/`TIOCMBIC`; Windows: `EscapeCommFunction` with `SETRTS`/`CLRRTS`, with RTS
+   control disabled by `FlowControl::None`, which modbusio already sets), and `tokio-serial`'s
+   async port offers it. What is not reliable is *when the last byte has left*: Linux's flush is
+   `tcdrain`, which waits for the driver; Windows' flush on the async port does not wait for the
+   wire at all; a USB adapter buffers further on both. So modbusio does not trust the flush alone:
+   after writing it waits for the time the bytes need at the line's speed (11 bits per byte,
+   `rtu::character_micros`), then *Delay after sending*, then lowers RTS. Timers are exact to
+   about a millisecond on Linux and about 1 to 16 ms on Windows, so the delays are set by the user
+   and the manual says to raise the second one when the first bytes of an answer are lost. RTS is
+   lowered also when sending fails, and when the port is opened (most systems raise RTS then).
+   Not checked: a real adapter on either system (a pseudo-terminal has no modem lines; the order
+   and the delays are tested with a port that notes them). RTS high means *transmit*, as on
+   nearly every adapter; an adapter with the opposite sense is not served. The direction belongs
+   to the serial port, not to a line's settings: it is stored in the site per port (`rts`,
+   missing means off, so every saved site loads as before) and is no part of any device key,
+   which profiles, the write log and *Restore*, watch, recording and learnt limits hang on; turning
+   it on or off changes none of them (`tests/api.rs`). It is set in the search settings (the
+   search writes it for its port), and for an existing port in *More …* of the chosen line; the
+   line is closed and opens again with it. Sending lowers RTS also when the future is dropped
+   (a guard, tested in `src/link.rs`). The bus analyser never sends and does not use it; the
+   command line has no RTS option and leaves RTS alone.
 6. **Is it there?** *Add device …* and *Device data* get *Test connection*: TCP connect time, then
    one read, each result in words (refused, no answer, exception, answered in 23 ms). No ICMP
    ping: it needs rights the program does not have on Windows without admin, and many plants block

@@ -47,6 +47,7 @@ export const api = {
   stopScan: () => call("POST", "/api/scan/stop"),
   listen: (port, seconds) => call("POST", "/api/listen", { port, seconds }),
   site: () => call("GET", "/api/site"),
+  setRts: (port, rts) => call("POST", "/api/site/rts", { port, rts }),
   renameSite: (name) => call("POST", "/api/site/rename", { name }),
   sites: () => call("GET", "/api/sites"),
   newSite: (name) => call("POST", "/api/sites/new", { name }),

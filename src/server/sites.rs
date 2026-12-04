@@ -7,11 +7,11 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::scanning::refuse_while_searching;
+use super::scanning::{check_rts, refuse_while_searching};
 use super::state::new_site;
 use super::views::DeviceView;
 use super::{ApiError, Shared, download, profiles};
-use crate::endpoint::Target;
+use crate::endpoint::{RtsDirection, Target};
 use crate::links::ANSWER_TIMEOUT;
 use crate::profile::Profile;
 use crate::scan;
@@ -42,7 +42,7 @@ fn site_view(site: &Site, profiles: &[Profile]) -> Value {
         .iter()
         .filter_map(|device| DeviceView::new(device, profiles))
         .collect();
-    json!({ "id": site.id, "name": site.name, "devices": devices, "gateways": site.gateways })
+    json!({ "id": site.id, "name": site.name, "devices": devices, "gateways": site.gateways, "rts": site.rts })
 }
 
 #[derive(Deserialize)]
@@ -83,7 +83,7 @@ pub async fn create(
         return Err(ApiError::bad_request("a site needs a name"));
     }
     let site = new_site(&name, &state.sites());
-    switch(&state, site)?;
+    switch(&state, site).await?;
     Ok(site_json(&state))
 }
 
@@ -94,10 +94,12 @@ fn site_json(state: &Shared) -> Json<Value> {
 }
 
 /// Saves the open site and opens `site`.
-fn switch(state: &Shared, site: Site) -> Result<(), ApiError> {
+async fn switch(state: &Shared, site: Site) -> Result<(), ApiError> {
     state.save_site()?;
     *state.site.lock().expect("site lock") = site;
-    state.save_site()
+    state.save_site()?;
+    state.use_site_rts().await;
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -115,7 +117,7 @@ pub async fn open(
         .into_iter()
         .find(|site| site.id == request.id)
         .ok_or_else(|| ApiError::not_found(format!("no site {}", request.id)))?;
-    switch(&state, site)?;
+    switch(&state, site).await?;
     Ok(site_json(&state))
 }
 
@@ -139,6 +141,7 @@ pub async fn delete(
             .unwrap_or_else(|| new_site("Site", &[]));
         *state.site.lock().expect("site lock") = next;
         state.save_site()?;
+        state.use_site_rts().await;
     }
     Ok(list(State(state)).await)
 }
@@ -183,6 +186,10 @@ pub async fn import(
     }
     let name = check_name(&file.site.name)?;
     let mut site = new_site(if name.is_empty() { "Site" } else { &name }, &state.sites());
+    for rts in file.site.rts.values() {
+        check_rts(Some(Some(*rts)))?;
+    }
+    site.rts = file.site.rts;
     for mut device in file.site.devices {
         // the key as modbusio writes it, so the device is found by it and is there once
         device.key = Target::parse_key(&device.key)
@@ -197,7 +204,7 @@ pub async fn import(
             state.profiles.lock().expect("profiles lock").push(profile);
         }
     }
-    switch(&state, site)?;
+    switch(&state, site).await?;
     Ok(site_json(&state))
 }
 
@@ -281,6 +288,28 @@ pub struct Key {
 pub struct Line {
     /// The line as the site gives it: `COM3 9600 8E1`, `10.0.0.9:502`.
     line: String,
+}
+
+#[derive(Deserialize)]
+pub struct PortRts {
+    port: String,
+    /// `{before_ms, after_ms}` turns direction by RTS on, `null` off.
+    rts: Option<RtsDirection>,
+}
+
+/// The adapter of a serial port: driven by RTS or not. The port's line opens again with it; no
+/// device, profile or log entry changes, as the device keys do not hold it.
+pub async fn set_rts(
+    State(state): State<Shared>,
+    Json(request): Json<PortRts>,
+) -> Result<Json<Value>, ApiError> {
+    let port = request.port.trim();
+    if port.is_empty() {
+        return Err(ApiError::bad_request("choose a serial port"));
+    }
+    check_rts(Some(request.rts))?;
+    state.set_rts(port, request.rts).await?;
+    Ok(site_json(&state))
 }
 
 /// Removes every device of one line from the site at once. Nothing changes in the devices.

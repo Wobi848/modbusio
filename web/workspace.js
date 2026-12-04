@@ -86,12 +86,25 @@ function listedDevices(state) {
   return line ? state.site.devices.filter((device) => portOf(device) === line) : state.site.devices;
 }
 
+/** A serial port of the site: its devices are on a line of `serial:` keys. */
+const isSerialPort = (state, line) => state.site.devices.some((device) => portOf(device) === line && device.key.startsWith("serial:"));
+
+/** The adapter of the chosen serial line: direction by RTS, for the whole port. */
+function lineAdapterHtml(state) {
+  const { port, rts, rtsBefore, rtsAfter } = state.lineRts;
+  return `<div class="ask line-adapter"><b>${t("search.rtsTitle", { line: h(port) })}</b><span>${t("search.rtsHint")} ${t("search.rtsLineHint")}</span>
+    <label class="check"><input type="checkbox" id="line-rts" data-line-rts="rts"${rts ? " checked" : ""}> ${t("search.rtsOn")}</label>
+    <label class="form-field">${t("search.rtsBefore")}<input id="line-rts-before" class="mono" data-line-rts="rtsBefore" value="${h(rtsBefore)}"></label>
+    <label class="form-field">${t("search.rtsAfter")}<input id="line-rts-after" class="mono" data-line-rts="rtsAfter" value="${h(rtsAfter)}"></label>
+    <div class="actions"><button type="button" data-act="save-line-rts">${t("search.rtsApply")}</button><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button></div></div>`;
+}
+
 function devicesHtml(state) {
   const line = state.selectedLine;
   const devices = listedDevices(state);
   const shown = `${mixedStrips(devices)}${noteStripsHtml(state, state.scan.notes)}`;
   const strips = shown ? `<div class="strips">${shown}</div>` : "";
-  const above = `${state.menu === "add-device" ? addDeviceHtml(state) : ""}
+  const above = `${state.menu === "add-device" ? addDeviceHtml(state) : ""}${state.menu === "line-adapter" && state.lineRts ? lineAdapterHtml(state) : ""}
     ${line && state.asking?.kind === "remove-line" ? `<div class="strips">${askHtml(t("dev.removeLineAsk", { line: h(line), n: devices.length }), t("dev.removeLineWhy"), [["remove-line", t("dev.removeLine")]])}</div>` : ""}`;
   const gateways = listedGateways(state.site, line);
   if (!devices.length && !gateways.length) {
@@ -114,8 +127,9 @@ function devicesMore(state) {
     <a id="export-site-xlsx" class="quiet" href="${excelHref(state, "/api/site.xlsx")}" download>${t("export.siteXlsx")}</a>
     <a id="export-site-json" class="quiet" href="/api/site.json" download>${t("export.siteFile")}</a>`;
   const several = chooseSeveralButton(state);
+  const adapter = state.selectedLine && isSerialPort(state, state.selectedLine) ? `<button type="button" class="quiet" data-act="line-adapter-menu">${t("search.rtsMenu")}</button>` : "";
   const removing = state.selectedLine ? `${MORE_SEPARATOR}<button type="button" class="quiet" data-act="ask-remove-line">${t("dev.removeLine")}</button>` : "";
-  return moreHtml(state, `<button type="button" class="quiet" data-act="add-device-menu">${t("dev.addByHand")}</button>${several}${MORE_SEPARATOR}${exports}${removing}`);
+  return moreHtml(state, `<button type="button" class="quiet" data-act="add-device-menu">${t("dev.addByHand")}</button>${adapter}${several}${MORE_SEPARATOR}${exports}${removing}`);
 }
 
 /** What an open device offers beside Read again: live values, its data, exports, compare, print. */
