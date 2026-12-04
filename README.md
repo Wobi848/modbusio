@@ -14,8 +14,8 @@ window opens. On Android, allow installing from this source.
 
 ## Usage
 
-Start the program: it opens **one window of its own** (Microsoft Edge, or Chrome or Chromium, on
-Windows and Linux), otherwise your default browser. `--tab` opens a tab in the default browser,
+Start the program: it opens **one window of its own** (Microsoft Edge or Chrome on Windows, Chrome or
+Chromium on Linux), otherwise your default browser. `--tab` opens a tab in the default browser,
 `--no-browser` opens nothing, `--web-port` and `--data-dir` set the port and the folder for the
 write log, profiles and sites.
 

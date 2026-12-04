@@ -6,8 +6,8 @@ is in [api.md](api.md), the concept in [concept.md](concept.md).
 ## Download
 
 [Releases](https://github.com/Wobi848/modbusio/releases/latest): `modbusio-windows-x86_64.exe`,
-`modbusio-linux-x86_64` and `modbusio-android.apk`. Nothing to install: start the program, and the
-browser opens. On Android, allow installing from this source.
+`modbusio-linux-x86_64` and `modbusio-android.apk`. Nothing to install: start the program, and its
+window opens. On Android, allow installing from this source.
 
 ## Start
 
@@ -185,11 +185,11 @@ at all. Without internet, as on most plants, nothing is shown.
 ```sh
 cargo build --release
 cargo test
-node --test tests/../web/*.test.js   # interface logic, no browser needed
-node tests/ui/run.mjs             # the interface in a browser (../tests/ui/README.md)
+node --test tests/web/*.test.js   # interface logic, no browser needed
+node tests/ui/run.mjs             # the interface in a browser (tests/ui/README.md)
 ```
 
-The interface lives in `../web/` (plain HTML, CSS and JavaScript modules, no build step); the JSON
+The interface lives in `web/` (plain HTML, CSS and JavaScript modules, no build step); the JSON
 API it uses is described in [api.md](api.md).
 
 ## Android
@@ -199,8 +199,8 @@ Modbus TCP only (Android gives a program no serial port).
 
 ## Protocol
 
-The Modbus framing (PDU, MBAP, RTU with CRC) is modbusio's own, in `../crates/modbusio-protocol/`
-without I/O (shared with iecio, as are the profiles in `../crates/modbusio-profile/`), so the capture, the CRC counts, listening to a line and RTU over
+The Modbus framing (PDU, MBAP, RTU with CRC) is modbusio's own, in `crates/modbusio-protocol/`
+without I/O (shared with iecio, as are the profiles in `crates/modbusio-profile/`), so the capture, the CRC counts, listening to a line and RTU over
 TCP see the bytes. The simulators and tests use
 [tokio-modbus](https://github.com/slowtec/tokio-modbus) (MIT/Apache-2.0) as the other side, an
 implementation independent of modbusio's.
