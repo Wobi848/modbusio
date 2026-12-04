@@ -79,7 +79,7 @@ session unlock as the button; it never writes by itself).
   100, halving only where an address answers, and lists the ranges that exist (the simulated
   meter: `HR 100–101`, `HR 1000–1063`, `IR 5000–5049`, `coil 0–7`; *none found* for an area
   without any), each with *Open in Registers*. Read requests only; on a serial line, RTU over TCP
-  or through a gateway the search found it first says how long it takes at least and asks; *Stop*
+  or through a gateway the search found it first says about how long it takes and asks; *Stop*
   keeps what was found.
 - **Profiles**: what the registers of a kind of device mean: area, address, type, word order,
   factor and offset or a scale register, unit, state texts, writable with limits. **Import** the

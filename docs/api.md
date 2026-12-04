@@ -184,9 +184,10 @@ devices answer 03 for a gap too). At the end the lower of these limits and the d
 is kept with the device; what reading, the explorer or a write learnt meanwhile stays. With
 `check: true` nothing is started: one read request is timed → `{slow, requests, answer_ms,
 estimate_seconds}`, `slow` true on a serial line, RTU over TCP or a TCP address the search found
-to be a gateway, where the page asks before it starts. `requests` and `estimate_seconds` are a
-lower bound: from the device's saved limits and one answer, without the requests where ranges are
-found or a block is refused as too large, and without the waits of requests that get no answer.
+to be a gateway, where the page asks before it starts. `requests` and `estimate_seconds` are an
+estimate, not a bound: from the device's saved limits and one answer; fewer where a block is refused at
+once, more where ranges are found or a block is refused as too large, and the waits of requests
+that get no answer come on top.
 `409` while the bus analyser listens to the line, `400` for a key that is not a device address,
 `502` when the line fails at the check. Without `check` the map starts in the background → `{}`;
 `409` while a map runs or the bus analyser listens to the line, `400` for a key that is not a

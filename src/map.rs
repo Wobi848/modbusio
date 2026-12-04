@@ -136,7 +136,8 @@ impl Mapping {
     }
 }
 
-/// Requests a map takes at least: every coarse block of every area in pieces the device takes, and
+/// About the requests a map takes (an estimate, not a bound: an empty block refused at once costs
+/// fewer): every coarse block of every area in pieces the device takes, and
 /// its first two addresses once more, as a device refusing reads across gaps needs. More where
 /// ranges are found, where the device refuses a block as too large, and a whole wait per timeout.
 pub fn planned_requests(limits: &Limits) -> u32 {

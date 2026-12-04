@@ -89,7 +89,7 @@ export default {
     steps: [
       "Choose the device under Devices and press {btn:dev.explore}.",
       "Set {btn:ex.area}, {btn:ex.start} and {btn:ex.count}, then {btn:ex.go}.",
-      "Without a list, {btn:ex.mapGo} first shows where the device keeps data in all four areas; {btn:ex.mapOpen} explores one range. On a serial line or through a gateway the search found it says first how long it takes at least.",
+      "Without a list, {btn:ex.mapGo} first shows where the device keeps data in all four areas; {btn:ex.mapOpen} explores one range. On a serial line or through a gateway the search found it says first about how long it takes.",
       "{btn:ex.againGo} reads the registers found again at the rate in {btn:ex.every}; a value that changed is marked and counted.",
       "Choose a register that changes with something you know (a temperature, a counter).",
       "Try {btn:ex.order} until a 32-bit value reads plausibly; values that make no sense are shown dimmed.",

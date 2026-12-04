@@ -61,7 +61,7 @@ test("the map lists each range with its button; a slow line is asked first", () 
   assert.match(running, /Mapping … 37 % · Input registers · ranges found: 3/);
   assert.match(running, /data-act="stop-map"/);
   const asking = mapHtml({ explorer: { map: null }, asking: { kind: "map", key: "k", minutes: 7, requests: 5248, answerMs: 80 } }, EXPLORE_AREAS, "");
-  assert.match(asking, /at least 7 min: 5248 read requests or more at 80 ms each/);
+  assert.match(asking, /about 7 min: about 5248 read requests at 80 ms each/);
   assert.match(asking, /a whole wait for each request without answer/);
   assert.match(asking, /data-act="map-start"/);
 });
