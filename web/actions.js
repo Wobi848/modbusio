@@ -15,6 +15,7 @@ import { setUpdateCheck } from "./update.js";
 import { nextSort } from "./sorting.js";
 import { refreshFoldTitles } from "./shell.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
+import { showNotesAgain } from "./notes.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -104,6 +105,7 @@ export async function pollScan() {
 async function startSearch(start, keepDialog = false) {
   if (await attempt(start) === null) return;
   state.findingSettings = keepDialog;
+  showNotesAgain(state);
   if (!keepDialog) state.menu = null;
   state.scan = { ...state.scan, finished: false, phase: "", done: 0, total: 0 };
   render();
@@ -120,6 +122,7 @@ export async function readDevice(quiet = false) {
   }
   const answer = await attempt(() => api.read(device.key));
   state.busy = null;
+  showNotesAgain(state);
   // the time it was read: the same values read again still show they were read
   if (answer) state.readings[device.key] = { ...answer, readAt: new Date() };
   render();
@@ -319,6 +322,23 @@ export const actions = {
   background: (element) => { setBackground(element.dataset.scheme, element.dataset.background); render(); },
   "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
   "read-device": () => readDevice(),
+  "note-details": (element) => {
+    const key = element.dataset.note;
+    state.noteDetails = state.noteDetails.includes(key) ? state.noteDetails.filter((open) => open !== key) : [...state.noteDetails, key];
+    render();
+    // the redraw replaced the button: a keyboard user stays on it
+    [...document.querySelectorAll("[data-act=note-details]")].find((button) => button.dataset.note === key)?.focus();
+  },
+  "hide-notes": () => {
+    state.notesHidden = true;
+    render();
+    document.querySelector(".notes-chip")?.focus();
+  },
+  "show-notes": () => {
+    state.notesHidden = false;
+    render();
+    document.querySelector(".strip.note [data-act=hide-notes]")?.focus();
+  },
   identify: async () => {
     const device = selectedDevice();
     if (!device) return;

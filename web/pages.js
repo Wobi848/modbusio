@@ -36,7 +36,7 @@ function viewWatch(state) {
   }).join("");
   const body = rows
     ? `<div class="rows" data-keep="watch"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`
-    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.emptyLead")}</p></div>`;
+    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("watch.openPoints")}</button></div></div>`;
   return {
     title: t("tab.watch"),
     lead: t("watch.lead"),
@@ -59,7 +59,7 @@ function viewRecording(state) {
     <a class="button quiet" href="/api/recording.csv?offset=${-new Date().getTimezoneOffset()}" download>CSV</a><a class="button quiet" href="${excelHref(state, "/api/recording.xlsx", [t("tab.recording")])}" download>Excel</a></div></div>`;
   const body = recording.series.length
     ? `${chartHtml(recording.series, "recording")}<div class="rows" data-keep="recording"><div class="row mrecord head"><span>${t("col.name")}</span><span class="num">${t("rec.last")}</span><span class="num">${t("rec.samples")}</span><span></span></div>${series}</div>`
-    : `<div class="empty"><h2>${t("rec.emptyTitle")}</h2><p>${t("rec.emptyLead")}</p></div>`;
+    : `<div class="empty"><h2>${t("rec.emptyTitle")}</h2><p>${t("rec.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("rec.openPoints")}</button></div></div>`;
   return {
     title: t("tab.recording"),
     lead: recording.running ? t("rec.leadRunning", { n: recording.interval }) : t("rec.lead"),

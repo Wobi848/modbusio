@@ -5,7 +5,8 @@ import { h } from "./html.js";
 import { RECORD_ICON, WATCH_ICON } from "./icons.js";
 import { listBorders } from "./panels.js";
 import { sortHead, sortRows } from "./sorting.js";
-import { codeText, counted, currentLocale, localNumber, noteText, t } from "./i18n.js";
+import { codeText, counted, currentLocale, localNumber, t } from "./i18n.js";
+import { noteStripsHtml } from "./notes.js";
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
@@ -90,11 +91,6 @@ function treeHtml(state) {
   return `<nav class="tree" role="tree" aria-label="${t("tree.label")}" data-keep="tree">${all}${groups}</nav>`;
 }
 
-function notesHtml(notes) {
-  if (!notes?.length) return "";
-  return `<div class="strips">${notes.map((note) => `<div class="strip info">${h(noteText(note))}</div>`).join("")}</div>`;
-}
-
 const DEVICE_COLUMNS = {
   name: (device) => deviceNameOnLine(device),
   line: (device) => device.line,
@@ -134,7 +130,8 @@ function devicesHtml(state) {
   const line = state.selectedLine;
   const devices = line ? state.site.devices.filter((device) => portOf(device) === line) : state.site.devices;
   const mixed = mixedStrips(devices);
-  const strips = `${mixed ? `<div class="strips">${mixed}</div>` : ""}${notesHtml(state.scan.notes)}`;
+  const shown = `${mixed}${noteStripsHtml(state, state.scan.notes)}`;
+  const strips = shown ? `<div class="strips">${shown}</div>` : "";
   const toolbar = `<div class="toolbar"><div class="end">
     <button type="button" class="quiet" data-act="add-device-menu" aria-expanded="${state.menu === "add-device"}">${t("dev.addByHand")}</button>
     <span class="menu-host"><button type="button" id="export-menu" class="quiet" data-act="export-menu" aria-expanded="${state.menu === "export"}">${t("export")}</button>${exportMenu(state)}</span>
@@ -277,7 +274,8 @@ function pointsHtml(state, device) {
     <button type="button" class="quiet" data-act="print-open" title="${t("print.openHint")}">${t("print.open")}</button>
     <button type="button" class="tonal" data-act="read-device">${t("pts.readAgain")}</button></div></div>`;
   const failed = reading.failed ? `<div class="strip warn">${counted("pts.failed", reading.failed)}</div>` : "";
-  const strips = failed || reading.notes?.length ? `<div class="strips">${failed}${(reading.notes ?? []).map((note) => `<div class="strip info">${h(noteText(note))}</div>`).join("")}</div>` : "";
+  const shown = `${failed}${noteStripsHtml(state, reading.notes)}`;
+  const strips = shown ? `<div class="strips">${shown}</div>` : "";
   const sort = state.sorts.points;
   const head = `<div class="row mpoints head" role="row">${sortHead(t("col.name"), "points", "name", sort)}${sortHead(t("col.address"), "points", "address", sort)}${sortHead(t("col.value"), "points", "value", sort, "num")}<span></span></div>`;
   // sorted within each group: the groups are the plant's parts and stay as they are

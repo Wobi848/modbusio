@@ -26,6 +26,10 @@ export const state = {
   serialPorts: [],
   /** The search's report from the server; `running` while it goes on. */
   scan: { finished: true, devices: [], hosts: [], notes: [] },
+  /** The notes above the list are hidden in the status bar (notes.js); not kept over a reload. */
+  notesHidden: false,
+  /** Which notes show their technical text, by `noteKey`. */
+  noteDetails: [],
   search: {
     mode: "tcp", interface: "", subnet: "", port: "502",
     gateway: "", gatewayRtu: false,

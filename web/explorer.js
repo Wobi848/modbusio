@@ -4,7 +4,8 @@
 import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { askHtml, unlockHtml } from "./asking.js";
-import { codeText, localNumber, noteText, t } from "./i18n.js";
+import { codeText, localNumber, t } from "./i18n.js";
+import { noteStripsHtml } from "./notes.js";
 import { RATES, deviceName, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
 import { markedFor } from "./explore-again.js";
@@ -86,7 +87,10 @@ function rowHtml(state, row) {
 
 function tableHtml(state) {
   const result = state.explorer.result;
-  if (!result) return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.emptyLead")}</p></div>`;
+  if (!result) {
+    const choose = state.explorer.key ? "" : `<div class="actions"><button type="button" data-act="go" data-area="workspace">${t("ex.chooseDevice")}</button></div>`;
+    return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.emptyLead")}</p>${choose}</div>`;
+  }
   const bits = isBits(state.explorer.area);
   const counting = state.explorer.changes;
   const changes = counting ? `<span class="num">${t("ex.changes")}</span>` : "";
@@ -98,7 +102,8 @@ function tableHtml(state) {
   const missing = result.rows.length - result.found;
   const strips = [
     `<div class="strip info">${t("ex.found", { found: result.found, missing })} <button type="button" class="quiet" data-act="toggle-missing">${state.explorer.showMissing ? t("ex.hideMissing") : t("ex.showMissing")}</button></div>`,
-    ...(result.notes ?? []).map((note) => `<div class="strip info">${h(noteText(note))}${note.code === "word_order" && note.order !== state.explorer.order ? ` <button type="button" class="quiet" data-act="explore-order" data-order="${note.order}">${t("ex.useOrder", { order: note.order })}</button>` : ""}</div>`),
+    noteStripsHtml(state, result.notes, (note) => (note.code === "word_order" && note.order !== state.explorer.order
+      ? `<button type="button" class="quiet" data-act="explore-order" data-order="${note.order}">${t("ex.useOrder", { order: note.order })}</button>` : "")),
     ...(result.stopped ? [`<div class="strip err">${h(codeText(result.stopped.code))}: ${h(result.stopped.text)}</div>`] : []),
     ...againStrips(state.explorer),
   ].join("");
