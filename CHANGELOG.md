@@ -4,6 +4,9 @@
 
 ### Changed
 
+- On a phone the areas are one button *Areas* with the current area's name; its list holds every
+  area and *Settings* and *Help* in words. The point list's views (*All*, *Faults*, *Changed*) are a
+  select field there.
 - The right column shows only while something is chosen. A device's own data (name, profile, Ask who
   it is, Report server ID, Remove …) open there with a click on the device in the navigation, with
   *More → Device data* or from the context menu, at the width you dragged last time.
