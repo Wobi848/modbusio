@@ -1,4 +1,4 @@
-//! Every route of the web API is described in docs/api.md, and every simulator in README.md.
+//! Every route of the web API is described in docs/api.md, and every simulator in docs/manual.md.
 
 #[test]
 fn every_route_is_in_the_api_description() {
@@ -19,8 +19,8 @@ fn every_route_is_in_the_api_description() {
 }
 
 #[test]
-fn every_simulator_is_in_the_readme() {
-    let readme = std::fs::read_to_string("README.md").expect("README.md");
+fn every_simulator_is_in_the_manual() {
+    let manual = std::fs::read_to_string("docs/manual.md").expect("manual.md");
     for entry in std::fs::read_dir("examples").expect("examples") {
         let path = entry.expect("entry").path();
         if path.extension().is_some_and(|extension| extension == "rs") {
@@ -29,7 +29,28 @@ fn every_simulator_is_in_the_readme() {
                 .expect("name")
                 .to_string_lossy()
                 .to_string();
-            assert!(readme.contains(&name), "README.md does not describe {name}");
+            assert!(
+                manual.contains(&name),
+                "docs/manual.md does not describe {name}"
+            );
         }
+    }
+}
+
+#[test]
+fn the_readme_is_short_and_points_to_the_manual() {
+    let readme = std::fs::read_to_string("README.md").expect("README.md");
+    assert!(readme.contains("docs/manual.md"));
+    assert!(readme.lines().count() < 100, "README.md is not short");
+}
+
+#[test]
+fn the_manual_names_every_start_option() {
+    let manual = std::fs::read_to_string("docs/manual.md").expect("manual.md");
+    for option in ["--web-port", "--no-browser", "--tab", "--data-dir"] {
+        assert!(
+            manual.contains(option),
+            "docs/manual.md does not name {option}"
+        );
     }
 }
