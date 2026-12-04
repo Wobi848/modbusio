@@ -99,13 +99,14 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | A line chosen in the tree: its devices in the list, the whole line removed from the site after a question | tree, line heading | `api.rs` (a whole line leaves), `ui/01-search` |
 | What a device refused learnt and kept (registers per request, no holes, 06) | device details, *Learnt* | `read.rs` (gaps, limits, silence), `api.rs` |
 | Read a device's points by its profile, grouped, filtered, live | workspace | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
-| A point's value, address, type, order, scaling, raw registers, states | point details | `profile.rs`, `ui/03-write` |
+| A point's value, address (both conventions, copied with a click), type, order, scaling, raw registers, the readings in the other word orders, states, limits; in the order of the work (`docs/concept-bacnetio-sync-2.md` A.2) | point details: head, value, action row, *How it is read*, *Details*, *Technical details* | `profile.rs`, `tests/web/point-details.test.js`, `ui/03-write` |
+| A point shown in the explorer at its address | point details, *Show in Registers* | `tests/web/point-details.test.js`, `ui/03-write` |
 | Register explorer: addresses found by halving, readings in every order, plausible order | *Registers* | `explore.rs`, `api.rs` (explorer), `ui/02-explore` |
 | Registers read again at 0.5 to 10 s, only the addresses found, in the blocks the device takes; a changed value marked and counted; on a serial line a pause after each round at least as long as it took; stops on leaving (also by the site search), a change of device or area, a new exploration or *Stop* (`docs/concept-bacnetio-sync-2.md` F.1) | *Registers*, *Read every*, *Read again* | `explore.rs` (runs), `api.rs` (explore again), `tests/web/explore-again.test.js`, `ui/02-explore` |
 | A register into the device's profile, a new profile where it has none | *Registers*, *Add to profile …* | `ui/02-explore`, `tests/web/ui.test.js` |
 | Profiles: list, edit points, save, delete, CSV and Excel; closing with changes not saved asks first | *Profiles* | `api.rs`, `export.rs` (export imports back), `ui/02-explore` (closing), `tests/web/ui.test.js` |
 | Import a vendor's list (CSV, Excel), convention and columns recognised, preview from the device | *Profiles*, device details, *Import register list …* | `profile_import.rs`, `api.rs` (import), `ui/04-import` |
-| Write a point behind the unlock (checked by the server), value, confirmation | point details | `api.rs` (writing), `ui/03-write` |
+| Write a point behind the unlock (checked by the server), value, confirmation | point details, action row, *Change value …* | `api.rs` (writing), `ui/03-write` |
 | Write a raw register after its own confirmation | *Registers*, *Write …* | `api.rs` (raw write) |
 | Old value read and logged first, read back; log on disk | *Changed by you* | `write.rs`, `storage.rs`, `ui/03-write` |
 | Put back one or all old values, also after a restart, the confirmation naming value and place; leaving asks first | *Changed by you* | `write.rs`, `api.rs`, `ui/03-write` |

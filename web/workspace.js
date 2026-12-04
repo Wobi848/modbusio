@@ -8,10 +8,10 @@ import { sortHead, sortRows } from "./sorting.js";
 import { codeText, counted, currentLocale, localNumber, noteText, t } from "./i18n.js";
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
+import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
 import { deviceName, deviceNameOnLine, readingText, registerView, selectedDevice } from "./store.js";
 
-const AREA_SHORT = { coil: "coil", discrete_input: "DI", input_register: "IR", holding_register: "HR" };
-export const areaShort = (area) => AREA_SHORT[area] ?? area;
+export { areaShort };
 
 /** The devices grouped by their line, in the order of the site. */
 /** The wire a device hangs on: the serial port or the TCP address, whatever the settings. */
@@ -264,29 +264,76 @@ function pointsHtml(state, device) {
   return `<section class="listwrap">${listBorders()}${toolbar}${strips}<div class="rows" data-keep="points" role="listbox">${head}${rows || `<div class="empty"><p>${t("pts.none")}</p></div>`}</div></section>`;
 }
 
+/** A fold of the details: a button that names it and shows whether it is open. */
+function foldButton(state, name, label) {
+  const open = Boolean(state.pointFolds[name]);
+  return `<button type="button" class="quiet disclosure" data-act="toggle-fold" data-fold="${name}" aria-expanded="${open}">${label}<span aria-hidden="true">${open ? "▴" : "▾"}</span></button>`;
+}
+
+/** A toggle in the action row: its label stays, the pressed look and the tick show the state. */
+function toggleButton(act, on, label) {
+  return `<button type="button" class="quiet toggle" data-act="${act}" aria-pressed="${on}">${label}</button>`;
+}
+
+function otherOrdersHtml(state, point) {
+  const readings = readingsInOrders(point);
+  if (!readings.length) return "";
+  const rows = readings.map((item) => `<dt class="mono${item.inUse ? " in-use" : ""}">${item.order}</dt><dd class="mono">${h(localNumber(item.value))}</dd>`).join("");
+  return `${foldButton(state, "orders", t("pt.otherOrders"))}${state.pointFolds.orders ? `<dl class="facts pairs">${rows}</dl>` : ""}`;
+}
+
+function howItIsReadHtml(state, point) {
+  const scale = `× ${localNumber(point.factor)}${point.offset ? ` + ${localNumber(point.offset)}` : ""}${point.scale_register !== undefined ? ` · 10^${areaShort(point.area)} ${point.scale_register}` : ""}`;
+  const order = point.count > 1 && point.type !== "bool" ? point.effective_order : "";
+  const line = [point.type, order, scale].filter(Boolean).join(" · ");
+  return `<h3>${t("pt.howRead")}</h3>
+    <p class="mono how-read">${h(line)}<br>${t("pt.raw")} ${h(rawText(point.reading) || "–")}</p>
+    ${otherOrdersHtml(state, point)}
+    <div class="actions"><button type="button" class="quiet" data-act="show-in-registers" data-area="${point.area}" data-address="${point.address}">${t("pt.showInRegisters")}</button></div>`;
+}
+
+function pointFactsHtml(point) {
+  const states = point.states?.length ? point.states.map(([number, word]) => `${number} = ${h(word)}`).join(", ") : "";
+  const limits = point.min !== undefined || point.max !== undefined
+    ? t("write.range", { min: point.min !== undefined ? localNumber(point.min) : "…", max: point.max !== undefined ? localNumber(point.max) : "…" }) : "";
+  const facts = [
+    [t("pt.group"), point.group ? h(point.group) : ""],
+    [t("pt.description"), point.description ? h(point.description) : ""],
+    [t("pt.states"), states],
+    [t("pt.limits"), h(limits)],
+    [t("pt.sourceAddress"), h(point.source_address ?? "")],
+  ].filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
+  return facts ? `<h3>${t("pt.details")}</h3><dl class="facts">${facts}</dl>` : "";
+}
+
+function technicalHtml(state, device, point) {
+  const last = point.address + point.count - 1;
+  const facts = [
+    [t("pt.readAs"), `<span class="mono">${t(point.count === 1 ? "pt.registersOne" : "pt.registers", { n: point.count, from: `${areaShort(point.area)} ${point.address}`, to: `${areaShort(point.area)} ${last}` })}</span>`],
+    [t("pts.live"), state.live ? t("on") : t("off")],
+    [t("dev.limits"), h(limitsText(device.limits))],
+  ].map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
+  return `${foldButton(state, "technical", t("pt.technical"))}${state.pointFolds.technical ? `<dl class="facts">${facts}</dl>` : ""}`;
+}
+
 function pointDetailHtml(state, device) {
   const point = state.readings[device.key]?.points.find((item) => item.name === state.selectedPoint);
   if (!point) return deviceDetailHtml(state);
   const reading = point.reading;
-  const states = point.states?.length ? point.states.map(([number, word]) => `${number} = ${h(word)}`).join(", ") : "";
-  const facts = [
-    [t("col.address"), `<span class="mono">${areaShort(point.area)} ${point.address}${point.count > 1 ? `–${point.address + point.count - 1}` : ""}</span>${point.source_address ? ` <span class="hint">(${h(point.source_address)})</span>` : ""}`],
-    [t("pt.type"), `<span class="mono">${h(point.type)}${point.count > 1 && point.type !== "bool" ? ` · ${point.effective_order}` : ""}</span>`],
-    [t("pt.scale"), `<span class="mono">× ${localNumber(point.factor)}${point.offset ? ` + ${localNumber(point.offset)}` : ""}${point.scale_register !== undefined ? ` · 10^${areaShort(point.area)} ${point.scale_register}` : ""}</span>`],
-    [t("pt.raw"), `<span class="mono">${h((reading?.raw ?? []).join(" ") || "–")}</span>`],
-    ...(states ? [[t("pt.states"), states]] : []),
-    ...(point.description ? [[t("pt.description"), h(point.description)]] : []),
-  ].map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
   const watched = state.watch.some((item) => item.key === device.key && item.point === point.name);
   const recorded = state.recording.series.some((series) => series.device === device.key && series.point === point.name);
-  return `<aside class="detail open" data-keep="point-detail">
+  const address = addressText(point.area, point.address, point.count);
+  const place = `${point.group ? `${h(point.group)} · ` : ""}<button type="button" class="copy mono" data-act="copy-text" data-copy="${h(address)}" title="${t("pt.copy")}">${h(address)}</button> · ${t("unit")} ${device.unit}`;
+  const change = point.writable ? `<button type="button" data-act="ask-write">${t("write.button")}</button>` : "";
+  return `<aside class="detail open point-detail" data-keep="point-detail">
     <button type="button" class="quiet back" data-act="close-point">← ${t("back")}</button>
-    <div class="dhead"><b>${h(point.name)}</b><span class="sub">${h(point.group || deviceName(device))}</span></div>
+    <div class="dhead"><b>${h(point.name)}</b><span class="sub">${place}</span></div>
     <div class="big-value${reading?.error ? " err" : ""}">${h(localNumber(readingText(reading)))}</div>
-    <dl class="facts">${facts}</dl>
-    <div class="actions"><button type="button" class="quiet" data-act="toggle-watch">${watched ? t("pt.unwatch") : t("pt.watch")}</button>
-      <button type="button" class="quiet" data-act="toggle-record">${recorded ? t("pt.unrecord") : t("pt.record")}</button></div>
+    <div class="actions">${change}${toggleButton("toggle-watch", watched, t("pt.watch"))}${toggleButton("toggle-record", recorded, t("pt.record"))}</div>
     ${point.writable ? writeHtml(state, point) : `<p class="hint">${t("pt.readOnly")}</p>`}
+    ${howItIsReadHtml(state, point)}
+    ${pointFactsHtml(point)}
+    ${technicalHtml(state, device, point)}
   </aside>`;
 }
 

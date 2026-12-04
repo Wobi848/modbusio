@@ -26,11 +26,12 @@ function acceptsText(point) {
   return parts.join(" · ");
 }
 
-/** Writing a profile point: a button, then unlock, value and confirmation in place. */
+/** Writing a profile point, under the button of the details' action row: unlock, value and
+ * confirmation in place; nothing until the button is pressed. */
 export function writeHtml(state, point) {
   const asking = state.asking;
   if (asking?.kind !== "write" || asking.point !== point.name) {
-    return `<div class="actions"><button type="button" class="tonal" data-act="ask-write">${t("write.button")}</button></div>`;
+    return "";
   }
   if (!state.unlocked) return unlockHtml();
   if (asking.step === "confirm") {

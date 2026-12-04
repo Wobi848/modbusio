@@ -47,6 +47,8 @@ export const state = {
   pointFilter: "",
   selectedPoint: null,
   live: false,
+  /** Which folds of a point's details are open. */
+  pointFolds: { orders: false, technical: false },
   explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, again: null, changes: null, moved: {} },
   profileId: null,
   profileDraft: null,

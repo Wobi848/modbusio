@@ -9,6 +9,30 @@ export default {
     await open(page, base);
     await chooseDevice(page, "Drive");
     await page.click("#next");
+    await page.click(".row.mpoints:has-text('Output frequency')");
+    // a point that is not writable has no Change value, but keeps the other buttons and the note
+    assert.equal(await page.locator(".detail [data-act=ask-write]").count(), 0);
+    assert.ok(await page.isVisible(".detail .hint:has-text('does not mark this point writable')"));
+    await page.click(".row.mpoints:has-text('Set frequency')");
+    // the details read in the order of the work: name, value, buttons, how it is read, details
+    const parts = await page.$$eval(".detail.point-detail > :is(.dhead, .big-value, .actions, h3)", (items) => items.map((item) => (item.matches("h3") ? item.textContent : item.className.split(" ")[0])));
+    assert.deepEqual(parts, ["dhead", "big-value", "actions", "How it is read", "actions", "Details"]);
+    assert.match(await page.textContent(".detail .dhead b"), /Set frequency/);
+    assert.match(await page.textContent(".detail .dhead .sub"), /^Control · HR 1 \(40002\) · unit 2$/);
+    assert.deepEqual(await page.$$eval(".detail .big-value + .actions button", (buttons) => buttons.map((button) => button.textContent.trim())), ["Change value …", "Watch", "Record"]);
+    assert.match(await page.textContent(".detail .how-read"), /u16 · × 0[.,]01\s*Registers 0x[0-9A-F]{4}/);
+    assert.match(await page.textContent(".detail"), /Limitsfrom 0 to 50/);
+    await page.click("[data-act=toggle-fold][data-fold=technical]");
+    assert.match(await page.textContent(".detail"), /Read as1 register, HR 1/);
+    await page.click("[data-act=copy-text]");
+    await page.waitForSelector(".toast:not([hidden])");
+    // Show in Registers opens the explorer at this device, area and address, the register chosen
+    await page.click("[data-act=show-in-registers]");
+    await page.waitForSelector(".detail.open .dhead:has-text('HR 1')");
+    assert.equal(await page.inputValue("#explore-start"), "1");
+    assert.equal(await page.inputValue("#explore-area"), "holding_register");
+    assert.match(await page.inputValue("#explore-key"), /127\.0\.0\.3:5020\/2/);
+    await page.keyboard.press("1");
     await page.click(".row.mpoints:has-text('Set frequency')");
     await page.click("[data-act=ask-write]");
     // writing asks for the unlock first, and the server refuses until then
