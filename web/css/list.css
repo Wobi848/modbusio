@@ -58,9 +58,9 @@
 .row.head .num { justify-self: end; }
 .row.head .objects { justify-self: end; }
 .rows .row:not(.head):hover { background: var(--sunken); }
-.rows .row[data-point], .rows .row[data-device], .rows .row[data-group] { cursor: pointer; }
+.rows .row[data-point], .rows .row[data-device] { cursor: pointer; }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
-.rows .row.group[data-group] { position: sticky; top: 34px; z-index: 1; }
+.rows .row.group { position: sticky; top: 34px; z-index: 1; }
 /* chosen row: blue stroke on the left (structure, not a state) */
 .rows .row.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .rows:focus-visible .row.active { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -149,7 +149,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row .chip { height: auto; min-height: 22px; white-space: normal; }
 /* a group of points: one plant part */
 /* quieter than the point names below it: the names are the data (concept-hierarchy.md, F) */
-.row.group { grid-template-columns: 18px minmax(0, 1fr) auto; min-height: 36px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+/* a group is one line of muted text with its count; it sticks under the heads and covers what scrolls under it */
+.row.group { grid-template-columns: 18px minmax(0, 1fr) auto; min-height: 28px; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .row.group.plain { grid-template-columns: minmax(0, 1fr) auto; }
 /* a box of its own, so that it turns around its centre and stays on the row's line */
 .row.group .arrow { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; line-height: 1; color: var(--muted); font-size: 11px; transition: transform .15s var(--ease); }
@@ -157,11 +158,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.group .count { color: var(--muted); font-weight: 500; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
 /* ---------------------------------------------------------------- The tree */
 
-.tree { display: none; min-height: 0; overflow: auto; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--line); font-size: 13px; }
-.tree-views { position: sticky; top: -8px; z-index: 1; padding: 0 12px 8px; background: var(--surface); }
-.tree-views .seg { display: flex; }
-.tree-views .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: 12.5px; }
-.node { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px; cursor: pointer; }
+/* in the navigation pane the tree takes what is left between the devices tab and the other areas */
+.tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
+.node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: pointer; }
 .node:hover { background: var(--sunken); }
 .node.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 600; }
 .node .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -269,7 +268,6 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 3px; background: transparent; transition: background .12s; }
 .resize:hover::after, .resize:focus-visible::after, .resizing .resize:hover::after { background: var(--accent); }
 .resize:focus-visible { outline: none; }
-.resize[data-panel=tree] { left: 0; }
 .resize[data-panel=detail] { right: 0; }
 .resize[data-panel=side] { right: -4px; }
 /* the border right of a column head, to drag; a narrow list sets its columns by itself */

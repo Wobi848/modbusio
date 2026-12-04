@@ -1,5 +1,6 @@
-// The frame around every page: sidebar (site, search, areas, settings), page head with the one
-// next step, status bar, and the search settings as a dialog. Markup as bacnetio's.
+// The frame around every page: the navigation pane (site, search, devices, areas, settings), the
+// title bar of one line with the one next step, the status bar, and the search settings as a
+// dialog. Markup as bacnetio's.
 
 import { h } from "./html.js";
 import { ICON, RECORD_ICON, WATCH_ICON } from "./icons.js";
@@ -7,6 +8,7 @@ import { noteText, t } from "./i18n.js";
 import { hiddenNotesHtml } from "./notes.js";
 import { askHtml } from "./asking.js";
 import { resizeHandle } from "./panels.js";
+import { treeHtml } from "./tree.js";
 import { siteProblems } from "./problems.js";
 import { explanationsButtonHtml, foldGroupHtml, foldLabel, hintHtml } from "./search-folds.js";
 
@@ -36,9 +38,14 @@ function badge(state, area) {
   return "";
 }
 
+/** The site's own row: the device list, the root of the devices below it. */
+const isSiteRow = (state, area) => area === "workspace" && !state.selected && !state.selectedLine;
+
 function tab(state, area, key) {
-  const current = state.area === area ? ' aria-current="page"' : "";
-  return `<a href="#/${area}" data-area="${area}"${current} title="${t(`tab.${area}`)} (${key})">${AREA_ICONS[area]}<span>${t(`tab.${area}`)}</span>${badge(state, area)}</a>`;
+  const current = state.area === area && (area !== "workspace" || isSiteRow(state, area)) ? ' aria-current="page"' : "";
+  // from an open device or wire this is the way back to the whole site
+  const act = area === "workspace" ? ' data-act="select-device" data-key=""' : "";
+  return `<a href="#/${area}" data-area="${area}"${act}${current} title="${t(`tab.${area}`)} (${key})">${AREA_ICONS[area]}<span>${t(`tab.${area}`)}</span>${badge(state, area)}</a>`;
 }
 
 /** How the search stands, in a few words with a dot. */
@@ -56,11 +63,13 @@ function siteMenu(state) {
     return `<button type="button" id="site-choice-${h(site.id)}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act}><span class="cut">${h(site.name)}</span></button>`;
   }).join("");
   return `<div class="menu site-choices" role="listbox" aria-label="${t("side.site")}">${sites}
-    <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" data-act="go" data-area="settings">${t("side.allSites")}</button></div>`;
+    <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" data-act="go" data-area="settings">${t("side.allSites")}</button>
+    <button type="button" id="site-choice-leave" class="quiet" data-act="leave">${t("leave")}</button></div>`;
 }
 
 export function sideHtml(state) {
-  const areas = state.areas.map((area, index) => tab(state, area, index + 1)).join("");
+  // the devices stand between the first area and the others; on a phone the tree is hidden (layout.css)
+  const [devices, ...areas] = state.areas.map((area, index) => tab(state, area, index + 1));
   const settingsCurrent = state.area === "settings" ? ' aria-current="page"' : "";
   return `<a class="brand" href="#/workspace"><img src="icon.svg" alt=""><span class="brand-name">modbusio</span></a>
     ${state.update?.newer ? `<a class="update-note" href="${h(state.update.url)}" target="_blank" rel="noopener">${t("update.new", { version: h(state.update.version) })}</a>` : ""}
@@ -72,16 +81,21 @@ export function sideHtml(state) {
     </section></div>
     <label class="site-search"><input id="site-search" type="search" placeholder="${t("found.search")}" aria-label="${t("found.search")}" aria-keyshortcuts="/" value="${h(state.siteSearch)}" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
     </div>
-    <nav class="tabs" aria-label="${t("areas")}">${areas}</nav>
+    <nav class="tabs" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}</nav>
     <a class="quiet settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${state.areas.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
     <a class="quiet settings-link help-link" href="#/help" data-area="help"${state.area === "help" ? ' aria-current="page"' : ""} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
     ${resizeHandle("side")}`;
 }
 
-/** Title, one sentence and the one next step: every page says where you are. */
+/**
+ * The title bar of one line: the title, the facts beside it in muted text (`lead`), and on the
+ * right what acts on the page (`bar`: Read again and More … for a device) and the one next step.
+ */
 export function nextbarHtml(view) {
   const next = view.next ? `<button type="button" id="next" data-act="${view.next.act}"${view.next.data ?? ""}>${h(view.next.label)}</button>` : "";
-  return `<div class="pagehead"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${next}`;
+  const acts = `${view.bar ?? ""}${next}`;
+  // a device's name and facts stay on a phone, where the other titles are the tabs'
+  return `<div class="pagehead${view.phoneHead ? " keep" : ""}"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${acts ? `<span class="next-acts">${acts}</span>` : ""}`;
 }
 
 function activity(state) {

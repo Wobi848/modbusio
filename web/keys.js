@@ -64,7 +64,8 @@ function keepInDialog(event) {
 
 /** Closes what lies on top; false when nothing was open. */
 function closeTopmost() {
-  if (state.printing) state.printing = false;
+  if (state.leaving) state.leaving = false;
+  else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;
   else if (state.importing) state.importing = null;
   else if (state.menu) state.menu = null;

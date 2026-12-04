@@ -4,6 +4,14 @@
 
 ### Changed
 
+- Three panes: a navigation pane (the site, its search, the devices by their wire with fault marks, the
+  areas, *Settings* and *Help* at its foot), the list and the details. The tree column is gone. Each
+  page has a title bar of one line with its facts, *Read again* or the next step, and *More …*, which
+  holds *Export*, *Live*, *Print …*, *Compare with* and *Add device …*. *Workspace* is now *Devices*.
+  The point list is quiet: bold only for a fault or a value you changed, with *All*, *Faults*,
+  *Changed by you* and *Areas ▾* (coils, discrete inputs, input and holding registers) with counts. A
+  device in the navigation counts its problems, no longer only its failed points.
+
 - Notes above the device, point and register lists are one line: what happened and what to do; the
   technical text behind *Details*. *Hide* moves them into the status bar (*2 notes*), from where they
   open again; hidden stays hidden while Live reads, and a note not seen before shows itself. Points
@@ -21,6 +29,7 @@
 
 ### Added
 
+- *Leave the site* in the site field: asks first while values you wrote are not put back.
 - Report Server ID (0x11): asked in the search where a device refuses 43/14, and with *Report server ID*
   in a device's details: the server ID, the run indicator and the additional data as hex and text.
   Read only.

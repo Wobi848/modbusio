@@ -92,7 +92,7 @@ export default {
     // no borders to drag on a phone
     assert.equal(await page.locator(".resize:visible").count(), 0);
 
-    // on a wide window the sidebar, the tree and the details are resized by their borders
+    // on a wide window the navigation pane and the details are resized by their borders
     await page.setViewportSize({ width: 1500, height: 900 });
     await page.goto(`${base}/#/workspace`);
     await page.click(".row.mdevices:has-text('Drive')");
@@ -109,9 +109,9 @@ export default {
     const side = await width(".side");
     await drag("#resize-side", 60);
     assert.ok(Math.abs(await width(".side") - (side + 60)) <= 2, "the sidebar grew by the drag");
-    const tree = await width(".tree");
-    await drag("#resize-tree", 40);
-    assert.ok(Math.abs(await width(".tree") - (tree + 40)) <= 2, "the tree grew by the drag");
+    const detail = await width(".detail");
+    await drag("#resize-detail", -40);
+    assert.ok(Math.abs(await width(".detail") - (detail + 40)) <= 2, "the details grew by the drag");
     // kept in this browser, also after a reload
     await page.reload();
     await page.waitForSelector(".tree");
@@ -138,7 +138,7 @@ export default {
     await page.waitForSelector(".tree");
 
     // a click on a column head sorts the list: up, down, back to the site's own order
-    await page.click(".tree [data-act=select-device][data-key='']");
+    await page.click(".tabs [data-act=select-device][data-key='']");
     await page.waitForSelector(".row.mdevices:not(.head)");
     const names = () => page.$$eval(".row.mdevices:not(.head) > .name", (cells) => cells.map((cell) => cell.textContent.trim()));
     const own = await names();

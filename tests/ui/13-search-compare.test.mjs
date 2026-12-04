@@ -37,6 +37,14 @@ export default {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.click("[data-act=compare-close]");
     await page.waitForSelector("#compare-with");
+    // the same from More …: one entry for each device of the profile
+    await page.click("#more-menu");
+    assert.deepEqual(await page.locator("[data-act=compare-start]").allTextContents(), ["Compare with Drive"]);
+    await page.click("[data-act=compare-start]");
+    await page.waitForSelector(".row.mcompare:not(.head)");
+    assert.equal(await page.textContent(".pagehead h1"), "Drive two and Drive");
+    await page.click("[data-act=compare-close]");
+    await page.waitForSelector("#compare-with");
 
     // the search: / goes to it, devices by name, points of the devices read
     await page.click(".pagehead");

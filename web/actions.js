@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { showWhole } from "./chart.js";
 import { setAccent, setBackground, setTheme } from "./look.js";
 import { codeText, setLanguage, t } from "./i18n.js";
-import { attempt, deviceName, go, pickFile, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
+import { attempt, deviceName, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
 import { analyserActions, analyserField } from "./analyser-actions.js";
@@ -16,6 +16,8 @@ import { nextSort } from "./sorting.js";
 import { refreshFoldTitles } from "./shell.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
+import { leaveActions } from "./leave.js";
+import { pointActions } from "./point-actions.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -175,6 +177,21 @@ async function readCompared() {
   render();
 }
 
+/** Compares the open device with another of its profile, reading both. */
+function startCompare(otherKey) {
+  state.compare = { other: otherKey, onlyDifferent: false, reading: false };
+  state.selectedPoint = null;
+  state.menu = null;
+  return readCompared();
+}
+
+/** Chooses a device or a wire in the navigation pane; from another area that leads to the workspace. */
+function chooseInWorkspace(choose) {
+  choose();
+  if (state.area === "workspace") render();
+  else go("workspace");
+}
+
 async function writePoint() {
   const device = selectedDevice();
   const asking = state.asking;
@@ -188,23 +205,11 @@ async function writePoint() {
 
 const pointOf = (name) => state.readings[state.selected]?.points.find((point) => point.name === name);
 
-/** Chooses a device of the site, or none; the next render shows it. */
-function selectDevice(key) {
-  state.selected = key;
-  state.printing = false;
-  state.compare = null;
-  state.selectedLine = null;
-  state.selectedPoint = null;
-  state.deviceDetailOpen = false;
-  state.pointFilter = "";
-  state.asking = null;
-  state.live = false;
-  remember();
-}
-
 export const actions = {
   ...profileActions,
   ...analyserActions,
+  ...pointActions,
+  ...leaveActions,
   go: (element) => go(element.dataset.area),
   sort: (element) => {
     state.sorts[element.dataset.list] = nextSort(state.sorts[element.dataset.list], element.dataset.key);
@@ -272,7 +277,7 @@ export const actions = {
     render();
   },
   "cancel-ask": () => { state.asking = null; render(); },
-  "select-device": (element) => { selectDevice(element.dataset.key || null); render(); },
+  "select-device": (element) => chooseInWorkspace(() => selectDevice(element.dataset.key || null)),
   "add-device-menu": () => { state.menu = state.menu === "add-device" ? null : "add-device"; render(); },
   "add-device": async () => {
     const key = document.getElementById("add-key").value.trim();
@@ -303,7 +308,8 @@ export const actions = {
   "compare-view": (element) => { state.compare.onlyDifferent = element.dataset.view === "different"; render(); },
   "compare-read": () => readCompared(),
   "compare-close": () => { state.compare = null; render(); },
-  "print-open": () => { state.printing = true; render(); },
+  "print-open": () => { state.printing = true; state.menu = null; render(); },
+  "compare-start": (element) => startCompare(element.dataset.key),
   "print-now": () => window.print(),
   "print-close": () => { state.printing = false; render(); },
   "help-guide": (element) => {
@@ -321,7 +327,6 @@ export const actions = {
   theme: (element) => { setTheme(element.dataset.theme); render(); },
   accent: (element) => { setAccent(element.dataset.accent); render(); },
   background: (element) => { setBackground(element.dataset.scheme, element.dataset.background); render(); },
-  "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
   "read-device": () => readDevice(),
   "note-details": (element) => {
     const key = element.dataset.note;
@@ -359,18 +364,16 @@ export const actions = {
     document.getElementById("server-id-answer")?.scrollIntoView({ block: "nearest" });
   },
   "ask-remove-device": () => { state.asking = { kind: "remove-device" }; render(); },
-  "select-line": (element) => {
-    state.selected = null;
+  "select-line": (element) => chooseInWorkspace(() => {
+    selectDevice(null);
     state.selectedLine = element.dataset.line;
-    state.asking = null;
     remember();
-    render();
-  },
+  }),
   "toggle-line": (element) => {
     state.collapsed[element.dataset.line] = !state.collapsed[element.dataset.line];
     render();
   },
-  "ask-remove-line": () => { state.asking = { kind: "remove-line" }; render(); },
+  "ask-remove-line": () => { state.asking = { kind: "remove-line" }; state.menu = null; render(); },
   "remove-line": async () => {
     const line = state.selectedLine;
     // every setting the devices on this wire were found at is a line of its own on the server
@@ -395,7 +398,7 @@ export const actions = {
   },
   "select-point": (element) => { state.selectedPoint = element.dataset.point; state.asking = null; render(); },
   "close-point": () => { state.selectedPoint = null; state.deviceDetailOpen = false; state.asking = null; render(); },
-  "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; render(); },
+  "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; state.menu = null; render(); },
   "toggle-live": () => { state.live = !state.live; render(); },
   "toggle-fold": (element) => { state.pointFolds[element.dataset.fold] = !state.pointFolds[element.dataset.fold]; render(); },
   "copy-text": async (element) => {
@@ -558,9 +561,7 @@ export async function onChange(element) {
   const { dataset } = element;
   if (element.id === "compare-with") {
     if (!element.value) return;
-    state.compare = { other: element.value, onlyDifferent: false, reading: false };
-    state.selectedPoint = null;
-    return readCompared();
+    return startCompare(element.value);
   }
   if (dataset.deviceName !== undefined) {
     const site = await attempt(() => api.updateDevice({ key: dataset.deviceName, name: element.value }));

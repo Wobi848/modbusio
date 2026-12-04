@@ -1,6 +1,6 @@
 // Copied from bacnetio (web/panels.js), with its own storage key.
 //
-// Panels to resize: sidebar, tree and details take their width from the window by themselves
+// Panels to resize: the navigation pane and the details take their width from the window by themselves
 // (layout.css). A user who drags a border, or moves it with the arrow keys, sets that panel's width
 // in this browser; a double-click hands it back to the automatic width.
 
@@ -14,7 +14,6 @@ const LIST_MIN = 360;
 /** Per panel: the CSS variable it sets, its limits, and whether it grows to the left. */
 const PANELS = {
   side: { variable: "--side-width", min: 180, max: 360, selector: ".side" },
-  tree: { variable: "--tree-width", min: 160, max: 480, selector: ".tree" },
   detail: { variable: "--detail-width", min: 280, max: 640, selector: ".detail", leftward: true },
 };
 
@@ -43,16 +42,13 @@ function apply(panel) {
   else style.removeProperty(PANELS[panel].variable);
 }
 
-/** The border of a panel, to drag. `panel` is one of side, tree, detail. */
+/** The border of a panel, to drag. `panel` is one of side, detail. */
 export function resizeHandle(panel) {
   // an id, so the keyboard focus stays on the border when the page is drawn again
   return `<div class="resize" id="resize-${panel}" data-panel="${panel}" role="separator" aria-orientation="vertical" tabindex="0" title="${t("panel.resize")}" aria-label="${t("panel.resize")}"></div>`;
 }
 
-/** The two borders of the list in the workspace: to the tree on its left, to the details on its right. */
-export const listBorders = () => resizeHandle("tree") + resizeHandle("detail");
-
-/** The border of a list without a tree, to the details on its right (modbusio's own pages). */
+/** The border of a list to the details on its right. */
 export const detailBorder = () => resizeHandle("detail");
 
 /** The widest a panel may be now: within its limits, and the list keeps its room. */

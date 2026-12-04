@@ -19,7 +19,8 @@ export default {
     await devicesListed(page, 7);
     // a device added by hand is chosen, and modbusio says whether it answers
     const addByHand = async (key, name) => {
-      await page.click(".tree .node.level-1");
+      await page.click(".tabs a[data-area=workspace]");
+      await page.click("#more-menu");
       await page.click("[data-act=add-device-menu]");
       await page.fill("#add-key", key);
       await page.fill("#add-name", name);
@@ -40,6 +41,7 @@ export default {
     assert.equal(await page.textContent(".pagehead h1"), line);
     const keys = await page.$$eval(".row.mdevices:not(.head)", (rows) => rows.map((row) => row.dataset.key));
     assert.ok(keys.length >= 2 && keys.every((key) => key.startsWith(`tcp:${line}/`)), `${keys}`);
+    await page.click("#more-menu");
     await page.click("[data-act=ask-remove-line]");
     await page.waitForSelector(".ask:has-text('Remove the line')");
     await page.click(".ask [data-act=remove-line]");

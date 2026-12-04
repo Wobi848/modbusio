@@ -8,7 +8,7 @@ import { placeMenus } from "./menus.js";
 import { loadExplanations } from "./search-folds.js";
 
 export const AREAS = ["workspace", "explorer", "profiles", "watch", "recording", "changed", "problems", "analyser"];
-/** Pages reached from the sidebar's foot, outside the numbered areas. */
+/** Pages reached from the navigation pane's foot, outside the numbered areas. */
 export const OTHER_AREAS = ["settings", "help"];
 /** The rates *Read every* in *Registers* offers, in seconds (explore-again.js). */
 export const RATES = ["0.5", "1", "2", "5", "10"];
@@ -49,6 +49,12 @@ export const state = {
   collapsed: {},
   readings: {},
   pointFilter: "",
+  /** The view of the point list: all, faults or changed by you (point-views.js). */
+  pointView: "all",
+  /** The Modbus areas ticked in the list's Areas menu; none means all. */
+  pointAreas: [],
+  /** The question before leaving the site while written values are not put back (leave.js). */
+  leaving: false,
   /** The last Report Server ID answer: `{key, answer}` (server-id.js). */
   serverId: null,
   selectedPoint: null,
@@ -159,6 +165,11 @@ function restoreScroll(root, kept) {
   }
 }
 
+/** The window's title names the open device or page, the site and the program. */
+export function windowTitle(current, view) {
+  return [view.title, current.site.name, "modbusio"].filter((part, index, all) => part && all.indexOf(part) === index).join(" · ");
+}
+
 export function render() {
   const view = (views[state.area] ?? views.workspace)(state);
   const focused = document.activeElement?.id;
@@ -173,7 +184,7 @@ export function render() {
   work.innerHTML = view.html;
   document.getElementById("status").innerHTML = frame.status(state);
   document.getElementById("dialog").innerHTML = frame.dialog(state);
-  document.title = `${view.title} · modbusio`;
+  document.title = windowTitle(state, view);
   document.body.classList.toggle("printing", Boolean(view.printing));
   restoreScroll(document.body, kept);
   if (focused) {
@@ -230,6 +241,22 @@ export async function attempt(action) {
 export function stopReadingAgain() {
   clearTimeout(state.explorer.again?.timer);
   state.explorer.again = null;
+}
+
+/** Chooses a device of the site, or none; the next render shows it. */
+export function selectDevice(key) {
+  state.selected = key;
+  state.printing = false;
+  state.compare = null;
+  state.selectedLine = null;
+  state.selectedPoint = null;
+  state.deviceDetailOpen = false;
+  state.pointFilter = "";
+  state.pointView = "all";
+  state.pointAreas = [];
+  state.asking = null;
+  state.live = false;
+  remember();
 }
 
 export function go(area) {

@@ -6,6 +6,7 @@ import { actions, loadJournal, loadSite, onChange, onField, pollScan, readDevice
 import { loadPorts, pollAnalyser } from "./analyser-actions.js";
 import { dialogHtml, nextbarHtml, sideHtml, statusHtml } from "./shell.js";
 import { importHtml } from "./profiles.js";
+import { leaveHtml } from "./leave.js";
 import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, recall, registerFrame, render, selectedDevice, state } from "./store.js";
 import "./workspace.js";
 import "./explorer.js";
@@ -36,7 +37,7 @@ registerFrame({
   side: sideHtml,
   nextbar: nextbarHtml,
   status: statusHtml,
-  dialog: (current) => dialogHtml(current) + importHtml(current),
+  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current),
 });
 
 document.addEventListener("click", (event) => {
@@ -91,6 +92,7 @@ window.modbusioBack = () => {
   else if (state.importing) state.importing = null;
   else if (state.menu) state.menu = null;
   else if (state.asking) state.asking = null;
+  else if (state.leaving) state.leaving = false;
   else if (state.selectedPoint || state.deviceDetailOpen) {
     state.selectedPoint = null;
     state.deviceDetailOpen = false;

@@ -38,7 +38,7 @@ function listHtml(state) {
   const importing = state.profileDraft ? `<button type="button" class="quiet" data-act="import-list">${t("prof.import")}</button>` : "";
   const toolbar = `<div class="toolbar"><div class="end"><button type="button" class="tonal" data-act="new-profile">${t("prof.new")}</button>${importing}</div></div>`;
   if (!state.profiles.length) {
-    return `<section class="listwrap">${detailBorder()}${toolbar}<div class="empty"><h2>${t("prof.emptyTitle")}</h2><p>${t("prof.emptyLead")}</p></div></section>`;
+    return `<section class="listwrap">${detailBorder()}${toolbar}<div class="empty"><h2>${t("prof.emptyTitle")}</h2><p>${t("prof.lead")} ${t("prof.emptyLead")}</p></div></section>`;
   }
   const head = `<div class="row mprofiles head">${sortHead(t("col.name"), "profiles", "name", sort)}${sortHead(t("col.vendor"), "profiles", "vendor", sort)}${sortHead(t("prof.points"), "profiles", "points", sort, "num")}<span></span></div>`;
   return `<section class="listwrap">${detailBorder()}${toolbar}<div class="rows" data-keep="profiles" role="listbox">${head}${rows}</div></section>`;
@@ -138,7 +138,6 @@ export function viewProfiles(state) {
   const main = state.profileDraft ? editorHtml(state) : listHtml(state);
   return {
     title: state.profileDraft ? state.profileDraft.name || t("prof.newTitle") : t("tab.profiles"),
-    lead: state.profileDraft ? t("prof.leadEdit") : t("prof.lead"),
     next: state.profileDraft ? (state.profileDirty ? { act: "save-profile", label: t("prof.save") } : null) : { act: "import-list", label: t("prof.import") },
     html: `<div class="split">${main}${pointFormHtml(state)}</div>`,
   };

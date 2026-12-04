@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -49,7 +49,7 @@ selection, right-click, desktop keys, arrow pointer on rows).
 ```text
 ┌──────────────────┬ Heat meter · unit 12   24 points · read 09:14 · 10.0.0.21:502   [Read again] [More …] ┐
 │ modbusio         ├ The device takes one connection; another program holds it.         [Details] [Hide] ┤
-│ [Site Muster ▾]  │ [Search points  Ctrl+F] [All 24|Faults 1|Changed 0]  [Areas ▾]                    │
+│ [Site Muster ▾]  │ [Search points  f] [All 24|Faults 1|Changed 0]  [Areas ▾]                    │
 │ 5 devices        │ Name                 Address   Type      Value       State                        │
 │ [Search the site]│ Energy  2                                                                         │
 │ Devices          │   Heat energy        HR 0      u32 ABCD  1234.5 kWh                               │
@@ -61,10 +61,10 @@ selection, right-click, desktop keys, arrow pointer on rows).
 │ ──────────────── │                                                                                   │
 │ Registers        │                                                                                   │
 │ Profiles         │                                                                                   │
-│ Problems       1 │                                                                                   │
 │ Watch list       │                                                                                   │
 │ Recording        │                                                                                   │
 │ Changed by you   │                                                                                   │
+│ Problems       1 │                                                                                   │
 │ Bus analyser     │                                                                                   │
 │ [Settings][Help] ├───────────────────────────────────────────────────────────────────────────────────┤
 └──────────────────┴ ● Ready · TCP 10.0.0.0/24 · 5 devices                                     1 note ┘
@@ -280,20 +280,20 @@ Rows of `concept.md` section 3.2 that change place; updated there when built, no
 
 | Function | Old place | New place | Test |
 | --- | --- | --- | --- |
-| Devices grouped by wire, fault marks, a wire chosen and removed | tree column | navigation pane | `ui/01-search` |
-| Areas (Registers, Profiles, Problems, Watch, Recording, Changed, Bus analyser, Settings) and help | sidebar | navigation pane, after the devices; *Settings*, *Help* at its foot | `ui/10-keyboard`, `ui/11-help` |
-| Page title, sentence, next step | page head | title bar; the sentence in empty states and help | `ui/07-settings` |
-| Read again, Export, Print, Compare, Add device | toolbar of the list | title bar, *More …*, context menu | `ui/02-explore`, `ui/12-print` |
+| Devices grouped by wire, fault marks, a wire chosen and removed | tree column | navigation pane | `ui/19-panes`, `ui/01-search` |
+| Areas (Registers, Profiles, Watch list, Recording, Changed by you, Problems, Bus analyser) and help | sidebar | navigation pane, after the devices; *Settings*, *Help* at its foot | `ui/19-panes`, `ui/10-keyboard`, `ui/11-help` |
+| Page title, sentence, next step | page head | title bar; the sentence in empty states and help | `ui/19-panes`, `tests/web/panes.test.js` |
+| Read again, Export, Print, Compare, Add device | toolbar of the list | title bar, *More …* (the context menu comes in step 6) | `ui/19-panes`, `ui/02-explore`, `ui/12-print` |
 | A point's value, address, type, order, scale, raw registers, states | point details | details in the order of A.2 | `ui/03-write` |
 | Write a point | point details, below the facts | action row of the details; F2; context menu | `ui/03-write` |
 | Watch and record, also on many points | switches in the rows, dragging (`drag-toggle.js`) | details and context menu, on the chosen rows; the row says *watched* / *recorded* | `ui/14-switches-problems` (rewritten), `ui/06-live` |
 | A register into the profile | *Registers*, *Add to profile …*, one at a time | also several chosen at once | `ui/02-explore` |
 | Device identification, learnt limits, profile chosen, compare, import | device details | *Device data*: click on the device, *More*, context menu | `ui/02-explore`, `ui/04-import`, `ui/13-search-compare` |
 | Diagnosis notes | strips of several lines | one line, *Details*, *Hide* into the status bar | `diagnosis.rs`, `ui/01-search` |
-| Leave the site | *Changed by you* | site field in the navigation | `ui/03-write` |
+| Leave the site | *Changed by you* | site field in the navigation pane | `ui/19-panes`, `ui/03-write` |
 | Search the units behind a gateway | *Search settings*, *Gateway* | there, and *Search units behind gateways* in the device list | `scan.rs`, `ui/01-search` |
 | Search settings' fields and hints | one long form | groups, explanations on request | `ui/01-search`, `ui/05-serial` |
-| Areas on a phone | tabs | *Areas* button | `ui/07-settings` |
+| Areas on a phone | tabs | *Areas* button | `ui/19-panes`, `ui/07-settings` |
 | New: selection, context menu, Ctrl+C, Ctrl+F, F5, F2 | — | every list | a new `ui/15-selection` |
 | New: *Map the device* | — | *Registers* | `explore.rs`, a simulator with ranges far apart, `ui/02-explore` |
 | New: narrowed search by addresses and several subnets | — | *Search settings*, *Narrow the search* | `scan.rs`, `api.rs` |

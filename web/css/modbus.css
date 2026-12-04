@@ -3,8 +3,10 @@
 
 .row.mdevices { grid-template-columns: minmax(120px, 2fr) minmax(110px, 1.4fr) 64px minmax(100px, 1.2fr) minmax(100px, 1fr); }
 .row.mpoints { grid-template-columns: minmax(160px, 2fr) 96px minmax(120px, 1.2fr) 12.5rem; min-height: 34px; }
-.row.mpoints .value { font-weight: 650; text-align: right; }
-.row.mpoints.err .value { font-weight: 500; }
+/* a quiet list: normal weight, bold only for a point in fault or changed by you */
+.row.mpoints .name, .row.mpoints .value { font-weight: 400; }
+.row.mpoints .value { text-align: right; }
+.row.mpoints.err .name, .row.mpoints.changed .name, .row.mpoints.changed .value { font-weight: 650; }
 .row.registers { grid-template-columns: 90px 64px 64px 56px 48px minmax(90px, 1fr) minmax(90px, 1fr); min-height: 30px; }
 .row.registers.missing { grid-template-columns: 90px minmax(0, 1fr); color: var(--muted); }
 .row.registers .num { text-align: right; }
@@ -59,6 +61,7 @@
 label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 /* a group's name over the whole row, its count at the end */
 .rows .row.group { grid-template-columns: minmax(0, 1fr) auto; }
+.rows .row.group .name { font-weight: 500; }
 /* fields in the details, one under the other, with room between them */
 .detail > .form-field, .detail > label.check { margin-top: 10px; }
 .detail > .form-field + .actions { margin-top: 12px; }

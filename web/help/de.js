@@ -6,7 +6,7 @@ export default {
     intro: "modbusio fragt jede Adresse im Subnetz der Anlage auf dem Modbus-Port an und listet auf, was antwortet. Modbus kennt keinen Aufruf, auf den jedes Gerät antwortet, deshalb wird jede Adresse probiert.",
     steps: [
       "Diesen Computer mit dem Netzwerk der Anlage verbinden.",
-      "In der Seitenleiste {btn:side.search} öffnen und {btn:search.tcp} wählen.",
+      "Im Navigationsbereich {btn:side.search} öffnen und {btn:search.tcp} wählen.",
       "Den {btn:search.adapter} wählen, der zur Anlage führt; {btn:search.subnet} wird daraus ausgefüllt.",
       "{btn:search.start} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten.",
       "Ein Gerät wählen. {btn:dev.read} liest seine Datenpunkte, sobald es ein Profil hat; {btn:dev.explore} zeigt ohne Profil, was es enthält.",
@@ -71,7 +71,7 @@ export default {
       "{btn:tab.profiles} öffnen und {btn:prof.import} drücken; die Datei wählen.",
       "Unter {btn:imp.device} ein Gerät dieser Art wählen: Die Vorschau liest seine Werte jetzt.",
       "{btn:imp.convention} prüfen: Listen zählen ab 0, ab 1 oder schreiben 40001 für das erste Holding-Register. Plausible Werte in der Vorschau zeigen die richtige Zählweise.",
-      "{btn:imp.save} drücken, dann dem Gerät im Arbeitsbereich in seinen Details dieses Profil geben.",
+      "{btn:imp.save} drücken, dann dem Gerät unter Geräte in seinen Details dieses Profil geben.",
     ],
     causes: [
       "Jeder Wert liegt ein Register daneben: Die andere Zählweise ist die richtige.",
@@ -83,7 +83,7 @@ export default {
     title: "Register ohne Liste ansehen",
     intro: "Der Register-Explorer liest einen Adressbereich und zeigt jedes Register vorzeichenlos, mit Vorzeichen, hexadezimal, als Text und zusammen mit dem Nachbarn als 32-Bit-Zahl.",
     steps: [
-      "Das Gerät im Arbeitsbereich wählen und {btn:dev.explore} drücken.",
+      "Das Gerät unter Geräte wählen und {btn:dev.explore} drücken.",
       "{btn:ex.area}, {btn:ex.start} und {btn:ex.count} einstellen, dann {btn:ex.go}.",
       "{btn:ex.againGo} liest die gefundenen Register im Takt von {btn:ex.every} wieder; ein geänderter Wert wird markiert und gezählt.",
       "Ein Register wählen, das sich mit etwas Bekanntem ändert (eine Temperatur, ein Zähler).",
@@ -115,7 +115,7 @@ export default {
     title: "Werte beobachten und aufzeichnen",
     intro: "Die Liste Beobachten zeigt gewählte Datenpunkte mehrerer Geräte zusammen; die Aufzeichnung hält ihre Werte über die Zeit fest, als Diagramme und als CSV oder Excel.",
     steps: [
-      "Einen Datenpunkt im Arbeitsbereich wählen und in seinen Details Beobachten oder Aufzeichnen einschalten.",
+      "Einen Datenpunkt unter Geräte wählen und in seinen Details Beobachten oder Aufzeichnen einschalten.",
       "{btn:tab.watch} zeigt die beobachteten Datenpunkte mit ihren Werten jetzt.",
       "{btn:tab.recording} öffnen, das Intervall wählen und {btn:rec.start} drücken.",
       "Im Diagramm nennt der Zeiger die Werte zu einem Zeitpunkt; ein damit aufgezogener Bereich wird genauer gezeigt.",
@@ -144,8 +144,8 @@ export default {
     title: "Daten mitnehmen",
     intro: "Listen und Werte verlassen modbusio als CSV- und Excel-Dateien; der Verkehr selbst als Mitschnitt für Wireshark.",
     steps: [
-      "{btn:export} im Arbeitsbereich: die Geräteliste, die ganze Anlage als Excel oder die Anlage als Datei zum Öffnen auf einem anderen Computer.",
-      "Ist ein Gerät geöffnet, bietet {btn:export} seine Datenpunkte als CSV und Excel.",
+      "{btn:more} in der Titelleiste von Geräte: die Geräteliste, die ganze Anlage als Excel oder die Anlage als Datei zum Öffnen auf einem anderen Computer.",
+      "Ist ein Gerät geöffnet, bietet {btn:more} seine Datenpunkte als CSV und Excel.",
       "{btn:tab.recording} bietet das Aufgezeichnete als CSV und Excel.",
       "Unter {btn:tab.settings} hält {btn:cap.start} den eigenen Verkehr von modbusio als pcapng-Datei fest.",
     ],

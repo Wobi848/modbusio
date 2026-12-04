@@ -3,7 +3,7 @@
 
 import { h } from "./html.js";
 import { askHtml } from "./asking.js";
-import { LANGUAGES, codeText, currentLocale, languageChoice, localNumber, t } from "./i18n.js";
+import { LANGUAGES, codeText, counted, currentLocale, languageChoice, localNumber, t } from "./i18n.js";
 import { excelHref } from "./excel.js";
 import { lookHtml } from "./look.js";
 import { chartHtml } from "./chart.js";
@@ -36,10 +36,10 @@ function viewWatch(state) {
   }).join("");
   const body = rows
     ? `<div class="rows" data-keep="watch"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`
-    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("watch.openPoints")}</button></div></div>`;
+    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.lead")} ${t("watch.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("watch.openPoints")}</button></div></div>`;
   return {
     title: t("tab.watch"),
-    lead: t("watch.lead"),
+    lead: state.watch.length ? counted("pts.total", state.watch.length) : "",
     next: null,
     html: `<div class="split single"><section class="listwrap">${body}</section></div>`,
   };
@@ -59,10 +59,10 @@ function viewRecording(state) {
     <a class="button quiet" href="/api/recording.csv?offset=${-new Date().getTimezoneOffset()}" download>CSV</a><a class="button quiet" href="${excelHref(state, "/api/recording.xlsx", [t("tab.recording")])}" download>Excel</a></div></div>`;
   const body = recording.series.length
     ? `${chartHtml(recording.series, "recording")}<div class="rows" data-keep="recording"><div class="row mrecord head"><span>${t("col.name")}</span><span class="num">${t("rec.last")}</span><span class="num">${t("rec.samples")}</span><span></span></div>${series}</div>`
-    : `<div class="empty"><h2>${t("rec.emptyTitle")}</h2><p>${t("rec.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("rec.openPoints")}</button></div></div>`;
+    : `<div class="empty"><h2>${t("rec.emptyTitle")}</h2><p>${t("rec.lead")} ${t("rec.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("rec.openPoints")}</button></div></div>`;
   return {
     title: t("tab.recording"),
-    lead: recording.running ? t("rec.leadRunning", { n: recording.interval }) : t("rec.lead"),
+    lead: recording.running ? t("rec.leadRunning", { n: recording.interval }) : recording.series.length ? counted("pts.total", recording.series.length) : "",
     next: recording.series.length && !recording.running ? { act: "record-start", label: t("rec.start") } : null,
     html: `<div class="split single"><section class="listwrap">${toolbar}${body}</section></div>`,
   };
@@ -101,10 +101,10 @@ function viewChanged(state) {
   const entries = [...journal.entries].reverse();
   const body = entries.length
     ? `<div class="rows" data-keep="log"><div class="row mlog head"><span class="num">${t("log.number")}</span><span>${t("log.time")}</span><span>${t("log.where")}</span><span>${t("log.change")}</span><span></span></div>${entries.map((entry) => entryRow(state, entry)).join("")}</div>`
-    : `<div class="empty"><h2>${t("log.emptyTitle")}</h2><p>${t("log.emptyLead")}</p></div>`;
+    : `<div class="empty"><h2>${t("log.emptyTitle")}</h2><p>${t("log.lead")} ${t("log.emptyLead")}</p></div>`;
   return {
     title: t("tab.changed"),
-    lead: standing.length === 1 ? t("log.leadStandingOne") : standing.length ? t("log.leadStanding", { n: standing.length }) : t("log.lead"),
+    lead: standing.length === 1 ? t("log.leadStandingOne") : standing.length ? t("log.leadStanding", { n: standing.length }) : "",
     next: standing.length ? { act: "ask-restore-all", label: standing.length === 1 ? t("log.restoreOne") : t("log.restoreAll", { n: standing.length }) } : null,
     html: `<div class="split single"><section class="listwrap">${toolbar}${unlock || asking ? `<div class="strips">${unlock || asking}</div>` : ""}${body}</section></div>`,
   };
@@ -149,7 +149,6 @@ function viewSettings(state) {
   const problems = (state.info?.problems ?? []).map((problem) => `<div class="strip warn">${h(problem)}</div>`).join("");
   return {
     title: t("tab.settings"),
-    lead: t("set.lead"),
     next: null,
     html: `<div class="page"><div class="cards">
       ${sitesCard(state)}

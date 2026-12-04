@@ -42,34 +42,42 @@ commission a drive or heat pump; document the points.
 
 ## 3. Interface
 
-The interface is bacnetio's (mbusio branch `ui-sidebar` as its origin): sidebar with the site and
-the connection, page head with the one next step, tree, table and details side by side, status bar,
-light and dark, the system's language, keys `1`–`7`, `/`, `?`. Principles: bacnetio
+The interface is bacnetio's (mbusio branch `ui-sidebar` as its origin): a navigation pane with the
+site, the search, the devices by wire and the areas, a title bar of one line, the list and the
+details side by side, status bar, light and dark, the system's language, keys `1`–`8` for the areas
+(`1`–`7` on Android), `9` for the settings, `/`, `f`, `?`. Principles: bacnetio
 `docs/concept.md` section 3.1, taken over unchanged.
 
 ### 3.1 Layout
 
 ```text
-┌──────────────┬────────────────────────────────────────────────────────────────┐
-│ modbusio     │ Heat meter · unit 12                       [Next step: …]      │
-│ [COM3 ▾]     │ RTU · COM3 · 9600 8E1 · profile "Sensus PolluCom" (own)        │
-│ ● 9600 8E1   ├────────────────────────────────────────────────────────────────┤
-│   [Change]   │ [Search…] [All 24|Faults 1|Changed 0]  [Read again] [CSV ▾]    │
-│──────────────│ ▾ Energy                            │ Flow temperature         │
-│ ▣ Workspace 1│     Heat energy   HR 0   1234.5 kWh │ 63.2 °C                  │
-│ ⌕ Registers 2│     Volume        HR 4   88.21 m³   │ HR 40011 (offset 10)     │
-│ ≡ Recording 3│ ▾ Temperatures                      │ float32, ABCD, ×1        │
-│ ◷ Watch     4│     Flow          HR 10  63.2 °C    │ raw 0x427C 0xCCCD        │
-│ ✎ Changed   5│     Return        HR 12  41.0 °C    │ [Record] [Watch]         │
-│ ⚙ Settings  6│                                     │                          │
-├──────────────┴────────────────────────────────────────────────────────────────┤
-│ ● Ready · COM3 9600 8E1 · 3 devices · last answer 0.2 s ago                   │
-└───────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────┬ Heat meter · unit 12   24 points · read 09:14 · 10.0.0.21:502   [Read again] [More …] ┐
+│ modbusio         ├ The device takes one connection; another program holds it.         [Details] [Hide] ┤
+│ [Site Muster ▾]  │ [Search points  f] [All 24|Faults 1|Changed 0]  [Areas ▾]                    │
+│ 5 devices        │ Name                 Address   Type      Value       State                        │
+│ [Search the site]│ Energy  2                                                                         │
+│ Devices          │   Heat energy        HR 0      u32 ABCD  1234.5 kWh                               │
+│ ▾ 10.0.0.21:502  │   Volume             HR 4      u32 ABCD  88.21 m³                                 │
+│     Heat meter 1 │ Temperatures  2                                                                   │
+│     Heat meter 2 │   Flow               HR 10     f32 CDAB  63.2 °C     watched                      │
+│ ▾ COM3 9600 8E1  │   Return             HR 12     f32 CDAB  —           exception 02                 │
+│     Drive 3    ! │                                                                                   │
+│ ──────────────── │                                                                                   │
+│ Registers        │                                                                                   │
+│ Profiles         │                                                                                   │
+│ Watch list       │                                                                                   │
+│ Recording        │                                                                                   │
+│ Changed by you   │                                                                                   │
+│ Problems       1 │                                                                                   │
+│ Bus analyser     │                                                                                   │
+│ [Settings][Help] ├───────────────────────────────────────────────────────────────────────────────────┤
+└──────────────────┴ ● Ready · TCP 10.0.0.0/24 · 5 devices                                     1 note ┘
 ```
 
-- **Tree:** site → connections (one TCP network, one serial port, one gateway) → devices
-  (TCP address + unit ID, or serial port + unit ID) → groups of points.
-- **Workspace:** with the site chosen, the device list; with a device chosen, its points from its
+- **Navigation pane:** the site field, the search over the site, the devices by wire (one TCP
+  network, one serial port, one gateway; TCP address or serial port + unit ID), the areas with their
+  counts, *Settings* and *Help*.
+- **Devices:** with the site chosen, the device list; with a device chosen, its points from its
   profile (section 6); with a point chosen, its details.
 - **Registers:** the explorer for a device without a profile (section 5.3).
 - **Recording, Watch list:** as in bacnetio.
@@ -97,11 +105,11 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Empty *Recording*, *Watch list* and *Registers* lead to the next step with a button | those areas | `ui/18-notes` |
 | Read Device Identification (43/14) | search; device details, *Ask who it is* | `link.rs` (identification), `scan.rs` |
 | Report Server ID (0x11) where 43/14 is refused, also on TCP; server ID, run indicator and additional data as hex and text, kept on the device; read only (`docs/concept-bacnetio-sync-2.md` F.3) | search; device details, *Report server ID* | `modbusio-protocol` (`pdu.rs`), `link.rs`, `tests/scan.rs`, `api.rs` (server id), `scan.rs` (an empty answer), `tests/web/server-id.test.js`, `ui/17-server-id` |
-| Add a device by hand by its line and unit; chosen, and asked once whether it answers (TCP only) | workspace, *Add device …* | `api.rs` (asked whether it answers), `ui/01-search` |
+| Add a device by hand by its line and unit; chosen, and asked once whether it answers (TCP only) | title bar, *More …*, *Add device …* | `api.rs` (asked whether it answers), `ui/19-panes`, `ui/01-search` |
 | Device names, profile chosen, removed from the site | device details | `api.rs`, `ui/03-write` |
-| A line chosen in the tree: its devices in the list, the whole line removed from the site after a question | tree, line heading | `api.rs` (a whole line leaves), `ui/01-search` |
+| A line chosen in the tree: its devices in the list, the whole line removed from the site after a question | navigation pane, wire heading; title bar, *More …*, *Remove the line from the site* | `api.rs` (a whole line leaves), `ui/19-panes`, `ui/01-search` |
 | What a device refused learnt and kept (registers per request, no holes, 06) | device details, *Learnt* | `read.rs` (gaps, limits, silence), `api.rs` |
-| Read a device's points by its profile, grouped, filtered, live | workspace | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
+| Read a device's points by its profile, grouped, filtered, live | *Devices* | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
 | A point's value, address (both conventions, copied with a click), type, order, scaling, raw registers, the readings in the other word orders, states, limits; in the order of the work (`docs/concept-bacnetio-sync-2.md` A.2) | point details: head, value, action row, *How it is read*, *Details*, *Technical details* | `profile.rs`, `tests/web/point-details.test.js`, `ui/03-write` |
 | A point shown in the explorer at its address | point details, *Show in Registers* | `tests/web/point-details.test.js`, `ui/03-write` |
 | Register explorer: addresses found by halving, readings in every order, plausible order | *Registers* | `explore.rs`, `api.rs` (explorer), `ui/02-explore` |
@@ -119,23 +127,27 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Recording with charts, CSV and Excel, backed up | *Recording* | `record.rs`, `export.rs` (one row per time), `api.rs` (stopped and started again), `api.rs` (only the new samples for a page that holds the rest), `ui/06-live`, `tests/web/ui.test.js` (charts, new samples taken up) |
 | Charts: the values of every line at the time under the pointer, a span drawn with the pointer looked at closer and *Show everything* back, lowest, highest and mean of each line, fewer samples drawn where there are more than can show (`docs/concept-bacnetio-sync.md`) | *Recording*, the bus analyser's charts | `tests/web/ui.test.js`, `ui/06-live` |
 | Capture for Wireshark (TCP as IPv4, RTU as user link type 147) | *Settings* | `pcap.rs` |
-| Sites: several, named, opened, deleted, as a file | sidebar, *Settings* | `site.rs`, `api.rs` (a site file checked whole), `ui/07-settings` |
-| Exports: device list, a device's points, the whole site | workspace, *Export* | `export.rs`, `workbook.rs` |
+| Sites: several, named, opened, deleted, as a file | site field, *Settings* | `site.rs`, `api.rs` (a site file checked whole), `ui/19-panes`, `ui/07-settings` |
+| Exports: device list, a device's points, the whole site | title bar, *More …* | `export.rs`, `workbook.rs`, `tests/web/panes.test.js`, `ui/19-panes` |
 | Language and theme, following the system; accent colour and the background of the light and of the dark theme, kept in this browser | *Settings* | `tests/web/ui.test.js`, `ui/07-settings` |
+| Leave the site: asks first when values were written and not put back, with the way to show them | site field, menu | `tests/web/panes.test.js`, `ui/19-panes` |
+| A title bar of one line (title, facts in muted text, *Read again*, *More …*) and a window title naming site and open device; the sentence of explanation in the empty state and the help | every area | `tests/web/panes.test.js`, `ui/19-panes` |
+| A quiet point list: bold only for a fault or a value you changed, group rows of muted text with their count, sticky; *All*, *Faults*, *Changed by you* and *Areas ▾* (coils, discrete inputs, input registers, holding registers) with counts | open device | `tests/web/panes.test.js`, `ui/19-panes` |
+| A wire folds shut and shows its uneven settings; a device shows its problems | navigation pane | `tests/web/panes.test.js`, `ui/19-panes`, `ui/14-switches-problems` |
 | Phone width: details over the list, the way back, no sideways scrolling | every page | `ui/07-settings` |
-| Sidebar, tree and details resized by dragging their border or with the arrow keys, kept in this browser, double-click back to automatic (`docs/concept-bacnetio-sync.md`) | wide windows | `ui/07-settings` |
+| Navigation pane and details resized by dragging their border or with the arrow keys, kept in this browser, double-click back to automatic (`docs/concept-bacnetio-sync.md`) | wide windows | `ui/07-settings` |
 | Lists sorted by a click on a column head (up, down, back), columns as wide as their border is dragged, kept per list: devices, points (within their groups), profiles and their points, watch list, the analyser's units, exchanges and registers | the lists' heads | `ui/07-settings` |
 | Keys `1`–`8` for the areas, `9` for the settings (on Android without the analyser one less), `?` for the help, `/` for the search over the site, `f` for the search of the points, Enter, Escape | everywhere | `ui/06-live` (keys 4, 5), `ui/08-analyser` (keys 7, 8) |
 | Watch and record switched in the point list, on many points by pressing on one switch and dragging over the rows | open device's points | `ui/14-switches-problems` |
 | Problems across the site: devices that do not answer, points that could not be read, values written and not put back; *Read every device* | *Problems* | `ui/14-switches-problems` |
 | The bus analyser's notes folded away or as tall as their border is dragged (arrow keys too, double-click back to automatic), kept in this browser; in a low window they give way to the table | *Bus analyser* | `ui/08-analyser` |
-| Search over the whole site: devices by name, line, unit and maker, points of the devices read by name, group, address and description; what is found opens | sidebar, key `/` | `ui/13-search-compare` |
+| Search over the whole site: devices by name, line, unit and maker, points of the devices read by name, group, address and description; what is found opens | navigation pane, key `/` | `ui/13-search-compare` |
 | Two devices of one profile side by side, their points matched by name, what differs marked and shown alone, both read again | a device's details, *Compare with* | `ui/13-search-compare` |
-| Help: guides for the usual tasks in the interface's language, naming buttons by the interface's own words, each with a button to the place of its first step (it only opens it); the keys | sidebar, key `?` | `tests/web/help.test.js`, `ui/11-help` |
+| Help: guides for the usual tasks in the interface's language, naming buttons by the interface's own words, each with a button to the place of its first step (it only opens it); the keys | navigation pane, key `?` | `tests/web/help.test.js`, `ui/11-help` |
 | A device's points as a page to print or save as PDF, with the list's groups and search; Ctrl+P opens it | open device, *Print …* | `ui/12-print` |
 | Excel files with column heads, sheet names and a title line in the reader's language (a profile's keeps the English heads its import reads) | every Excel link | `export.rs`, `api.rs`, `tests/web/ui.test.js`, `ui/12-print` |
 | Arrows, Page Up/Down, Home and End through the list on screen: they choose where the choice stays (points, registers, profile points, the analyser's lists) and mark where it leads away (devices, profiles), Enter opens the marked row; up and down through an open menu; Tab stays inside a dialog | every list | `ui/10-keyboard` |
-| Toolbar menus placed against the window, never cut off, following the window | workspace | `ui/10-keyboard` |
+| Menus of the title bar and the list placed against the window, never cut off, following the window | title bar, list | `ui/10-keyboard` |
 | Network adapters and serial ports read again while the search settings are open; a choice that is gone handed back | search settings | `ui/10-keyboard` |
 | Only pages of this modbusio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Bus analyser: listen to a trunk without sending, settings found by listening, the port refused to modbusio's own requests meanwhile (`docs/concept-analyser.md`) | *Bus analyser*, *Start listening* | `analyser/port.rs`, `link.rs` (held line), `api.rs` (analyser), `ui/08-analyser` |
@@ -234,7 +246,7 @@ The heart of modbusio. A **profile** describes a kind of device; a device on the
 | type | bool, u16, s16, u32, s32, u64, s64, float32, float64, text(n), bits of a register |
 | order | word and byte order for multi-register types (default per profile, per point overridable) |
 | scale | factor and offset, or a scale register (`value × 10^SF`, as SunSpec and many meters do) |
-| unit, name, group, description | what the user reads; groups as the tree's plant parts |
+| unit, name, group, description | what the user reads; groups as the list's plant parts |
 | state texts | numbers to words (`0 = off, 1 = heating, 2 = cooling`) |
 | writable | whether a write is offered at all, with limits (min, max) where the source names them |
 

@@ -8,7 +8,7 @@ export default {
     intro: "modbusio asks every address of the plant's subnet on the Modbus port and lists what answers. Modbus has no call that every device answers, so each address is tried.",
     steps: [
       "Connect this computer to the plant's network.",
-      "Open {btn:side.search} in the sidebar and choose {btn:search.tcp}.",
+      "Open {btn:side.search} in the navigation pane and choose {btn:search.tcp}.",
       "Choose the {btn:search.adapter} that leads to the plant; {btn:search.subnet} fills in from it.",
       "Press {btn:search.start}. The devices appear in the list as they answer.",
       "Choose a device. {btn:dev.read} reads its points once it has a profile; {btn:dev.explore} shows what it holds without one.",
@@ -73,7 +73,7 @@ export default {
       "Open {btn:tab.profiles} and press {btn:prof.import}; choose the file.",
       "Choose under {btn:imp.device} a device of that kind: the preview reads its values now.",
       "Check {btn:imp.convention}: lists count from 0, from 1, or write 40001 for the first holding register. Plausible values in the preview show the right one.",
-      "Press {btn:imp.save}, then give the device this profile in its details in the workspace.",
+      "Press {btn:imp.save}, then give the device this profile in its details under Devices.",
     ],
     causes: [
       "Every value is one register off: the other convention is the right one.",
@@ -85,7 +85,7 @@ export default {
     title: "Look at registers without a list",
     intro: "The register explorer reads a range of addresses and shows each as unsigned, signed, hex, text and, with its neighbour, as a 32-bit number.",
     steps: [
-      "Choose the device in the workspace and press {btn:dev.explore}.",
+      "Choose the device under Devices and press {btn:dev.explore}.",
       "Set {btn:ex.area}, {btn:ex.start} and {btn:ex.count}, then {btn:ex.go}.",
       "{btn:ex.againGo} reads the registers found again at the rate in {btn:ex.every}; a value that changed is marked and counted.",
       "Choose a register that changes with something you know (a temperature, a counter).",
@@ -117,7 +117,7 @@ export default {
     title: "Watch and record values",
     intro: "The watch list shows chosen points of several devices together; the recording keeps their values over time, as charts and as CSV or Excel.",
     steps: [
-      "Choose a point in the workspace and switch on watching or recording in its details.",
+      "Choose a point under Devices and switch on watching or recording in its details.",
       "{btn:tab.watch} shows the watched points with their values now.",
       "Open {btn:tab.recording}, choose the interval and press {btn:rec.start}.",
       "In a chart the pointer names the values at a time; a span drawn with it is shown closer.",
@@ -146,8 +146,8 @@ export default {
     title: "Take data along",
     intro: "Lists and values leave modbusio as CSV and Excel files; the traffic itself as a capture for Wireshark.",
     steps: [
-      "{btn:export} in the workspace: the device list, the whole site as Excel, or the site as a file to open on another computer.",
-      "With a device open, {btn:export} offers its points as CSV and Excel.",
+      "{btn:more} in the title bar of Devices: the device list, the whole site as Excel, or the site as a file to open on another computer.",
+      "With a device open, {btn:more} offers its points as CSV and Excel.",
       "{btn:tab.recording} offers what it recorded as CSV and Excel.",
       "Under {btn:tab.settings}, {btn:cap.start} keeps modbusio's own traffic as a pcapng file.",
     ],

@@ -6,7 +6,7 @@ export default {
     intro: "modbusio pregunta a cada dirección de la subred de la instalación en el puerto Modbus y lista lo que responde. Modbus no tiene una llamada a la que responda todo dispositivo, por eso se prueba cada dirección.",
     steps: [
       "Conecta este ordenador a la red de la instalación.",
-      "Abre {btn:side.search} en la barra lateral y elige {btn:search.tcp}.",
+      "Abre {btn:side.search} en el panel de navegación y elige {btn:search.tcp}.",
       "Elige {btn:search.adapter} que lleva a la instalación; {btn:search.subnet} se rellena a partir de él.",
       "Pulsa {btn:search.start}. Los dispositivos aparecen en la lista en cuanto responden.",
       "Elige un dispositivo. {btn:dev.read} lee sus puntos cuando tiene un perfil; {btn:dev.explore} muestra lo que contiene sin perfil.",
@@ -71,7 +71,7 @@ export default {
       "Abre {btn:tab.profiles} y pulsa {btn:prof.import}; elige el archivo.",
       "Elige en {btn:imp.device} un dispositivo de ese tipo: la vista previa lee ahora sus valores.",
       "Comprueba {btn:imp.convention}: las listas cuentan desde 0, desde 1, o escriben 40001 para el primer registro de retención. Valores plausibles en la vista previa muestran la correcta.",
-      "Pulsa {btn:imp.save} y después asigna este perfil al dispositivo en sus detalles en el área de trabajo.",
+      "Pulsa {btn:imp.save} y después asigna este perfil al dispositivo en sus detalles en Equipos.",
     ],
     causes: [
       "Cada valor está desplazado un registro: la otra convención es la correcta.",
@@ -83,7 +83,7 @@ export default {
     title: "Mirar los registros sin lista",
     intro: "El explorador de registros lee un rango de direcciones y muestra cada registro sin signo, con signo, en hexadecimal, como texto y, con su vecino, como número de 32 bits.",
     steps: [
-      "Elige el dispositivo en el área de trabajo y pulsa {btn:dev.explore}.",
+      "Elige el dispositivo en Equipos y pulsa {btn:dev.explore}.",
       "Ajusta {btn:ex.area}, {btn:ex.start} y {btn:ex.count}, y luego {btn:ex.go}.",
       "{btn:ex.againGo} vuelve a leer los registros encontrados al ritmo de {btn:ex.every}; un valor que cambió se marca y se cuenta.",
       "Elige un registro que cambie con algo conocido (una temperatura, un contador).",
@@ -115,7 +115,7 @@ export default {
     title: "Observar y registrar valores",
     intro: "La lista de observación muestra juntos puntos elegidos de varios dispositivos; el registro guarda sus valores en el tiempo, como gráficos y como CSV o Excel.",
     steps: [
-      "Elige un punto en el área de trabajo y activa la observación o el registro en sus detalles.",
+      "Elige un punto en Equipos y activa la observación o el registro en sus detalles.",
       "{btn:tab.watch} muestra los puntos observados con sus valores actuales.",
       "Abre {btn:tab.recording}, elige el intervalo y pulsa {btn:rec.start}.",
       "En un gráfico el puntero nombra los valores en un instante; un intervalo trazado con él se muestra más de cerca.",
@@ -144,8 +144,8 @@ export default {
     title: "Llevarse los datos",
     intro: "Las listas y los valores salen de modbusio como archivos CSV y Excel; el tráfico mismo como captura para Wireshark.",
     steps: [
-      "{btn:export} en el área de trabajo: la lista de dispositivos, todo el sitio en Excel, o el sitio como archivo para abrir en otro ordenador.",
-      "Con un dispositivo abierto, {btn:export} ofrece sus puntos en CSV y Excel.",
+      "{btn:more} en la barra de título de Equipos: la lista de dispositivos, todo el sitio en Excel, o el sitio como archivo para abrir en otro ordenador.",
+      "Con un dispositivo abierto, {btn:more} ofrece sus puntos en CSV y Excel.",
       "{btn:tab.recording} ofrece lo registrado en CSV y Excel.",
       "En {btn:tab.settings}, {btn:cap.start} guarda el tráfico de modbusio como archivo pcapng.",
     ],
