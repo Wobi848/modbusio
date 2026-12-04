@@ -58,6 +58,8 @@ export default {
     assert.match(await page.textContent(".toolbar .hint"), /Every device with a profile is read/);
     assert.equal(await page.locator(".row.mproblems:not(.head)").count(), 1, "a silent device is one row, not one per point");
     assert.equal(await page.textContent(".tabs a[data-area=problems] .n"), "1");
+    // the silent device carries the mark of its problem in the navigation pane
+    assert.equal(await page.textContent(".tree .node.level-3:has-text('Drive two') .chip.err"), "1");
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/problems.png" });
     await page.setViewportSize({ width: 390, height: 844 });
     await noSidewaysScroll(page);

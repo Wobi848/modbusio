@@ -4,12 +4,15 @@
 import { h } from "./html.js";
 import { codeText, currentLocale, localNumber, t } from "./i18n.js";
 import { deviceName, selectedDevice, wrapView } from "./store.js";
-import { areaShort, filterPoints, groupPoints } from "./workspace.js";
+import { areaShort } from "./point-details.js";
+import { groupPoints, shownPoints } from "./point-views.js";
 
 function factsHtml(state, device, reading, shown) {
   const filter = state.pointFilter.trim();
   const all = reading.points.length;
-  const count = filter ? t("print.some", { what: h(`"${filter}"`), shown, n: all }) : all === 1 ? t("print.one") : t("print.all", { n: all });
+  // what narrows the list on screen narrows the page: the search, the view, the areas
+  const narrowing = [filter && `"${filter}"`, state.pointView !== "all" && t(`view.${state.pointView}`), ...state.pointAreas.map(areaShort)].filter(Boolean);
+  const count = narrowing.length ? t("print.some", { what: h(narrowing.join(", ")), shown, n: all }) : all === 1 ? t("print.one") : t("print.all", { n: all });
   const maker = [device.vendor, device.product].filter(Boolean).join(" ");
   const facts = [
     [t("side.site"), h(state.site.name)],
@@ -40,7 +43,7 @@ function tableHtml(points) {
 }
 
 function viewPrint(state, device, reading) {
-  const points = filterPoints(reading.points, state.pointFilter);
+  const points = shownPoints(state, device.key, reading.points);
   return {
     title: deviceName(device),
     printing: true,

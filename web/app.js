@@ -6,6 +6,7 @@ import { actions, loadJournal, loadSite, onChange, onField, pollScan, readDevice
 import { loadPorts, pollAnalyser } from "./analyser-actions.js";
 import { dialogHtml, nextbarHtml, sideHtml, statusHtml } from "./shell.js";
 import { importHtml } from "./profiles.js";
+import { leaveHtml } from "./leave.js";
 import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, recall, registerFrame, render, selectedDevice, state } from "./store.js";
 import "./workspace.js";
 import "./explorer.js";
@@ -36,7 +37,7 @@ registerFrame({
   side: sideHtml,
   nextbar: nextbarHtml,
   status: statusHtml,
-  dialog: (current) => dialogHtml(current) + importHtml(current),
+  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current),
 });
 
 document.addEventListener("click", (event) => {

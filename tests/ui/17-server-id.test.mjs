@@ -35,6 +35,7 @@ export default {
     await chooseDevice(page, "Drive");
     await page.click(".empty [data-act=read-device]");
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.click("#more-menu");
     await page.click("[data-act=open-device-detail]");
     await page.click(".detail.open [data-act=server-id]");
     await page.waitForSelector(".detail.open #server-id-answer.server-id");

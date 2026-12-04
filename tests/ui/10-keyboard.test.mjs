@@ -57,12 +57,14 @@ export default {
     await page.evaluate(async () => (await import("/actions.js")).actions["select-device"]({ dataset: { key: "" } }));
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.click("[data-act=export-menu]");
+      await page.click("#more-menu");
       const box = await page.evaluate(() => {
         const rect = document.querySelector(".menu.exports").getBoundingClientRect();
         return { left: rect.left, right: rect.right, bottom: rect.bottom, wide: innerWidth, high: innerHeight };
       });
-      assert.ok(box.left >= 0 && box.right <= box.wide && box.bottom <= box.high, `the export menu inside the window at ${width}: ${JSON.stringify(box)}`);
+      assert.ok(box.left >= 0 && box.right <= box.wide && box.bottom <= box.high, `the More menu inside the window at ${width}: ${JSON.stringify(box)}`);
+      await page.keyboard.press("ArrowDown");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "add-device-menu");
       await page.keyboard.press("ArrowDown");
       assert.equal(await page.evaluate(() => document.activeElement.id), "export-devices-csv");
       await page.keyboard.press("ArrowDown");
@@ -75,7 +77,7 @@ export default {
     }
     // an open menu follows the window when it gets narrower
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.click("[data-act=export-menu]");
+    await page.click("#more-menu");
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForFunction(() => document.querySelector(".menu.exports")?.getBoundingClientRect().right <= innerWidth);
     await page.keyboard.press("Escape");

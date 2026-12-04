@@ -65,7 +65,9 @@ export default {
     assert.equal(await page.locator(".strip.note [data-act=hide-notes]").count(), 2, "each note has Hide");
     await page.locator(".strip.note").first().locator("[data-act=hide-notes]").click();
     assert.equal(await page.textContent(".notes-chip"), "2 notes");
-    await page.check("#live");
+    await page.click("#more-menu");
+    await page.click("[data-act=toggle-live]");
+    await page.waitForSelector("[data-act=toggle-live][aria-pressed=true]");
     await page.waitForTimeout(5000);
     assert.equal(await page.locator(".strip.note").count(), 0, "a live reading leaves hidden notes hidden");
     assert.equal(await page.textContent(".notes-chip"), "2 notes");
@@ -73,10 +75,12 @@ export default {
     await page.locator(".strip.note [data-act=note-details]").click();
     await page.waitForTimeout(5000);
     assert.equal(await page.locator(".note-technical").count(), 1, "a live reading leaves Details open");
-    await page.uncheck("#live");
+    await page.click("#more-menu");
+    await page.click("[data-act=toggle-live]");
+    await page.waitForSelector("[data-act=toggle-live][aria-pressed=false]");
     // hidden here, they are not hidden unseen on the device list
     await page.locator(".strip.note").first().locator("[data-act=hide-notes]").click();
-    await page.click(".tree [data-act=select-device][data-key='']");
+    await page.click(".tabs [data-act=select-device][data-key='']");
     assert.equal(await page.locator(".notes-chip").count(), 0, "hiding is for the page it was done on");
     await page.unroute("**/api/devices/read");
 

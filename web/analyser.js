@@ -135,7 +135,7 @@ export function wiringSvg() {
 
 /** Before anything was heard: how to connect, the fields, opening a capture. */
 function startCard(state) {
-  return `<div class="page analyser-page"><div class="cards"><section class="card analyser-start"><h2>${t("an.startTitle")}</h2><p>${t("an.startLead")}</p>
+  return `<div class="page analyser-page"><div class="cards"><section class="card analyser-start"><h2>${t("an.startTitle")}</h2><p>${t("an.lead")} ${t("an.startLead")}</p>
     <details class="wiring-fold"><summary>${t("an.howToConnect")}</summary>${wiringSvg()}<p class="hint">${t("an.swapped")}</p></details>
     <div class="start-fields">${startFields(state)}</div>
     <p class="hint">${t("an.heldHint")}</p>
@@ -312,7 +312,7 @@ export function viewAnalyser(state) {
     ? t("an.leadRunning", { port: h(heard.port), settings: h(heard.settings), since: heardTime(heard, 0).slice(0, 5) })
     : heard?.file ? t("an.leadFile", { file: h(heard.port), frames: heard.bus.frames })
       : heard ? t("an.leadStopped", { port: h(heard.port), settings: h(heard.settings ?? ""), frames: heard.bus.frames })
-        : t("an.lead");
+        : "";
   const start = running ? "" : heard ? startBar(state) : startCard(state);
   return {
     title: t("tab.analyser"),

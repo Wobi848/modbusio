@@ -16,14 +16,15 @@ browser opens. On Android, allow installing from this source.
 
 `modbusio` without a command starts the local web server on http://127.0.0.1:8082/ and opens the
 browser (`--web-port`, `--no-browser`, `--data-dir` for the write log, profiles, sites and the
-recording backup). The interface is bacnetio's: a sidebar with the site and the search settings,
-a page head with the one next step, list and details side by side, a status bar, light and dark,
+recording backup). The interface is bacnetio's: three panes (a navigation pane with the site, its
+search, the devices by wire and the areas; the list; the details), a title bar of one line with the
+page's title and facts, *Read again*, *More …* and the one next step, a status bar, light and dark,
 the system's language (English or German; French, Italian and Spanish as drafts for review
 with `?lang=fr|it|es`), keys `1`–`8` for the areas (`1`–`7` on Android), the next one for the settings, `?` for the help, `/`
 to search the whole site, `f` to search the points, the arrow keys (Page Up/Down, Home, End) through the list on screen, Enter to
 open a marked row, Escape to close.
 
-- **Search** (*Search settings* in the sidebar): a **network** (every address of the subnet asked
+- **Search** (*Search settings* in the navigation pane): a **network** (every address of the subnet asked
   for port 502, then units 1, 255 and 0 on each open one; a device answering every unit is shown
   once, a gateway is named), the units **behind a gateway** (Modbus TCP, or RTU over TCP for serial
   gateways in transparent mode), or a **serial line** over a USB RS-485 adapter (Windows and Linux):
@@ -33,8 +34,12 @@ open a marked row, Escape to close.
   device that refuses it is asked Report Server ID, 0x11). *Find devices at other settings* asks every unit at every
   usual setting, after listening first and only while the plant's master is stopped, and names the
   devices set to another speed, parity or stop bits than the trunk.
-- **Workspace**: the site's lines and devices as a tree, the device list, a device's points from
-  its profile grouped by plant part, live every two seconds; the chosen point with its value, raw
+- **Devices**: the site's wires and devices in the navigation pane (a wire folds, marks devices set
+  unevenly and devices with problems, and chosen it lists its devices and can be removed), the
+  device list, a device's points from its profile as a quiet list grouped by plant part (bold only
+  for a fault or a value you changed; *All, Faults, Changed by you* and *Areas ▾* narrow it;
+  *More …* holds live every two seconds, the device's data, exports, compare and print; *Leave the
+  site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
   request, no reading across gaps, 06 for single registers). A device's details ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the

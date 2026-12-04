@@ -15,6 +15,7 @@ export default {
     await page.click("#next");
     await page.waitForSelector(".row.mpoints:has-text('Set frequency')");
 
+    await page.click("#more-menu");
     await page.click("[data-act=print-open]");
     await page.waitForSelector(".print-table");
     assert.equal(await page.isVisible(".side"), false, "modbusio's own frame is not printed");
@@ -33,6 +34,7 @@ export default {
     assert.ok(await page.isVisible(".side"));
     // the list's search narrows the page too
     await page.fill("#point-filter", "frequency");
+    await page.click("#more-menu");
     await page.click("[data-act=print-open]");
     assert.match(await page.textContent(".print-facts"), /"frequency": 2 von 3 Datenpunkten/);
     assert.equal(await page.locator(".print-table tbody tr:not(.print-group)").count(), 2);

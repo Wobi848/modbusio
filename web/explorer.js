@@ -89,7 +89,7 @@ function tableHtml(state) {
   const result = state.explorer.result;
   if (!result) {
     const choose = state.explorer.key ? "" : `<div class="actions"><button type="button" data-act="go" data-area="workspace">${t("ex.chooseDevice")}</button></div>`;
-    return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.emptyLead")}</p>${choose}</div>`;
+    return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.lead")} ${t("ex.emptyLead")}</p>${choose}</div>`;
   }
   const bits = isBits(state.explorer.area);
   const counting = state.explorer.changes;
@@ -162,7 +162,6 @@ function rawWriteHtml(state, row) {
 export function viewExplorer(state) {
   return {
     title: t("tab.explorer"),
-    lead: t("ex.lead"),
     next: null,
     html: `<div class="split"><section class="listwrap">${detailBorder()}${formHtml(state)}${tableHtml(state)}</section>${detailHtml(state)}</div>`,
   };

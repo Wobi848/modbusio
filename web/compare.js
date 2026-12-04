@@ -4,7 +4,8 @@
 import { h } from "./html.js";
 import { codeText, localNumber, t } from "./i18n.js";
 import { deviceName, selectedDevice, wrapView } from "./store.js";
-import { areaShort, groupPoints } from "./workspace.js";
+import { areaShort } from "./point-details.js";
+import { groupPoints } from "./point-views.js";
 
 const valueOf = (point) => (point?.reading?.error ? codeText(point.reading.error) : localNumber(point?.reading?.text ?? ""));
 

@@ -1,16 +1,18 @@
-// The workspace: the tree of the site (lines and their devices), the table of what is chosen
-// (the device list, or a device's points from its profile) and the details beside it.
+// The workspace: the table of what is chosen in the navigation pane (the device list, or a
+// device's points from its profile) and the details beside it.
 
 import { h } from "./html.js";
-import { RECORD_ICON, WATCH_ICON } from "./icons.js";
-import { listBorders } from "./panels.js";
+import { detailBorder } from "./panels.js";
+import { MORE_SEPARATOR, moreHtml } from "./more-menu.js";
+import { pointsHtml } from "./points.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { codeText, counted, currentLocale, localNumber, t } from "./i18n.js";
-import { noteStripsHtml, readingNotes } from "./notes.js";
+import { noteStripsHtml } from "./notes.js";
 import { excelHref } from "./excel.js";
 import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
 import { bytesText, refusalKey, runIndicatorKey } from "./server-id.js";
+import { shownPoints } from "./point-views.js";
 import { deviceName, deviceNameOnLine, readingText, registerView, selectedDevice } from "./store.js";
 
 export { areaShort };
@@ -46,64 +48,12 @@ export function lines(devices) {
   });
 }
 
-/** Points grouped by their group, those without one last. */
-export function groupPoints(points) {
-  const groups = new Map();
-  for (const point of points) {
-    const key = point.group || "";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(point);
-  }
-  return [...groups.entries()].sort(([a], [b]) => (a === "") - (b === "") || a.localeCompare(b));
-}
-
-/** Points whose name, group, address or unit holds every word of the filter. */
-export function filterPoints(points, filter) {
-  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return points;
-  return points.filter((point) => {
-    const text = `${point.name} ${point.group} ${areaShort(point.area)} ${point.address} ${point.unit} ${point.description}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-}
-
-function treeHtml(state) {
-  const site = !state.selected && !state.selectedLine;
-  const all = `<div class="node level-1${site ? " active" : ""}" role="treeitem" aria-selected="${site}" data-act="select-device" data-key=""><span class="label">${h(state.site.name)}</span><span class="end"><span class="count">${state.site.devices.length}</span></span></div>`;
-  const groups = lines(state.site.devices).map((group) => {
-    const open = !state.collapsed[group.line];
-    const devices = !open ? "" : group.devices.map((device, index) => {
-      const active = device.key === state.selected;
-      const failed = (state.readings[device.key]?.failed ?? 0) > 0 ? `<span class="chip err">${state.readings[device.key].failed}</span>` : "";
-      // set otherwise than most devices on its wire: that is worth seeing at once
-      // on a wire set unevenly every device says its setting; the ones off the usual stand out
-      const other = !group.mixed ? ""
-        : settingsOf(device) !== group.settings ? `<span class="chip warn" title="${t("tree.otherSettings")}">${h(settingsOf(device))}</span>`
-          : `<span class="hint mono">${h(settingsOf(device))}</span>`;
-      const last = index === group.devices.length - 1 ? " last" : "";
-      return `<div class="node level-3 branch${last}${active ? " active" : ""}" role="treeitem" aria-selected="${active}" data-act="select-device" data-key="${h(device.key)}"><span class="label">${h(deviceNameOnLine(device))}</span><span class="end">${other}${failed}<span class="count mono">${device.unit}</span></span></div>`;
-    }).join("");
-    const chosen = !state.selected && state.selectedLine === group.line;
-    const mixed = group.mixed ? `<span class="chip err" title="${t("tree.mixed")}">⚠ ${group.others}</span>` : "";
-    const toggle = `<button type="button" class="quiet twisty" data-act="toggle-line" data-line="${h(group.line)}" aria-expanded="${open}" aria-label="${open ? t("tree.close") : t("tree.open")}">${open ? "▾" : "▸"}</button>`;
-    return `<div class="node level-2 port${chosen ? " active" : ""}" role="treeitem" aria-expanded="${open}" aria-selected="${chosen}" data-act="select-line" data-line="${h(group.line)}">${toggle}<span class="label mono">${h(group.line)}</span><span class="end">${mixed || (group.settings ? `<span class="hint mono">${h(group.settings)}</span>` : "")}<span class="count">${group.devices.length}</span></span></div><div class="branches" role="group">${devices}</div>`;
-  }).join("");
-  return `<nav class="tree" role="tree" aria-label="${t("tree.label")}" data-keep="tree">${all}${groups}</nav>`;
-}
-
 const DEVICE_COLUMNS = {
   name: (device) => deviceNameOnLine(device),
   line: (device) => device.line,
   unit: (device) => device.unit,
   profile: (device) => device.profile_name,
   vendor: (device) => [device.vendor, device.product].filter(Boolean).join(" "),
-};
-
-const POINT_COLUMNS = {
-  name: (point) => point.name,
-  // by area, then by address as a number
-  address: (point) => `${areaShort(point.area)} ${String(point.address).padStart(5, "0")}`,
-  value: (point) => point.reading?.value ?? point.reading?.text,
 };
 
 /** A strip for each wire in `devices` whose devices are not all set alike, naming each one's setting. */
@@ -126,35 +76,57 @@ function deviceRow(state, device, wires) {
     <span class="cut">${device.profile_name ? h(device.profile_name) : `<span class="chip">${t("dev.noProfile")}</span>`}</span><span class="cut">${h(maker)}</span></div>`;
 }
 
+/** The devices on screen: those of the chosen wire, else all. */
+function listedDevices(state) {
+  const line = state.selectedLine;
+  return line ? state.site.devices.filter((device) => portOf(device) === line) : state.site.devices;
+}
+
 function devicesHtml(state) {
   const line = state.selectedLine;
-  const devices = line ? state.site.devices.filter((device) => portOf(device) === line) : state.site.devices;
-  const mixed = mixedStrips(devices);
-  const shown = `${mixed}${noteStripsHtml(state, state.scan.notes)}`;
+  const devices = listedDevices(state);
+  const shown = `${mixedStrips(devices)}${noteStripsHtml(state, state.scan.notes)}`;
   const strips = shown ? `<div class="strips">${shown}</div>` : "";
-  const toolbar = `<div class="toolbar"><div class="end">
-    <button type="button" class="quiet" data-act="add-device-menu" aria-expanded="${state.menu === "add-device"}">${t("dev.addByHand")}</button>
-    <span class="menu-host"><button type="button" id="export-menu" class="quiet" data-act="export-menu" aria-expanded="${state.menu === "export"}">${t("export")}</button>${exportMenu(state)}</span>
-    ${line ? `<button type="button" class="quiet" data-act="ask-remove-line">${t("dev.removeLine")}</button>` : ""}</div></div>
-    ${state.menu === "add-device" ? addDeviceHtml(state) : ""}
+  const above = `${state.menu === "add-device" ? addDeviceHtml(state) : ""}
     ${line && state.asking?.kind === "remove-line" ? `<div class="strips">${askHtml(t("dev.removeLineAsk", { line: h(line), n: devices.length }), t("dev.removeLineWhy"), [["remove-line", t("dev.removeLine")]])}</div>` : ""}`;
   if (!devices.length) {
-    return `<section class="listwrap">${listBorders()}${toolbar}${strips}<div class="empty"><h2>${t("dev.emptyTitle")}</h2><p>${t("dev.emptyLead")}</p>
+    return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="empty"><h2>${t("dev.emptyTitle")}</h2><p>${t("dev.emptyLead")}</p>
       <div class="actions"><button type="button" class="tonal" data-act="add-device-menu">${t("dev.addByHand")}</button></div></div></section>`;
   }
   const sort = state.sorts.devices;
   // each wire's usual setting, from all its devices, also when one line is shown
   const wires = new Map(lines(state.site.devices).map((group) => [group.line, group.settings]));
   const head = `<div class="row mdevices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.line"), "devices", "line", sort)}${sortHead(t("col.unit"), "devices", "unit", sort, "num")}${sortHead(t("col.profile"), "devices", "profile", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}</div>`;
-  return `<section class="listwrap">${listBorders()}${toolbar}${strips}<div class="rows" data-keep="devices" role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}</div></section>`;
+  return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="rows" data-keep="devices" role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}</div></section>`;
 }
 
-function exportMenu(state) {
-  if (state.menu !== "export") return "";
-  return `<div class="menu end exports" role="menu">
-    <a id="export-devices-csv" class="quiet" href="/api/devices.csv" download>${t("export.devicesCsv")}</a>
+/** What the site's device list offers beside its next step: add a device, the exports, remove the chosen wire. */
+function devicesMore(state) {
+  const exports = `<a id="export-devices-csv" class="quiet" href="/api/devices.csv" download>${t("export.devicesCsv")}</a>
     <a id="export-site-xlsx" class="quiet" href="${excelHref(state, "/api/site.xlsx")}" download>${t("export.siteXlsx")}</a>
-    <a id="export-site-json" class="quiet" href="/api/site.json" download>${t("export.siteFile")}</a></div>`;
+    <a id="export-site-json" class="quiet" href="/api/site.json" download>${t("export.siteFile")}</a>`;
+  const removing = state.selectedLine ? `${MORE_SEPARATOR}<button type="button" class="quiet" data-act="ask-remove-line">${t("dev.removeLine")}</button>` : "";
+  return moreHtml(state, `<button type="button" class="quiet" data-act="add-device-menu">${t("dev.addByHand")}</button>${MORE_SEPARATOR}${exports}${removing}`);
+}
+
+/** What an open device offers beside Read again: live values, its data, exports, compare, print. */
+function deviceMore(state, device) {
+  const reading = state.readings[device.key];
+  const live = reading ? `<button type="button" class="${state.live ? "tonal" : "quiet"}" data-act="toggle-live" aria-pressed="${state.live}">${t("pts.live")}: ${t(state.live ? "on" : "off")}</button>` : "";
+  const data = `<button type="button" class="quiet" data-act="open-device-detail">${t("dev.details")}</button>`;
+  const key = encodeURIComponent(device.key);
+  const exports = device.profile ? `${MORE_SEPARATOR}<a class="quiet" href="/api/points.csv?key=${key}" download>${t("export.pointsCsv")}</a>
+    <a class="quiet" href="${excelHref(state, `/api/points.xlsx?key=${key}`, [deviceName(device)])}" download>${t("export.pointsXlsx")}</a>` : "";
+  const compare = comparable(state, device).map((other) =>
+    `<button type="button" class="quiet" data-act="compare-start" data-key="${h(other.key)}">${t("compare.with")} ${h(deviceNameOnLine(other))}</button>`).join("");
+  const print = reading ? `<button type="button" class="quiet" data-act="print-open" title="${t("print.openHint")}">${t("print.open")}</button>` : "";
+  return moreHtml(state, `${live}${data}${exports}${compare || print ? MORE_SEPARATOR : ""}${compare}${print}`);
+}
+
+/** Read again beside More …, for the open device. */
+function deviceBar(state, device) {
+  const again = state.readings[device.key] ? `<button type="button" class="tonal" data-act="read-device">${t("pts.readAgain")}</button>` : "";
+  return `<span class="bar-acts">${again}${deviceMore(state, device)}</span>`;
 }
 
 function addDeviceHtml(state) {
@@ -243,46 +215,6 @@ function limitsText(limits) {
   return parts.join(" · ");
 }
 
-function pointRow(state, point) {
-  const active = point.name === state.selectedPoint ? " active" : "";
-  const reading = point.reading;
-  const failed = reading?.error ? " err" : "";
-  const value = reading?.error ? `<span class="chip err" title="${h(codeText(reading.error))}">${h(codeText(reading.error))}</span>` : `<span class="num">${h(localNumber(reading?.text ?? ""))}</span>`;
-  const watched = state.watch.some((item) => item.key === state.selected && item.point === point.name);
-  const recorded = state.recording.series.some((series) => series.device === state.selected && series.point === point.name);
-  const quick = (act, on, icon, label) => `<button type="button" class="quick${on ? " on" : ""}" data-act="${act}" aria-pressed="${on}" title="${label}" aria-label="${label}">${icon}</button>`;
-  const quicks = `<span class="quicks">${quick("quick-watch", watched, WATCH_ICON, t("quick.watch"))}${quick("quick-record", recorded, RECORD_ICON, t("quick.record"))}</span>`;
-  return `<div class="row mpoints${active}${failed}" data-act="select-point" data-point="${h(point.name)}" role="option" aria-selected="${Boolean(active)}">
-    <span class="name">${h(point.name)}</span><span class="mono cut">${areaShort(point.area)} ${point.address}</span>
-    <span class="value">${value}</span><span class="chips">${point.writable ? `<span class="chip">${t("pts.writable")}</span>` : ""}${watched ? `<span class="chip accent">${t("pts.watched")}</span>` : ""}${quicks}</span></div>`;
-}
-
-function pointsHtml(state, device) {
-  const reading = state.readings[device.key];
-  if (!device.profile) {
-    return `<section class="listwrap">${listBorders()}<div class="empty"><h2>${t("pts.noProfileTitle")}</h2><p>${t("pts.noProfileLead")}</p>
-      <div class="actions"><button type="button" data-act="explore-device">${t("dev.explore")}</button><button type="button" class="tonal" data-act="import-for-device">${t("dev.importList")}</button></div></div></section>`;
-  }
-  if (!reading) {
-    return `<section class="listwrap">${listBorders()}<div class="empty"><h2>${t("pts.notReadTitle")}</h2><p>${counted("pts.notReadLead", device.points)}</p>
-      <div class="actions"><button type="button" data-act="read-device">${t("dev.read")}</button></div></div></section>`;
-  }
-  const points = filterPoints(reading.points, state.pointFilter);
-  const toolbar = `<div class="toolbar"><button type="button" class="quiet phone-back" data-act="select-device" data-key="">← ${t("tab.workspace")}</button><input id="point-filter" type="search" placeholder="${t("pts.filter")}" value="${h(state.pointFilter)}" autocomplete="off">
-    <span class="hint">${t("pts.count", { n: points.length, all: reading.points.length })}${reading.readAt ? ` · ${t("pts.readAt", { time: reading.readAt.toLocaleTimeString(currentLocale(), { hour12: false }) })}` : ""}</span>
-    <div class="end"><button type="button" class="quiet narrow-only" data-act="open-device-detail">${t("dev.details")}</button><label class="check"><input type="checkbox" id="live" data-act="toggle-live"${state.live ? " checked" : ""}> ${t("pts.live")}</label>
-    <button type="button" class="quiet" data-act="print-open" title="${t("print.openHint")}">${t("print.open")}</button>
-    <button type="button" class="tonal" data-act="read-device">${t("pts.readAgain")}</button></div></div>`;
-  const shown = noteStripsHtml(state, readingNotes(reading));
-  const strips = shown ? `<div class="strips">${shown}</div>` : "";
-  const sort = state.sorts.points;
-  const head = `<div class="row mpoints head" role="row">${sortHead(t("col.name"), "points", "name", sort)}${sortHead(t("col.address"), "points", "address", sort)}${sortHead(t("col.value"), "points", "value", sort, "num")}<span></span></div>`;
-  // sorted within each group: the groups are the plant's parts and stay as they are
-  const rows = groupPoints(points).map(([group, members]) =>
-    `${group ? `<div class="row group" role="presentation"><span class="name">${h(group)}</span><span class="hint">${members.length}</span></div>` : ""}${sortRows(members, sort, POINT_COLUMNS).map((point) => pointRow(state, point)).join("")}`).join("");
-  return `<section class="listwrap">${listBorders()}${toolbar}${strips}<div class="rows" data-keep="points" role="listbox">${head}${rows || `<div class="empty"><p>${t("pts.none")}</p></div>`}</div></section>`;
-}
-
 /** A fold of the details: a button that names it and shows whether it is open. */
 function foldButton(state, name, label) {
   const open = Boolean(state.pointFolds[name]);
@@ -366,21 +298,35 @@ export function nextStep(state) {
   return null;
 }
 
+/** The facts of an open device in the title bar, in muted text: where, which profile, when read. */
+function deviceFacts(state, device) {
+  const reading = state.readings[device.key];
+  const profile = device.profile_name ? counted("ws.leadProfile", device.points, { profile: h(device.profile_name) }) : t("dev.noProfile");
+  const read = reading?.readAt ? t("pts.readAt", { time: reading.readAt.toLocaleTimeString(currentLocale(), { hour12: false }) }) : "";
+  const shown = reading ? shownPoints(state, device.key, reading.points).length : 0;
+  const some = reading && shown !== reading.points.length ? t("pts.count", { n: shown, all: reading.points.length }) : "";
+  return [device.name ? `${h(device.line)} · ${t("unit")} ${device.unit}` : "", profile, some, read].filter(Boolean).join(" · ");
+}
+
+/** The facts of the site's device list in the title bar: how many devices, or on the chosen wire. */
+function listFacts(state) {
+  const count = listedDevices(state).length;
+  if (state.selectedLine) return count === 1 ? t("ws.lineOne") : t("ws.lineMany", { n: count });
+  if (!count) return "";
+  return count === 1 ? t("side.oneDevice") : t("side.devices", { n: count });
+}
+
 export function viewWorkspace(state) {
   const device = selectedDevice();
   const table = device ? pointsHtml(state, device) : devicesHtml(state);
   const detail = device ? pointDetailHtml(state, device) : deviceDetailHtml(state);
-  const devices = state.site.devices.length;
-  const lead = device
-    ? [device.name ? `${h(device.line)} · ${t("unit")} ${device.unit}` : "", device.profile_name ? counted("ws.leadProfile", device.points, { profile: h(device.profile_name) }) : t("dev.noProfile")].filter(Boolean).join(" · ")
-    : devices === 0 ? t("ws.leadEmpty") : devices === 1 ? t("ws.leadOne") : t("ws.lead", { n: devices });
-  const line = !device && state.selectedLine;
-  const lineCount = line ? state.site.devices.filter((item) => portOf(item) === line).length : 0;
   return {
-    title: device ? deviceName(device) : line || state.site.name || t("tab.workspace"),
-    lead: line ? (lineCount === 1 ? t("ws.lineOne") : t("ws.lineMany", { n: lineCount })) : lead,
+    title: device ? deviceName(device) : state.selectedLine || state.site.name || t("tab.workspace"),
+    lead: device ? deviceFacts(state, device) : listFacts(state),
     next: nextStep(state),
-    html: `<div class="workspace">${treeHtml(state)}${table}${detail}</div>`,
+    bar: device ? deviceBar(state, device) : `<span class="bar-acts">${devicesMore(state)}</span>`,
+    phoneHead: Boolean(device),
+    html: `<div class="workspace">${table}${detail}</div>`,
   };
 }
 

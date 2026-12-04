@@ -1,4 +1,4 @@
-// Copied from bacnetio (web/menus.js), unchanged.
+// Copied from bacnetio (web/menus.js), adapted: the title bar's More … menu is placed too.
 // The menus of the toolbars open inside the work area, which cuts off what reaches past it: an open
 // menu is placed against the window instead, under its button, and is at most as tall as the room
 // down to the window's edge; the rest scrolls inside it.
@@ -8,9 +8,9 @@ const EDGE = 8;
 /** The gap between a button and its menu, as in bars.css. */
 const GAP = 4;
 
-/** Places the open menu of the work area under its button, inside the window. */
+/** Places the open menu of the work area or the title bar under its button, inside the window. */
 export function placeMenus() {
-  for (const menu of document.querySelectorAll("#work .menu-host > .menu")) {
+  for (const menu of document.querySelectorAll("#work .menu-host > .menu, #nextbar .menu-host > .menu")) {
     // a dialog on a phone has its own place already (layout.css)
     if (getComputedStyle(menu).position === "fixed") continue;
     const button = menu.parentElement.querySelector("button").getBoundingClientRect();
