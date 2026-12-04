@@ -9,6 +9,8 @@ import { attempt, deviceName, go, remember, render, selectedDevice, state, stopR
 
 const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "max"];
 const OPTIONAL_FIELDS = ["scale_register", "min", "max"];
+/** How many registers *Show in Registers* reads from the point's address: the point and what follows. */
+const SHOW_IN_REGISTERS_COUNT = 20;
 const isBits = (area) => area === "coil" || area === "discrete_input";
 
 /** A number as typed, with a decimal comma or point; NaN when it is none. */
@@ -222,6 +224,16 @@ export const profileActions = {
     if (device) state.explorer.key = device.key;
     if (!state.explorer.key && state.site.devices.length) state.explorer.key = state.site.devices[0].key;
     go("explorer");
+  },
+  "show-in-registers": async (element) => {
+    const device = selectedDevice();
+    if (!device) return;
+    const address = Number(element.dataset.address);
+    Object.assign(state.explorer, { key: device.key, area: element.dataset.area, start: String(address), count: String(SHOW_IN_REGISTERS_COUNT), result: null });
+    go("explorer");
+    await runExplore();
+    // runExplore clears the chosen row; the point's own register is the one to look at
+    if (state.explorer.result) { state.explorer.row = address; render(); }
   },
   explore: () => runExplore(),
   "read-again": () => startReadingAgain(),

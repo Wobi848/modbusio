@@ -214,6 +214,14 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 /* opens a part of the page below, so it stands apart from the switches */
 .detail .disclosure { display: flex; width: 100%; justify-content: space-between; margin: 4px 0 10px; }
+/* a point's details: sentence-case section heads, the address that copies, toggles that show their state */
+.detail.point-detail h3 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.dhead .sub { overflow-wrap: anywhere; }
+.copy { display: inline; height: auto; padding: 0 2px; border: 0; background: none; color: inherit; font-size: inherit; cursor: copy; text-decoration: underline dotted; }
+.copy:hover { color: var(--text); }
+.how-read { margin: 0 0 8px; overflow-wrap: anywhere; }
+.detail .toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }
+.detail .toggle[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; }
 .big { font-size: 40px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
 .big small, .big .unit { font-size: 16px; color: var(--muted); font-weight: 500; margin-left: 4px; }
 /* watch, record, properties: one row across the panel */
