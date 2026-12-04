@@ -75,8 +75,7 @@ a[href] { cursor: pointer; }
 .row .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .num { text-align: right; }
 .row .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-/* watch and record from the row: quiet until the row is pointed at, filled when on */
-.row:hover /* the name is the data and takes the room first; the vendor gives way (concept-hierarchy.md, 2) */
+/* the name is the data and takes the room first; the vendor gives way (concept-hierarchy.md, 2) */
 .row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 170px minmax(100px, 1fr) 80px; }
 .row.devices > :nth-child(4) { color: var(--muted); }
 .row.devices .objects { text-align: right; }

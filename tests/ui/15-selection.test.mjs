@@ -49,6 +49,12 @@ export default {
     await page.waitForSelector(".detail .dhead b:has-text('2 chosen')");
     await page.keyboard.press("Control+a");
     await page.waitForSelector(".detail .dhead b:has-text('3 chosen')");
+    // a search that hides chosen points: the details count, and act on, only the points shown
+    await page.fill("#point-filter", "frequency");
+    await page.waitForSelector(".detail .dhead b:has-text('2 chosen')");
+    await page.fill("#point-filter", "");
+    await page.waitForSelector(".detail .dhead b:has-text('3 chosen')");
+    await page.focus("#list-points");
     // filled in the accent while the list has the focus, grey when not
     const fill = () => page.$eval(".row.mpoints.active", (row) => getComputedStyle(row).backgroundColor);
     const accent = await page.evaluate(() => {

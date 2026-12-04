@@ -171,8 +171,12 @@ export async function recordChosen() {
   const points = chosenRows("points");
   if (!points.length) return;
   const on = !points.every((point) => isRecorded(device, point.name));
-  for (const point of points.filter((one) => isRecorded(device, one.name) !== on)) await setRecorded(device, point.name, on);
-  toast(t(on ? "sel.recorded" : "sel.unrecorded", { n: points.length }));
+  let failed = 0;
+  for (const point of points.filter((one) => isRecorded(device, one.name) !== on)) {
+    if (!(await setRecorded(device, point.name, on))) failed += 1;
+  }
+  // a refused one has shown its error already; the message counts only what was done
+  if (failed < points.length) toast(t(on ? "sel.recorded" : "sel.unrecorded", { n: points.length - failed }));
   render();
 }
 

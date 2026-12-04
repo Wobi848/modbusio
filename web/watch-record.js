@@ -19,4 +19,5 @@ export function setWatched(key, point, on) {
 export async function setRecorded(key, point, on) {
   const recording = await attempt(() => (on ? api.recordAdd(key, point) : api.recordRemove(key, point)));
   if (recording) state.recording = recording;
+  return Boolean(recording);
 }

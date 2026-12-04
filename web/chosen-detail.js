@@ -5,13 +5,19 @@ import { chosenIds } from "./choice.js";
 import { h, toggleButton } from "./html.js";
 import { t } from "./i18n.js";
 import { isBits, suggestedType } from "./point-details.js";
+import { shownPoints } from "./point-views.js";
 import { isRecorded, isWatched } from "./watch-record.js";
 
 const copyButton = `<button type="button" class="quiet" data-act="copy-rows">${t("ctx.copyRows")}</button>`;
 
-function pointsActions(state) {
+/** The chosen points the list shows: what *Watch*, *Record* and *Copy rows* act on, so what the details count. */
+function chosenShownPoints(state) {
   const names = new Set(chosenIds(state, "points"));
-  const points = (state.readings[state.selected]?.points ?? []).filter((point) => names.has(point.name));
+  return shownPoints(state, state.selected, state.readings[state.selected]?.points ?? []).filter((point) => names.has(point.name));
+}
+
+function pointsActions(state) {
+  const points = chosenShownPoints(state);
   const all = (isOn) => points.length > 0 && points.every((point) => isOn(state.selected, point.name));
   return `${toggleButton("watch-chosen", all(isWatched), t("pt.watch"))}${toggleButton("record-chosen", all(isRecorded), t("pt.record"))}${copyButton}`;
 }
@@ -33,7 +39,7 @@ function registersActions(state, count) {
 
 /** The details of a list with several rows chosen. */
 export function chosenHtml(state, list) {
-  const count = chosenIds(state, list).length;
+  const count = list === "points" ? chosenShownPoints(state).length : chosenIds(state, list).length;
   const { actions, extra = "" } = list === "points" ? { actions: pointsActions(state) }
     : list === "registers" ? registersActions(state, count)
       : { actions: copyButton };
