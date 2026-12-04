@@ -71,7 +71,7 @@ export default {
       "Apri {btn:tab.profiles} e premi {btn:prof.import}; scegli il file.",
       "Scegli in {btn:imp.device} un dispositivo di quel tipo: l’anteprima legge ora i suoi valori.",
       "Controlla {btn:imp.convention}: gli elenchi contano da 0, da 1, o scrivono 40001 per il primo holding register. Valori plausibili nell’anteprima mostrano quella giusta.",
-      "Premi {btn:imp.save}, poi assegna questo profilo al dispositivo nei suoi dettagli in Apparecchi.",
+      "Premi {btn:imp.save}, poi assegna questo profilo al dispositivo in {btn:dev.details} in Apparecchi.",
     ],
     causes: [
       "Ogni valore è spostato di un registro: la convenzione giusta è l’altra.",

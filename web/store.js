@@ -273,6 +273,8 @@ export function go(area) {
   // the explorer starts with the device chosen in the workspace, unless it shows another one's result
   if (area === "explorer" && state.selected && !state.explorer.result && !state.explorer.busy) state.explorer.key = state.selected;
   state.area = area;
+  // the device data are asked for on the spot; coming back to the list finds them closed
+  if (area !== "workspace") state.deviceDetailOpen = false;
   state.choice = {};
   state.contextMenu = null;
   state.siteSearch = "";

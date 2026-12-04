@@ -152,7 +152,8 @@ function deviceDetailHtml(state) {
   if (chosenIds(state, "devices").length > 1) return chosenHtml(state, "devices");
   // a device chosen with Ctrl or a tick box, in the list, shows its data as the one open does
   const device = selectedDevice() ?? state.site.devices.find((one) => one.key === chosenIds(state, "devices")[0]);
-  if (!device) return `<aside class="detail"><p class="hint">${t("dev.choose")}</p></aside>`;
+  // no column until something is chosen
+  if (!device) return "";
   const open = state.deviceDetailOpen ? " open" : "";
   const facts = [
     [t("dev.line"), `<span class="mono">${h(device.line)}</span>`],
@@ -171,6 +172,7 @@ function deviceDetailHtml(state) {
     ? askHtml(t("dev.removeAsk"), t("dev.removeWhy"), [["remove-device", t("dev.remove")]]) : "";
   return `<aside class="detail${open}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-point">← ${t("back")}</button>
+    <button type="button" class="quiet close-data" data-act="close-device-data">${t("dev.dataClose")}</button>
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub mono">${h(device.key)}</span></div>
     <label class="form-field">${t("dev.name")}<input id="device-name" data-device-name="${h(device.key)}" value="${h(device.name)}" placeholder="${h(device.product ?? "")}"></label>
     <label class="form-field">${t("col.profile")}${profileSelect(state, device)}</label>
@@ -273,7 +275,8 @@ function technicalHtml(state, device, point) {
 function pointDetailHtml(state, device) {
   if (chosenIds(state, "points").length > 1) return chosenHtml(state, "points");
   const point = state.readings[device.key]?.points.find((item) => item.name === state.selectedPoint);
-  if (!point) return deviceDetailHtml(state);
+  // no point chosen: no column, unless the device's own data were asked for (Device data)
+  if (!point) return state.deviceDetailOpen ? deviceDetailHtml(state) : "";
   const reading = point.reading;
   const watched = state.watch.some((item) => item.key === device.key && item.point === point.name);
   const recorded = state.recording.series.some((series) => series.device === device.key && series.point === point.name);

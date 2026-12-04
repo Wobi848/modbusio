@@ -71,7 +71,7 @@ export default {
       "Abre {btn:tab.profiles} y pulsa {btn:prof.import}; elige el archivo.",
       "Elige en {btn:imp.device} un dispositivo de ese tipo: la vista previa lee ahora sus valores.",
       "Comprueba {btn:imp.convention}: las listas cuentan desde 0, desde 1, o escriben 40001 para el primer registro de retención. Valores plausibles en la vista previa muestran la correcta.",
-      "Pulsa {btn:imp.save} y después asigna este perfil al dispositivo en sus detalles en Equipos.",
+      "Pulsa {btn:imp.save} y después asigna este perfil al dispositivo en {btn:dev.details} en Equipos.",
     ],
     causes: [
       "Cada valor está desplazado un registro: la otra convención es la correcta.",

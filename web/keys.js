@@ -98,6 +98,7 @@ function closeTopmost(typing) {
   // the choice of rows goes before the details, which stay open beside the list on a desktop
   else if (!typing && clearChoice()) return true;
   else if (state.selectedPoint) state.selectedPoint = null;
+  else if (state.deviceDetailOpen) state.deviceDetailOpen = false;
   else return false;
   return true;
 }

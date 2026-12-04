@@ -71,7 +71,7 @@ export default {
       "Ouvrez {btn:tab.profiles} et appuyez sur {btn:prof.import} ; choisissez le fichier.",
       "Choisissez sous {btn:imp.device} un appareil de ce type : l’aperçu lit ses valeurs maintenant.",
       "Vérifiez {btn:imp.convention} : les listes comptent à partir de 0, de 1, ou écrivent 40001 pour le premier registre de maintien. Des valeurs plausibles dans l’aperçu montrent la bonne.",
-      "Appuyez sur {btn:imp.save}, puis donnez ce profil à l’appareil dans ses détails dans Appareils.",
+      "Appuyez sur {btn:imp.save}, puis donnez ce profil à l’appareil dans {btn:dev.details} dans Appareils.",
     ],
     causes: [
       "Chaque valeur est décalée d’un registre : l’autre convention est la bonne.",

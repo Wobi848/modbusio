@@ -135,4 +135,10 @@
 /* from 1200 px the details stand beside the list instead of covering it */
 @media (min-width: 1200px) {
   .workspace { grid-template-columns: minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
+  /* Copied from bacnetio (web/css/layout.css): no column until something is chosen, so the list
+     takes the width and the border has nothing to move; the width the user dragged returns
+     with the column (panels.js keeps it as --detail-width) */
+  .workspace:not(:has(> .detail)) { grid-template-columns: minmax(0, 1fr); }
+  .workspace:not(:has(> .detail)) .resize[data-panel=detail] { display: none; }
+  .detail .close-data { display: inline-flex; margin-bottom: 8px; }
 }

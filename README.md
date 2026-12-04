@@ -24,6 +24,13 @@ with `?lang=fr|it|es`), keys `1`–`8` for the areas (`1`–`7` on Android), the
 to search the whole site, `f` to search the points, the arrow keys (Page Up/Down, Home, End) through the list on screen, Enter to
 open a marked row, Escape to close.
 
+The details column is there only while something is chosen: a point in the point list, a device
+chosen with Ctrl or a tick box in the device list. A device's own data (name, profile, *Compare
+with*, *Import register list …*, *Ask who it is*, *Report server ID*, what was learnt, *Remove from
+site*) open in the same column with a click on the device in the navigation (from 1200 px), with
+*More → Device data* and with the context menu; *Close* or Escape closes it. The width you dragged
+is remembered and returns when the column opens.
+
 Rows are chosen as in a file manager, in the points, the devices, the profile's points and the
 registers of the explorer: a click chooses a row, Ctrl+click adds or takes one away, Shift+click
 and Shift+arrows choose a range, Ctrl+A all shown, Escape clears the choice. A chosen row is filled
@@ -34,7 +41,7 @@ in the accent while its list has the focus and grey when not. With several chose
 word order the explorer suggests; nothing is written to the device). Without Ctrl and Shift (a
 phone) *More … → Choose several* turns on tick boxes. A right-click on a row, a group, a device or a
 wire (Shift+F10 or the menu key on the keyboard) opens a menu of what can be done there: *Open*,
-*Read again*, *Watch*, *Record*, *Change value …*, *Copy rows*, *Show in Registers*, *Device …*.
+*Read again*, *Watch*, *Record*, *Change value …*, *Copy rows*, *Show in Registers*, *Device data*.
 Every entry is also in a button or on a key: Ctrl+F searches the list, F5 reads again, Ctrl+C
 copies the chosen rows as tab-separated text, F2 *Change value …* (the same question behind the
 session unlock as the button; it never writes by itself).
@@ -56,7 +63,7 @@ session unlock as the button; it never writes by itself).
   *More …* holds *Live* (reads every two seconds), the device's data, exports, compare and print;
   *Leave the site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
-  request, no reading across gaps, 06 for single registers). A device's details ask *who it is*
+  request, no reading across gaps, 06 for single registers). A device's data ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
   additional data), read requests only.
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved
