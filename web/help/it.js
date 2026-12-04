@@ -106,6 +106,7 @@ export default {
       "La prima scrittura di una sessione chiede lo sblocco: {btn:unlock.allow}.",
       "Inserisci il valore e premi {btn:write.next}. modbusio mostra il valore vecchio e quello nuovo.",
       "Conferma con {btn:write.do}. Il valore riletto sta accanto al punto.",
+      "In {btn:tab.explorer}, holding register o coil vicini scelti: {btn:ex.write} li scrive in una richiesta, un valore per indirizzo o un valore tipizzato sui suoi registri; ogni indirizzo è una riga in {btn:tab.changed}.",
       "{btn:tab.changed} elenca ogni valore scritto, con quello precedente, per ripristinarlo.",
     ],
     causes: [

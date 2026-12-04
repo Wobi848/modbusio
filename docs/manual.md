@@ -99,7 +99,11 @@ session unlock as the button; it never writes by itself).
   logged first (without it nothing is written), the new one read back. **Changed by you** lists
   every write still standing, with *Put back* one or all, also after a restart; leaving the page
   while values stand asks first. Raw registers can be written from the explorer after a
-  confirmation naming the address.
+  confirmation naming the address. Several holding registers or coils chosen next to one another
+  go in one request (function 16 or 15): one value per address, or one typed value (u32, f32 …
+  in the word order chosen) over its registers; the confirmation lists each address with its old
+  and new value, and each address is a line of its own in *Changed by you*. At most 123 registers
+  or 1968 coils at once, as the standard allows.
 - **Watch list** across devices, **recording** every 5 s to 1 min as charts, CSV and Excel.
 - **Bus analyser**: a USB RS-485 adapter hung on a trunk in parallel hears the plant's own master
   without ever sending (the adapter's termination and bias off; modbusio sends nothing on that

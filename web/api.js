@@ -75,6 +75,7 @@ export const api = {
   session: () => call("GET", "/api/session"),
   setSession: (unlocked) => call("POST", "/api/session", { unlocked }),
   write: (request) => call("POST", "/api/write", request),
+  writeMany: (request) => call("POST", "/api/write-many", request),
   journal: () => call("GET", "/api/journal"),
   restore: (request) => call("POST", "/api/restore", request),
   recording: (after) => call("GET", after ? `/api/recording?after=${after}` : "/api/recording"),

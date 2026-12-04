@@ -4,10 +4,10 @@
 import { h } from "./html.js";
 import { localNumber, t } from "./i18n.js";
 
-/** A question with its reason and buttons; Cancel is always there. */
-export function askHtml(title, why, buttons) {
+/** A question with its reason and buttons, and what it is about below the reason; Cancel is always there. */
+export function askHtml(title, why, buttons, body = "") {
   const acts = buttons.map(([act, label, data = ""]) => `<button type="button" data-act="${act}"${data}>${h(label)}</button>`).join("");
-  return `<div class="ask" role="group"><b>${h(title)}</b><span>${why}</span>
+  return `<div class="ask" role="group"><b>${h(title)}</b><span>${why}</span>${body}
     <div class="actions">${acts}<button type="button" class="quiet" data-act="cancel-ask">${t("cancel")}</button></div></div>`;
 }
 

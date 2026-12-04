@@ -8,6 +8,7 @@ import { isBits, suggestedType } from "./point-details.js";
 import { shownPoints } from "./point-views.js";
 import { isRecorded, isWatched } from "./watch-record.js";
 import { chosenGateways } from "./gateway-units.js";
+import { writeManyHtml } from "./write-many.js";
 
 const copyButton = `<button type="button" class="quiet" data-act="copy-rows">${t("ctx.copyRows")}</button>`;
 
@@ -32,10 +33,18 @@ function addingHtml(state, count) {
     <div class="actions"><button type="button" data-act="save-selected">${t("sel.addGo", { n: count })}</button><button type="button" class="quiet" data-act="cancel-selected">${t("cancel")}</button></div></div>`;
 }
 
+/** *Write …* of the chosen holding registers or coils, as the details of one offer it. */
+function writeButton(state) {
+  const { area } = state.explorer;
+  if (area !== "holding_register" && area !== "coil") return "";
+  const asking = state.asking?.kind === "raw-write-many";
+  return `<button type="button" class="quiet" data-act="ask-raw-write-many"${asking ? " disabled" : ""}>${t("ex.write")}</button>`;
+}
+
 function registersActions(state, count) {
   const adding = state.explorer.addingMany;
   const button = `<button type="button" class="tonal" data-act="add-selected"${adding ? " disabled" : ""}>${t("sel.addToProfile")}</button>`;
-  return { actions: `${button}${copyButton}`, extra: adding ? addingHtml(state, count) : "" };
+  return { actions: `${button}${writeButton(state)}${copyButton}`, extra: adding ? addingHtml(state, count) : writeManyHtml(state) };
 }
 
 /** The units behind the chosen gateways, while gateways or their devices are among the chosen rows. */

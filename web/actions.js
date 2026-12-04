@@ -20,6 +20,7 @@ import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
 import { mapActions } from "./map-actions.js";
 import { pointActions } from "./point-actions.js";
+import { writeManyActions, writeManyField } from "./write-many-actions.js";
 import { chooseRow, clearChoice, selectionActions } from "./selection-actions.js";
 import { chosenGateways } from "./gateway-units.js";
 import { chosenIds } from "./choice.js";
@@ -210,6 +211,7 @@ export const actions = {
   ...mapActions,
   ...analyserActions,
   ...pointActions,
+  ...writeManyActions,
   ...selectionActions,
   ...leaveActions,
   go: (element) => go(element.dataset.area),
@@ -273,7 +275,7 @@ export const actions = {
   unlock: async () => {
     const session = await attempt(() => api.setSession(true));
     if (session) state.unlocked = session.unlocked;
-    if (state.asking?.kind === "write" || state.asking?.kind === "raw-write") state.asking.step = "value";
+    if (["write", "raw-write", "raw-write-many"].includes(state.asking?.kind)) state.asking.step = "value";
     render();
   },
   lock: async () => {
@@ -558,6 +560,8 @@ export function onField(element) {
     return true;
   }
   if (element.id === "write-value" && state.asking) { state.asking.value = element.value; return false; }
+  const writingMany = writeManyField(element);
+  if (writingMany !== null) return writingMany;
   if (element.id === "add-key") { state.addKey = element.value; return false; }
   if (element.id === "add-name") { state.addName = element.value; return false; }
   // kept as typed, so a redraw (the page starting, a live value) does not lose them

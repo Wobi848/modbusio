@@ -108,6 +108,7 @@ export default {
       "The first write of a session asks to unlock: {btn:unlock.allow}.",
       "Enter the value and press {btn:write.next}. modbusio shows the old and the new value.",
       "Confirm with {btn:write.do}. The value read back stands beside the point.",
+      "In {btn:tab.explorer}, holding registers or coils chosen next to one another: {btn:ex.write} writes them in one request, one value per address or one typed value over its registers; each address is a line in {btn:tab.changed}.",
       "{btn:tab.changed} lists every value you wrote, with the value before, to put it back.",
     ],
     causes: [
