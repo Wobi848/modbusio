@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use common::sim;
 use modbusio::diagnosis::Note;
+use modbusio::endpoint::Endpoint;
 use modbusio::scan::{self, Search};
 
 #[tokio::test]
@@ -274,5 +275,86 @@ async fn a_line_that_cannot_be_opened_is_said_once_with_why() {
     assert!(
         matches!(&notes[..], [Note::LineFailed { line, reason }] if line.starts_with("modbusio-no-such-port") && reason.starts_with("cannot open")),
         "{notes:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_units_behind_gateways_are_a_second_step_and_a_stop_keeps_what_was_found() {
+    let first = common::gateway_answering_after(Duration::from_millis(2)).await;
+    let second = common::gateway_answering_after(Duration::from_millis(2)).await;
+    let search = Arc::new(Search::default());
+    scan::search_gateways(
+        Arc::new(common::links()),
+        vec![first, second],
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    {
+        let report = search.report.lock().expect("report");
+        let found = |gateway: SocketAddr| -> Vec<u8> {
+            report
+                .devices
+                .iter()
+                .filter(|device| device.target.endpoint == Endpoint::Tcp(gateway))
+                .map(|device| device.target.unit)
+                .collect()
+        };
+        assert_eq!(found(first), [1, 2, 5], "{report:?}");
+        assert_eq!(found(second), [1, 2, 5]);
+        assert_eq!(
+            report.lines_searched.len(),
+            2,
+            "both asked to the end: {report:?}"
+        );
+    }
+
+    // a stop part way keeps the units found so far, and the gateway does not count as searched
+    let search = Arc::new(Search::default());
+    let stopping = search.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            if stopping.report.lock().expect("report").devices.len() >= 2 {
+                stopping
+                    .stop
+                    .store(true, std::sync::atomic::Ordering::SeqCst);
+                return;
+            }
+        }
+    });
+    scan::search_gateways(
+        Arc::new(common::links()),
+        vec![first],
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    let report = search.report.lock().expect("report");
+    assert!(report.devices.len() >= 2, "{report:?}");
+    assert!(report.lines_searched.is_empty());
+}
+
+#[tokio::test]
+async fn a_gateway_asked_for_part_of_its_units_still_counts_as_not_searched() {
+    let gateway = common::gateway_answering_after(Duration::from_millis(2)).await;
+    let search = Arc::new(Search::default());
+    scan::search_units(
+        Arc::new(common::links()),
+        Endpoint::Tcp(gateway),
+        1,
+        8,
+        Duration::from_millis(300),
+        0,
+        search.clone(),
+    )
+    .await;
+    let report = search.report.lock().expect("report");
+    assert!(!report.devices.is_empty(), "{report:?}");
+    assert!(
+        report.lines_searched.is_empty(),
+        "units 9 to 247 were never asked: {report:?}"
     );
 }

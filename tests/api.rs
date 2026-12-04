@@ -541,6 +541,89 @@ async fn a_search_of_the_units_behind_a_gateway_adds_them_to_the_site() {
     assert_eq!(site["devices"].as_array().expect("devices").len(), 3);
 }
 
+/// Waits until the search ends; its report.
+async fn finished_search(app: &axum::Router) -> Value {
+    for _ in 0..400 {
+        let report = call(app, "GET", "/api/scan", None).await.1;
+        if report["finished"] == true {
+            return report;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the search did not end");
+}
+
+#[tokio::test]
+async fn a_narrowed_search_names_a_gateway_and_its_units_are_searched_as_a_second_step() {
+    let app = app();
+    let gateway = common::gateway_answering_after(Duration::from_millis(2)).await;
+    let (status, refused) = call(&app, "POST", "/api/scan/gateways", Some(json!({}))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "no gateway yet: {refused}");
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/scan/tcp",
+        Some(json!({ "addresses": "127.0.0.1, 127.0.0.250-251", "port": gateway.port(), "timeout_ms": 300 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let report = finished_search(&app).await;
+    assert_eq!(report["hosts"][0]["gateway"], true, "{report}");
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    // the search stays fast: unit 1 answered, the units behind are not searched yet
+    assert_eq!(site["devices"].as_array().expect("devices").len(), 1);
+    assert_eq!(
+        site["gateways"],
+        json!([{ "address": gateway.to_string(), "units_searched": false }])
+    );
+
+    for (body, expected) in [
+        (json!({ "gateways": [] }), StatusCode::BAD_REQUEST),
+        (
+            json!({ "gateways": ["10.0.0.9:502"] }),
+            StatusCode::NOT_FOUND,
+        ),
+        (json!({ "retries": 6 }), StatusCode::BAD_REQUEST),
+    ] {
+        let (status, answer) = call(&app, "POST", "/api/scan/gateways", Some(body)).await;
+        assert_eq!(status, expected, "{answer}");
+    }
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/scan/gateways",
+        Some(json!({ "gateways": [gateway.to_string()], "timeout_ms": 300 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let report = finished_search(&app).await;
+    assert_eq!(
+        report["devices"].as_array().expect("devices").len(),
+        3,
+        "{report}"
+    );
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    let units: Vec<&str> = site["devices"]
+        .as_array()
+        .expect("devices")
+        .iter()
+        .filter_map(|device| device["key"].as_str())
+        .collect();
+    assert_eq!(units.len(), 3, "{site}");
+    assert_eq!(site["gateways"][0]["units_searched"], true);
+
+    // taking the gateway's wire off the site takes the gateway too
+    let (status, site) = call(
+        &app,
+        "POST",
+        "/api/devices/remove-line",
+        Some(json!({ "line": gateway.to_string() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{site}");
+    assert_eq!(site["gateways"], json!([]));
+}
+
 #[tokio::test]
 async fn report_server_id_is_shown_in_parts_and_kept_and_a_refusal_named() {
     let app = app();
@@ -602,6 +685,11 @@ async fn wrong_requests_are_refused_in_words() {
             json!({ "endpoint": "serial:COM3:fast:8E1" }),
         ),
         ("/api/scan/tcp", json!({ "subnet": "10.0.0.0/8" })),
+        ("/api/scan/tcp", json!({ "addresses": "10.0.0.40-20" })),
+        (
+            "/api/scan/tcp",
+            json!({ "subnet": "10.0.0.0/24", "addresses": "10.0.0.5" }),
+        ),
         ("/api/devices/add", json!({ "key": "10.0.0.1" })),
         (
             "/api/profiles",

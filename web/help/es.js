@@ -10,12 +10,14 @@ export default {
       "Elige {btn:search.adapter} que lleva a la instalación; {btn:search.subnet} se rellena a partir de él.",
       "Pulsa {btn:search.start}. Los dispositivos aparecen en la lista en cuanto responden.",
       "Elige un dispositivo. {btn:dev.read} lee sus puntos cuando tiene un perfil; {btn:dev.explore} muestra lo que contiene sin perfil.",
+      "Una pasarela muestra {btn:gw.notSearched}: {btn:gw.search} pregunta las unidades detrás de ella en segundo plano, de todas las pasarelas o de las elegidas; {btn:stop} conserva lo encontrado.",
     ],
     causes: [
       "No se encontró nada: comprueba el adaptador de red. Un portátil con wifi y cable tiene dos.",
       "La instalación usa otro puerto que el 502: introdúcelo en {btn:search.port}.",
       "Un dispositivo que responde a cada ID de unidad es una pasarela: ver {guide:gateway}.",
       "Falta un solo dispositivo: {btn:dev.addByHand} lo añade por su dirección.",
+      "Una instalación grande o varias subredes: {btn:search.foldNarrow} acepta {btn:search.addresses}, buscadas por partes; lo encontrado se añade a la instalación.",
     ],
   },
   gateway: {

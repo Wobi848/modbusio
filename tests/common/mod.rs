@@ -39,8 +39,14 @@ pub fn gateway_units() -> sim::Units {
 
 /// The gateway on TCP: units 1, 2, 5; others exception 0B after 50 ms.
 pub async fn gateway() -> SocketAddr {
+    gateway_answering_after(std::time::Duration::from_millis(50)).await
+}
+
+/// The gateway on TCP, saying after `wait` that a unit does not answer: a short wait asks all 247
+/// units behind it in a test's time.
+pub async fn gateway_answering_after(wait: std::time::Duration) -> SocketAddr {
     let (listener, address) = listener().await;
-    let units = gateway_units().behind_gateway(std::time::Duration::from_millis(50));
+    let units = gateway_units().behind_gateway(wait);
     tokio::spawn(sim::serve_tcp(listener, units, false));
     address
 }

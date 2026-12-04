@@ -42,7 +42,7 @@ fn site_view(site: &Site, profiles: &[Profile]) -> Value {
         .iter()
         .filter_map(|device| DeviceView::new(device, profiles))
         .collect();
-    json!({ "id": site.id, "name": site.name, "devices": devices })
+    json!({ "id": site.id, "name": site.name, "devices": devices, "gateways": site.gateways })
 }
 
 #[derive(Deserialize)]
@@ -290,13 +290,15 @@ pub async fn remove_line(
 ) -> Result<Json<Value>, ApiError> {
     {
         let mut site = state.site.lock().expect("site lock");
-        let before = site.devices.len();
+        let before = site.devices.len() + site.gateways.len();
         site.devices.retain(|device| {
             Target::parse_key(&device.key).map_or(true, |target| {
                 crate::scan::line_text(&target.endpoint) != request.line
             })
         });
-        if site.devices.len() == before {
+        site.gateways
+            .retain(|gateway| gateway.address != request.line);
+        if site.devices.len() + site.gateways.len() == before {
             return Err(ApiError::not_found(format!(
                 "no line {} on this site",
                 request.line

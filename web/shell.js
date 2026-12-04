@@ -180,6 +180,10 @@ function tcpFields(state) {
 /** What is set in the groups of a search, by each field's own default; the titles of the groups name it. */
 export function narrowParts(search) {
   const parts = [];
+  if (search.mode === "tcp") {
+    const addresses = search.addresses?.trim();
+    return addresses ? [t("search.foldAddresses", { addresses })] : [];
+  }
   if (search.from && search.from !== "1") parts.push(t("search.foldFirst", { unit: search.from }));
   if (search.to && search.to !== "247") parts.push(t("search.foldLast", { unit: search.to }));
   return parts;
@@ -194,6 +198,9 @@ export function slowParts(search) {
 
 const narrowFields = (state) => `<dl class="facts">${field(state, "search-from", t("search.from"), input("search-from", "from", state, "1"))}
     ${field(state, "search-to", t("search.to"), input("search-to", "to", state, "247"))}</dl>`;
+
+/** A TCP search narrowed to addresses, ranges and several subnets instead of one subnet. */
+const addressFields = (state) => `<dl class="facts">${field(state, "search-addresses", t("search.addresses"), input("search-addresses", "addresses", state, "10.0.0.21, 10.0.0.20-40"), t("search.addressesHint"))}</dl>`;
 
 function slowFields(state, timeoutHint) {
   const retries = state.search.mode === "serial" ? field(state, "search-retries", t("search.retries"), input("search-retries", "retries", state, "0")) : "";
@@ -300,7 +307,9 @@ export function dialogHtml(state) {
   if (state.menu !== "search") return "";
   const mode = state.search.mode;
   const fields = mode === "serial" ? serialFields(state) : mode === "gateway" ? gatewayFields(state) : tcpFields(state);
-  const groups = mode === "tcp" ? "" : foldedRangeFields(state, mode === "serial" ? "300" : "500");
+  const groups = mode === "tcp"
+    ? foldGroupHtml(state, "narrow", t("search.foldNarrow"), narrowParts(state.search), addressFields(state))
+    : foldedRangeFields(state, mode === "serial" ? "300" : "500");
   const lead = state.explanations ? `<p class="sub">${t(`search.lead.${mode}`)}</p>` : "";
   // Safety: never behind "Show explanations"; a second master on a serial line collides.
   const warning = mode === "serial" ? `<p class="line-warning" role="note">${t("search.lineWarning")}</p>` : "";

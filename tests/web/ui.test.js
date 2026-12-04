@@ -70,7 +70,12 @@ test("French, Italian and Spanish are drafts: loaded, not in the menu", () => {
 
 test("the search request is built from the dialog and refused where a field is wrong", () => {
   const base = { mode: "tcp", interface: "", subnet: "", port: "502", gateway: "", gatewayRtu: false, serialPort: "", baud: "9600", frame: "8E1", from: "1", to: "247", timeout: "", retries: "0" };
-  assert.deepEqual(searchRequest(base), { kind: "tcp", body: { subnet: undefined, interface: undefined, port: 502, timeout_ms: undefined } });
+  assert.deepEqual(searchRequest(base), { kind: "tcp", body: { subnet: undefined, addresses: undefined, interface: undefined, port: 502, timeout_ms: undefined } });
+  // the addresses are asked instead of the subnet
+  const narrowed = searchRequest({ ...base, subnet: "10.0.0.0/24", addresses: " 10.0.0.21, 10.0.0.30-40 " });
+  assert.equal(narrowed.body.addresses, "10.0.0.21, 10.0.0.30-40");
+  assert.equal(narrowed.body.subnet, undefined);
+  assert.equal(searchRequest({ ...base, subnet: "10.0.0.0/24" }).body.subnet, "10.0.0.0/24");
   assert.ok(searchRequest({ ...base, port: "70000" }).error);
   const gateway = searchRequest({ ...base, mode: "gateway", gateway: "10.0.0.9", gatewayRtu: true, to: "10" });
   assert.equal(gateway.body.endpoint, "rtu-tcp:10.0.0.9:502");

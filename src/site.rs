@@ -11,6 +11,19 @@ pub struct Site {
     pub name: String,
     #[serde(default)]
     pub devices: Vec<SiteDevice>,
+    /// The gateways a search found: the units behind them are a second step.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gateways: Vec<Gateway>,
+}
+
+/// A TCP host that answered for a unit it does not reach (exception 0A or 0B): a gateway.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Gateway {
+    /// `10.0.0.9:502`
+    pub address: String,
+    /// Whether every unit behind it was asked once.
+    #[serde(default)]
+    pub units_searched: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -67,6 +80,31 @@ impl Site {
         self.devices.push(device);
         true
     }
+
+    /// Keeps a gateway the search found, once.
+    pub fn add_gateway(&mut self, address: &str) {
+        if !self
+            .gateways
+            .iter()
+            .any(|gateway| gateway.address == address)
+        {
+            self.gateways.push(Gateway {
+                address: address.to_string(),
+                units_searched: false,
+            });
+        }
+    }
+
+    /// Marks the units behind a gateway of the site as searched.
+    pub fn gateway_searched(&mut self, address: &str) {
+        if let Some(gateway) = self
+            .gateways
+            .iter_mut()
+            .find(|gateway| gateway.address == address)
+        {
+            gateway.units_searched = true;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -78,7 +116,7 @@ mod tests {
         let mut site = Site {
             id: "a".into(),
             name: "A".into(),
-            devices: Vec::new(),
+            ..Site::default()
         };
         assert!(site.add(SiteDevice::new("tcp:10.0.0.5:502/1".into())));
         assert!(!site.add(SiteDevice::new("tcp:10.0.0.5:502/1".into())));
@@ -92,5 +130,22 @@ mod tests {
         )
         .expect("loads");
         assert_eq!(site.devices[0].limits, Limits::default());
+        assert!(site.gateways.is_empty());
+    }
+
+    #[test]
+    fn a_gateway_is_kept_once_and_marked_when_its_units_were_searched() {
+        let mut site = Site::default();
+        site.add_gateway("10.0.0.9:502");
+        site.add_gateway("10.0.0.9:502");
+        site.gateway_searched("10.0.0.9:502");
+        site.add_gateway("10.0.0.9:502");
+        assert_eq!(
+            site.gateways,
+            [Gateway {
+                address: "10.0.0.9:502".into(),
+                units_searched: true
+            }]
+        );
     }
 }

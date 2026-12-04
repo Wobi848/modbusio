@@ -15,6 +15,7 @@ import { askHtml, writeHtml } from "./asking.js";
 import { addressText, areaShort, rawText, readingsInOrders } from "./point-details.js";
 import { bytesText, refusalKey, runIndicatorKey } from "./server-id.js";
 import { shownPoints } from "./point-views.js";
+import { gatewayRowHtml, gatewayUnitsMenuHtml, listedGateways } from "./gateway-units.js";
 import { deviceName, deviceNameOnLine, readingText, registerView, selectedDevice } from "./store.js";
 
 export { areaShort };
@@ -91,7 +92,8 @@ function devicesHtml(state) {
   const strips = shown ? `<div class="strips">${shown}</div>` : "";
   const above = `${state.menu === "add-device" ? addDeviceHtml(state) : ""}
     ${line && state.asking?.kind === "remove-line" ? `<div class="strips">${askHtml(t("dev.removeLineAsk", { line: h(line), n: devices.length }), t("dev.removeLineWhy"), [["remove-line", t("dev.removeLine")]])}</div>` : ""}`;
-  if (!devices.length) {
+  const gateways = listedGateways(state.site, line);
+  if (!devices.length && !gateways.length) {
     return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="empty"><h2>${t("dev.emptyTitle")}</h2><p>${t("dev.emptyLead")}</p>
       <div class="actions"><button type="button" class="tonal" data-act="add-device-menu">${t("dev.addByHand")}</button></div></div></section>`;
   }
@@ -99,7 +101,7 @@ function devicesHtml(state) {
   // each wire's usual setting, from all its devices, also when one line is shown
   const wires = new Map(lines(state.site.devices).map((group) => [group.line, group.settings]));
   const head = `<div class="row mdevices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.line"), "devices", "line", sort)}${sortHead(t("col.unit"), "devices", "unit", sort, "num")}${sortHead(t("col.profile"), "devices", "profile", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}</div>`;
-  return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="rows${pickingClass(state)}" data-keep="devices" ${listAttributes("devices")} role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}</div></section>`;
+  return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="rows${pickingClass(state)}" data-keep="devices" ${listAttributes("devices")} role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}${gateways.map((gateway) => gatewayRowHtml(state, gateway)).join("")}</div></section>`;
 }
 
 /** *Choose several* in a More … menu: the tick boxes for choosing without Ctrl and Shift. */
@@ -331,7 +333,7 @@ export function viewWorkspace(state) {
     title: device ? deviceName(device) : state.selectedLine || state.site.name || t("tab.workspace"),
     lead: device ? deviceFacts(state, device) : listFacts(state),
     next: nextStep(state),
-    bar: device ? deviceBar(state, device) : `<span class="bar-acts">${devicesMore(state)}</span>`,
+    bar: device ? deviceBar(state, device) : `<span class="bar-acts">${gatewayUnitsMenuHtml(state, chosenIds(state, "devices"))}${devicesMore(state)}</span>`,
     phoneHead: Boolean(device),
     html: `<div class="workspace">${table}${detail}</div>`,
   };

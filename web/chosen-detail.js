@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 import { isBits, suggestedType } from "./point-details.js";
 import { shownPoints } from "./point-views.js";
 import { isRecorded, isWatched } from "./watch-record.js";
+import { chosenGateways } from "./gateway-units.js";
 
 const copyButton = `<button type="button" class="quiet" data-act="copy-rows">${t("ctx.copyRows")}</button>`;
 
@@ -37,12 +38,18 @@ function registersActions(state, count) {
   return { actions: `${button}${copyButton}`, extra: adding ? addingHtml(state, count) : "" };
 }
 
+/** The units behind the chosen gateways, while gateways or their devices are among the chosen rows. */
+function gatewaysButton(state) {
+  const n = chosenGateways(state.site, chosenIds(state, "devices")).length;
+  return n ? `<button type="button" class="tonal" data-act="gateway-units" data-which="chosen"${state.scan.finished ? "" : " disabled"}>${t("gw.searchChosen", { n })}</button>` : "";
+}
+
 /** The details of a list with several rows chosen. */
 export function chosenHtml(state, list) {
   const count = list === "points" ? chosenShownPoints(state).length : chosenIds(state, list).length;
   const { actions, extra = "" } = list === "points" ? { actions: pointsActions(state) }
     : list === "registers" ? registersActions(state, count)
-      : { actions: copyButton };
+      : { actions: `${gatewaysButton(state)}${copyButton}` };
   return `<aside class="detail ${state.selecting ? "sheet" : "open"} many" data-keep="chosen-detail"><button type="button" class="quiet back" data-act="clear-choice">← ${t("back")}</button>
     <div class="dhead"><b>${t("sel.chosen", { n: count })}</b><span class="sub">${t("sel.lead")}</span></div>
     <div class="actions">${actions}<button type="button" class="quiet" data-act="clear-choice">${t("sel.clear")}</button></div>${extra}

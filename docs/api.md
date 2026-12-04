@@ -39,9 +39,24 @@ Android; `problems` lists files that could not be read at the start.
 
 `GET /api/serial-ports` → `[{name, description, usb}]`, USB adapters first.
 
-`POST /api/scan/tcp` `{subnet?, interface?, port?, timeout_ms?}` starts a search of a subnet (the
-adapter's when `subnet` is left out; up to /22). `400` for a subnet too large or wrong, `409` while a
-search runs.
+`POST /api/scan/tcp` `{subnet?, addresses?, interface?, port?, timeout_ms?}` starts a search of a
+subnet (the adapter's when `subnet` is left out; up to /22). It stays fast: each host with the port
+open is asked for units 1, 255 and 0 and who it is, then the search ends. A host that answers for a
+unit it does not reach (exception 0A or 0B) is a gateway: it joins the site's `gateways` with its
+units not searched (`POST /api/scan/gateways`). `addresses` narrows the search to single addresses,
+ranges and subnets separated by commas (`10.0.0.21, 10.0.0.20-40, 10.0.1.0/24, 10.0.2.0/24`), at
+most 4096 addresses, instead of a subnet; what it finds adds to the site. `400` for a subnet or an
+address too large or wrong, or for `subnet` and `addresses` both, `409` while a search runs.
+
+`POST /api/scan/gateways` `{gateways?, timeout_ms?, retries?}` is the second step of a search: it
+asks units 1–247 behind these gateways (`["10.0.0.9:502"]`), or behind all of the site's when
+`gateways` is left out. Gateways on different hosts are asked at the same time, those on one host
+one after the other; a slow serial line only gets slower with every request more on it. It runs in
+the background as a search: `GET /api/scan` shows phase `gateways` with `done` of `total` units,
+then `identify`; `POST /api/scan/stop` ends it, and the units found so far stay. A gateway asked to
+its last unit counts as `units_searched` in the site. `400` for an empty `gateways` or more than 5
+`retries`, `404` for a gateway the site does not have, `409` when the site has no gateway or while
+a search runs.
 
 `POST /api/scan/units` `{endpoint, from?, to?, timeout_ms?, retries?}` asks units `from`–`to` (1–247)
 on one line: `tcp:IP:PORT` (a gateway), `rtu-tcp:IP:PORT`, `serial:PORT:SPEED:FRAME`.
@@ -76,7 +91,9 @@ and writes there fail with `not sent`: modbusio sends nothing on a trunk it list
 ## Sites and devices
 
 `GET /api/site` → `{id, name, devices: [{key, name, kind, line, unit, profile, profile_name, points,
-vendor, product, revision, server_id, limits}]}`. `limits` is what modbusio learnt: `{most_registers,
+vendor, product, revision, server_id, limits}], gateways: [{address, units_searched}]}`. `gateways`
+are the gateways a search found; `units_searched` is false until every unit behind it was asked
+(`POST /api/scan/gateways`, or `POST /api/scan/units` with its `tcp:` line). `limits` is what modbusio learnt: `{most_registers,
 most_bits, no_holes, single_register_write}`. `server_id` is what Report Server ID (0x11) told in
 one line: the server ID and the additional data, each as text where printable and longer than one byte, else hex
 (`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02.
@@ -109,7 +126,7 @@ either way. `409` when the device is on it already.
 `POST /api/devices/remove` `{key}` → the site. Nothing changes in the device.
 
 `POST /api/devices/remove-line` `{line}` removes every device of one line (`line` as the site gives
-it, `COM3 9600 8E1`) → the site; `404` when no device is on that line. Nothing changes in the
+it, `COM3 9600 8E1`), and a gateway of that address → the site; `404` when nothing is on that line. Nothing changes in the
 devices.
 
 `POST /api/devices/identify` `{key}` asks Read Device Identification (43/14) →

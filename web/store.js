@@ -32,7 +32,7 @@ export const state = {
   /** Which notes show their technical text, by `noteKey`. */
   noteDetails: [],
   search: {
-    mode: "tcp", interface: "", subnet: "", port: "502",
+    mode: "tcp", interface: "", subnet: "", addresses: "", port: "502",
     gateway: "", gatewayRtu: false,
     serialPort: "", baud: "9600", frame: "8E1",
     from: "1", to: "247", timeout: "", retries: "0",

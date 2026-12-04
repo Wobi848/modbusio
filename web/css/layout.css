@@ -41,6 +41,12 @@
   .nextbar:not(:has(#next, .bar-acts)) { display: none; }
   #next { flex: 1; justify-content: center; }
   .next-acts { flex: 1; justify-content: flex-end; }
+  /* the units behind gateways take a line of their own above More … and the next step */
+  .next-acts:has(.gateway-units) { flex-wrap: wrap; }
+  .bar-acts:has(.gateway-units) { flex: 1 1 100%; }
+  .gateway-units { flex: 1; min-width: 0; }
+  /* the long words (French, Italian) wrap instead of running off the screen */
+  .gateway-units > button { width: 100%; justify-content: center; white-space: normal; height: auto; min-height: 36px; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
   .toolbar .end { margin-left: 0; order: 2; }

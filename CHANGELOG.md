@@ -4,6 +4,11 @@
 
 ### Changed
 
+- The network search stays fast and ends: gateways show *units not searched*, and *Search units
+  behind gateways* (all or the chosen ones) asks the units behind them in the background, with
+  progress and *Stop* in the status bar. *Narrow the search → Only these addresses* takes addresses,
+  ranges and several subnets (`10.0.0.21`, `10.0.0.20-40`, `10.0.1.0/24, 10.0.2.0/24`). Sites keep
+  their gateways; older site files load as before.
 - On a phone the areas are one button *Areas* with the current area's name; its list holds every
   area and *Settings* and *Help* in words. The point list's views (*All*, *Faults*, *Changed*) are a
   select field there.

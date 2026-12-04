@@ -6,6 +6,7 @@ import { actions, readDevice } from "./actions.js";
 import { canChangeValue, changeValue } from "./change-value.js";
 import { chosenIds } from "./choice.js";
 import { SEPARATOR } from "./context-menu.js";
+import { chosenGateways } from "./gateway-units.js";
 import { cursorRow } from "./cursor.js";
 import { t } from "./i18n.js";
 import { chooseGroup, chooseRow, chosenRows, copyRows, currentList, recordChosen, watchChosen } from "./selection-actions.js";
@@ -63,12 +64,15 @@ function deviceItems(keys) {
   const one = keys.length === 1;
   const device = () => state.site.devices.find((item) => item.key === keys[0]);
   const open = () => actions["select-device"]({ dataset: { key: keys[0] } });
+  const gateways = chosenGateways(state.site, keys).length;
+  const behindGateways = gateways ? [{ label: t("gw.searchChosen", { n: gateways }), disabled: () => !state.scan.finished, run: () => actions["gateway-units"]({ dataset: { which: "chosen" } }) }, SEPARATOR] : [];
   return [
-    { label: t("ctx.open"), hint: "Enter", disabled: () => !one, run: open },
+    ...behindGateways,
+    { label: t("ctx.open"), hint: "Enter", disabled: () => !one || !device(), run: open },
     { label: t("pts.readAgain"), disabled: () => !one || !device()?.profile, run: () => { open(); return readDevice(); } },
     SEPARATOR,
     copyRowsItem,
-    { label: t("dev.details"), disabled: () => !one, run: () => { open(); actions["open-device-detail"](); } },
+    { label: t("dev.details"), disabled: () => !one || !device(), run: () => { open(); actions["open-device-detail"](); } },
   ];
 }
 

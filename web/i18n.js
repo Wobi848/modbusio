@@ -16,6 +16,8 @@ const STORAGE_KEY = "modbusio.language";
 /** Server errors by pattern; each language names the key's text with $1, $2 for the parts. */
 const ERROR_PATTERNS = [
   [/^a search is running; stop it first$/, "searchRunning"],
+  [/^give a subnet or addresses, not both$/, "subnetOrAddresses"],
+  [/^give at least one address, range or subnet$/, "noAddresses"],
   [/^the bus analyser listens on (.+); stop it first$/, "analyserListens"],
   [/^not a pcapng or pcap file$/, "notCapture"],
   [/^(.+) holds no RTU frames \((\d+) packets of other kinds\)$/, "noRtuFrames"],
@@ -30,6 +32,9 @@ const ERROR_PATTERNS = [
   [/^(.+) is not marked writable in the profile$/, "notWritable"],
   [/^(.+) is not a subnet like 192\.168\.10\.0\/24$/, "notSubnet"],
   [/^(.+) is too large to ask address by address .*$/, "subnetTooLarge"],
+  [/^(.+) is not an address like 10\.0\.0\.21 or a range like 10\.0\.0\.20-40$/, "notAddressOrRange"],
+  [/^(.+): the first address is above the last$/, "rangeBackwards"],
+  [/^at most (\d+) addresses in one search: .*$/, "mostAddresses"],
   [/^no permission to open (\S+): .*$/, "permission"],
   [/^cannot open the connection: (\S+) is used by another program.*$/, "portUsed"],
   [/^cannot open the connection: (.*)$/, "cannotOpen"],

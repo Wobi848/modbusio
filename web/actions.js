@@ -19,7 +19,9 @@ import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
 import { pointActions } from "./point-actions.js";
-import { clearChoice, selectionActions } from "./selection-actions.js";
+import { chooseRow, clearChoice, selectionActions } from "./selection-actions.js";
+import { chosenGateways } from "./gateway-units.js";
+import { chosenIds } from "./choice.js";
 import { isRecorded, isWatched, setRecorded, setWatched } from "./watch-record.js";
 
 export async function loadSite() {
@@ -45,7 +47,10 @@ export function searchRequest(search) {
   if (search.mode === "tcp") {
     const port = number(search.port, 502);
     if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: t("search.badPort") };
-    return { kind: "tcp", body: { subnet: search.subnet.trim() || undefined, interface: search.interface || undefined, port, timeout_ms: timeout } };
+    // the addresses are asked instead of the subnet
+    const addresses = search.addresses?.trim() || undefined;
+    const subnet = addresses ? undefined : search.subnet.trim() || undefined;
+    return { kind: "tcp", body: { subnet, addresses, interface: search.interface || undefined, port, timeout_ms: timeout } };
   }
   const from = number(search.from, 1);
   const to = number(search.to, 247);
@@ -115,6 +120,14 @@ async function startSearch(start, keepDialog = false) {
   state.scan = { ...state.scan, finished: false, phase: "", done: 0, total: 0 };
   render();
   await attempt(pollScan);
+}
+
+/** The second step of a search: the units behind these gateways, or behind all with none given.
+ * The wait per answer is the search settings' when one is set there. */
+function searchGateways(gateways) {
+  const timeout = String(state.search.timeout).trim();
+  const body = { gateways: gateways ?? undefined, timeout_ms: timeout ? Number(timeout) : undefined };
+  return startSearch(() => api.scanGateways(body));
 }
 
 /** Reads the chosen device's points and keeps them for the table. */
@@ -243,6 +256,9 @@ export const actions = {
     showLineResult();
   },
   "stop-search": () => attempt(api.stopScan),
+  "gateway-units-menu": () => { state.menu = state.menu === "gateway-units" ? null : "gateway-units"; render(); },
+  "gateway-units": (element) => searchGateways(element.dataset.which === "chosen" ? chosenGateways(state.site, chosenIds(state, "devices")) : null),
+  "choose-row": (element) => chooseRow(element),
   "other-settings-ask": () => askOtherSettings(),
   "other-settings": () => {
     const request = otherSettingsRequest(state.search);

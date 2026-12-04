@@ -268,6 +268,7 @@ pub fn new_site(name: &str, taken: &[Site]) -> Site {
         id,
         name: name.into(),
         devices: Vec::new(),
+        gateways: Vec::new(),
     }
 }
 
