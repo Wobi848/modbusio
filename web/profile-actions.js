@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { parseStates } from "./profiles.js";
 import { refreshSession } from "./session.js";
+import { showNotesAgain } from "./notes.js";
 import { startReadingAgain } from "./explore-again.js";
 import { attempt, deviceName, go, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 
@@ -69,6 +70,7 @@ async function runExplore() {
     return;
   }
   forgetReadingAgain();
+  showNotesAgain(state);
   explorer.busy = true;
   explorer.row = null;
   explorer.adding = null;

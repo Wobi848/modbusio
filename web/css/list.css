@@ -38,6 +38,11 @@
 .strip { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
 .strip.err { border-left-color: var(--err); background: var(--err-soft); }
 .strip.info { border-left-color: var(--accent); background: var(--accent-soft); }
+.strip.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.strip.note .note-line { flex: 1 1 24em; min-width: 0; }
+.strip.note .note-acts { display: flex; gap: 8px; }
+.strip.note .note-acts button { padding: 3px 10px; font-size: 12.5px; }
+.strip.note .note-technical { flex: 1 0 100%; margin: 0; padding-top: 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .rows { flex: 1; min-height: 0; overflow: auto; outline: none; }
 .row {
   display: grid; align-items: center; gap: 10px;
@@ -177,7 +182,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 /* views inside views: the plant view of a device can be several steps deep */
 .node.level-4 { padding-left: 56px; }
 .node.level-5 { padding-left: 66px; }
-.node.heading { cursor: default; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.node.heading { cursor: default; color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .node.heading:hover { background: none; }
 .node.tree-note { display: block; margin: 0; cursor: default; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .node.tree-note:hover { background: none; }
@@ -187,7 +192,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .times dt { font-weight: 600; }
 .time-change { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .dates { margin: 0; padding-left: 18px; }
-.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; height: auto; }
+.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 650; cursor: pointer; height: auto; }
 .section-toggle:hover { color: var(--text); }
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
@@ -204,7 +209,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .dhead { display: grid; gap: 2px; margin-bottom: 10px; }
 .dhead b { font-size: 17px; letter-spacing: -.01em; overflow-wrap: anywhere; }
 /* sections in the detail area: small heading on a line, so that you see the structure */
-.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */
 .detail h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 650; }
 .facts { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
@@ -215,7 +220,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 /* opens a part of the page below, so it stands apart from the switches */
 .detail .disclosure { display: flex; width: 100%; justify-content: space-between; margin: 4px 0 10px; }
 /* a point's details: sentence-case section heads, the address that copies, toggles that show their state */
-.detail.point-detail h3 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.detail.point-detail h3 { font-size: 13px; }
 .dhead .sub { overflow-wrap: anywhere; }
 .copy { display: inline; height: auto; padding: 0 2px; border: 0; background: none; color: inherit; font-size: inherit; cursor: copy; text-decoration: underline dotted; }
 .copy:hover { color: var(--text); }

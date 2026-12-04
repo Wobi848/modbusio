@@ -113,12 +113,22 @@ export function counted(key, n, values = {}) {
   return n === 1 ? t(`${key}One`, values) : t(key, { ...values, n });
 }
 
-/** A note from the server ({code, ...values, text}) in the current language. */
+/** A note's text with its values; a reason is a server error, in the page's language where it is a known one. */
+function fillNote(text, note) {
+  return text.replace(/\{(\w+)\}/g, (_, name) => (name === "reason" ? errorText(note[name] ?? "") : name === "cause" ? codeText(note[name]) : note[name] ?? ""));
+}
+
+/** A note from the server ({code, ...values, text}) in the current language, whole. */
 export function noteText(note) {
   const own = file().notes[note.code];
-  if (!own) return note.text;
-  // a reason is a server error: in the page's language where it is a known one
-  return own.replace(/\{(\w+)\}/g, (_, name) => (name === "reason" ? errorText(note[name] ?? "") : note[name] ?? ""));
+  return own ? fillNote(own, note) : note.text;
+}
+
+/** The one line of a note: what happened and what to do; null when the whole text already is that. */
+// Copied from bacnetio (web/i18n.js), adapted: Modbus notes keep their reason in `reason`.
+export function noteLine(note) {
+  const own = file().noteLines[note.code];
+  return own ? fillNote(own, note) : null;
 }
 
 /** An error message from the server in the current language; unknown ones stay English. */
