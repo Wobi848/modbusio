@@ -12,6 +12,7 @@ import { RATES, deviceName, registerView } from "./store.js";
 import { areaShort, chooseSeveralButton } from "./workspace.js";
 import { isBits } from "./point-details.js";
 import { markedFor } from "./explore-again.js";
+import { mapHtml } from "./device-map.js";
 
 export const EXPLORE_AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 export const ORDERS = ["ABCD", "CDAB", "BADC", "DCBA"];
@@ -30,7 +31,7 @@ function formHtml(state) {
     <label class="form-field">${t("ex.start")}<input id="explore-start" data-explorer="start" class="mono" inputmode="numeric" value="${h(explorer.start)}"></label>
     <label class="form-field">${t("ex.count")}<input id="explore-count" data-explorer="count" class="mono" inputmode="numeric" value="${h(explorer.count)}"></label>
     ${isBits(explorer.area) ? "" : `<label class="form-field">${t("ex.order")}<select id="explore-order" data-explorer="order">${orders}</select></label>`}
-    <div class="end"><button type="button" data-act="explore"${explorer.busy || !explorer.key ? " disabled" : ""}>${explorer.busy ? t("ex.busy") : t("ex.go")}</button>${againHtml(explorer)}</div></div>`;
+    <div class="end"><button type="button" data-act="explore"${explorer.busy || !explorer.key ? " disabled" : ""}>${explorer.busy ? t("ex.busy") : t("ex.go")}</button>${againHtml(explorer)}${mapButtonHtml(explorer)}</div></div>`;
 }
 
 const seconds = (every) => t("ex.seconds", { seconds: localNumber(every) });
@@ -55,6 +56,19 @@ function againStrips(explorer) {
     ...(failure ? [`<div class="strip err" data-strip="again-failing">${t("ex.againFailing", { reason: h(failure) })}</div>`]
       : run.missed ? [`<div class="strip">${t("ex.againMissed", { count: run.missed })}</div>`] : []),
   ];
+}
+
+/** *Map the device*: off while a map runs or no device is chosen. */
+function mapButtonHtml(explorer) {
+  const running = explorer.map && !explorer.map.finished;
+  return `<button type="button" class="tonal" data-act="map-device"${running || !explorer.key ? " disabled" : ""}>${t("ex.mapGo")}</button>`;
+}
+
+/** The device a map is of, as the device list names it. */
+function mappedDeviceText(state) {
+  const key = state.explorer.map?.key ?? state.asking?.key;
+  const device = state.site.devices.find((item) => item.key === key);
+  return device ? deviceName(device) : key ?? "";
 }
 
 const pair = (row, order) => row.pairs?.find((reading) => reading.order === order);
@@ -92,6 +106,7 @@ function rowHtml(state, row) {
 function tableHtml(state) {
   const result = state.explorer.result;
   if (!result) {
+    if (state.explorer.map) return "";
     const choose = state.explorer.key ? "" : `<div class="actions"><button type="button" data-act="go" data-area="workspace">${t("ex.chooseDevice")}</button></div>`;
     return `<div class="empty"><h2>${t("ex.emptyTitle")}</h2><p>${t("ex.lead")} ${t("ex.emptyLead")}</p>${choose}</div>`;
   }
@@ -168,7 +183,7 @@ export function viewExplorer(state) {
   return {
     title: t("tab.explorer"),
     next: null,
-    html: `<div class="split"><section class="listwrap">${detailBorder()}${formHtml(state)}${tableHtml(state)}</section>${detailHtml(state)}</div>`,
+    html: `<div class="split"><section class="listwrap">${detailBorder()}${formHtml(state)}${mapHtml(state, EXPLORE_AREAS, mappedDeviceText(state))}${tableHtml(state)}</section>${detailHtml(state)}</div>`,
   };
 }
 

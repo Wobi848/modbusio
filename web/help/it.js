@@ -87,6 +87,7 @@ export default {
     steps: [
       "Scegli il dispositivo in Apparecchi e premi {btn:dev.explore}.",
       "Imposta {btn:ex.area}, {btn:ex.start} e {btn:ex.count}, poi {btn:ex.go}.",
+      "Senza elenco, {btn:ex.mapGo} mostra prima dove l’apparecchio tiene dati nelle quattro aree; {btn:ex.mapOpen} esplora un intervallo. Su una linea seriale o tramite un gateway dice prima quanto tempo richiede.",
       "{btn:ex.againGo} rilegge i registri trovati al ritmo di {btn:ex.every}; un valore cambiato viene segnato e contato.",
       "Scegli un registro che cambia con qualcosa di noto (una temperatura, un contatore).",
       "Prova {btn:ex.order} finché un valore a 32 bit è plausibile; i valori senza senso sono attenuati.",

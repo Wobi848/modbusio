@@ -18,6 +18,7 @@ import { refreshFoldTitles } from "./shell.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
+import { mapActions } from "./map-actions.js";
 import { pointActions } from "./point-actions.js";
 import { chooseRow, clearChoice, selectionActions } from "./selection-actions.js";
 import { chosenGateways } from "./gateway-units.js";
@@ -206,6 +207,7 @@ const pointOf = (name) => state.readings[state.selected]?.points.find((point) =>
 
 export const actions = {
   ...profileActions,
+  ...mapActions,
   ...analyserActions,
   ...pointActions,
   ...selectionActions,
