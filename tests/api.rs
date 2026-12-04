@@ -1342,3 +1342,51 @@ async fn map_the_device_asks_first_on_a_slow_line_then_lists_the_ranges() {
     let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": "nothing" }))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn a_map_ends_when_its_device_is_taken_off_the_site() {
+    let app = app();
+    // a slow device, so the map is still running when it is taken off
+    let (listener, address) = common::listener().await;
+    let slow = common::sim::Device {
+        most_registers: 125,
+        delay: Duration::from_millis(5),
+        ..common::sim::Device::default()
+    };
+    tokio::spawn(common::sim::serve_tcp(
+        listener,
+        common::sim::Units::new(vec![(1, slow)]),
+        false,
+    ));
+    let key = format!("tcp:{address}/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/add",
+        Some(json!({ "key": key, "name": "Slow" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/remove",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let report = loop {
+        let (_, report) = call(&app, "GET", "/api/map", None).await;
+        if report["finished"] == true {
+            break report;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(report["stopped"]["code"], "device_removed");
+    assert_eq!(report["stopped_by_user"], false);
+    assert!(report["done"].as_u64() < report["total"].as_u64());
+    let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
+    assert_eq!(status, StatusCode::OK, "the next map can start");
+}
