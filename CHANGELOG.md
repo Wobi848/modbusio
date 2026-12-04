@@ -49,6 +49,11 @@
 
 ### Added
 
+- Several raw holding registers or coils chosen next to one another in *Registers* are written in one
+  request (function 16 or 15), behind the unlock, with a confirmation listing each address with its
+  old and new value; each address is a line of its own in *Changed by you*. A write still under way
+  when modbusio stopped is read back at the next start; where the device cannot be read it stands
+  marked *maybe written* and can be put back.
 - *Direction by RTS* for serial adapters that do not switch between sending and receiving by
   themselves: *Search settings → Serial line → Adapter*, or *More …* of the line, with the delays
   before and after sending; off by default. It is kept per serial port, so turning it on changes no
