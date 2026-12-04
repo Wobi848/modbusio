@@ -27,6 +27,7 @@ import { checkForUpdate } from "./update.js";
 import { installPanels } from "./panels.js";
 import { installColumns } from "./columns.js";
 import { watchSearchChoices } from "./adapter-actions.js";
+import { pollTraffic } from "./traffic-actions.js";
 import "./keys.js";
 import "./chart-pointer.js";
 
@@ -154,6 +155,7 @@ async function tick() {
       }
     }
     if (state.area === "analyser" || state.analyser.heard?.running) await pollAnalyser();
+    if (state.area === "settings") await pollTraffic();
     if (state.capture.running && ticks % 2 === 0) {
       state.capture = await api.capture();
       render();

@@ -1434,6 +1434,133 @@ async fn the_search_at_other_settings_sends_nothing_while_another_master_talks()
 }
 
 #[tokio::test]
+async fn delays_of_a_direction_by_rts_beyond_a_second_are_refused() {
+    let app = app();
+    for (route, body) in [
+        (
+            "/api/scan/other-settings",
+            json!({ "port": "COM3", "baud": 19200, "frame": "8E1", "rts": { "before_ms": 1001, "after_ms": 0 } }),
+        ),
+        (
+            "/api/scan/settings",
+            json!({ "port": "COM3", "rts": { "before_ms": 0, "after_ms": 5000 } }),
+        ),
+        (
+            "/api/scan/units",
+            json!({ "endpoint": "serial:COM3:9600:8E1", "rts": { "before_ms": 0, "after_ms": 5000 } }),
+        ),
+        (
+            "/api/site/rts",
+            json!({ "port": "COM3", "rts": { "before_ms": 2000, "after_ms": 0 } }),
+        ),
+    ] {
+        let (status, _) = call(&app, "POST", route, Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{route}");
+    }
+}
+
+#[tokio::test]
+async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry() {
+    use modbusio::protocol::Area;
+    use modbusio::write::Entry;
+    let state = Arc::new(AppState::new(None).expect("state"));
+    let app = router(state.clone());
+    call(&app, "POST", "/api/profiles", Some(drive_profile())).await;
+    let keys = ["serial:COM3:9600:8E1/5", "serial:COM3:19200:8N1/6"];
+    for key in keys {
+        call(
+            &app,
+            "POST",
+            "/api/devices/add",
+            Some(json!({ "key": key, "name": "Meter" })),
+        )
+        .await;
+    }
+    call(
+        &app,
+        "POST",
+        "/api/devices/update",
+        Some(json!({ "key": keys[0], "profile": "fu-7" })),
+    )
+    .await;
+    state.journal().entries.push(Entry {
+        id: 1,
+        time: 1,
+        device: keys[0].into(),
+        point: None,
+        area: Area::HoldingRegister,
+        address: 0,
+        before: Some(vec![1]),
+        written: vec![2],
+        after: Some(vec![2]),
+        text: "2".into(),
+        before_text: None,
+        restores: None,
+        error: None,
+        pending: false,
+        uncertain: false,
+    });
+    let (_, before) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(before["rts"], json!({}));
+    let journal = state.journal().entries.clone();
+
+    let (status, on) = call(
+        &app,
+        "POST",
+        "/api/site/rts",
+        Some(json!({ "port": "COM3", "rts": { "before_ms": 2, "after_ms": 3 } })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{on}");
+    assert_eq!(
+        on["rts"],
+        json!({ "COM3": { "before_ms": 2, "after_ms": 3 } })
+    );
+    assert_eq!(
+        on["devices"], before["devices"],
+        "no key, name or profile changed"
+    );
+    assert_eq!(state.journal().entries, journal);
+
+    let (_, off) = call(
+        &app,
+        "POST",
+        "/api/site/rts",
+        Some(json!({ "port": "COM3", "rts": null })),
+    )
+    .await;
+    assert_eq!(off["rts"], json!({}));
+    assert_eq!(off["devices"], before["devices"]);
+}
+
+#[tokio::test]
+async fn a_search_keeps_the_ports_direction_by_rts_on_the_site_and_leaves_it_when_left_out() {
+    let app = app();
+    let rts = json!({ "before_ms": 1, "after_ms": 4 });
+    // no such port: the search ends with a note, but the setting was asked for
+    call(
+        &app,
+        "POST",
+        "/api/scan/units",
+        Some(json!({ "endpoint": "serial:modbusio-no-such-port:9600:8E1", "rts": rts })),
+    )
+    .await;
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(site["rts"], json!({ "modbusio-no-such-port": rts }));
+    call(&app, "POST", "/api/scan/stop", Some(json!({}))).await;
+    // left out: unchanged
+    call(
+        &app,
+        "POST",
+        "/api/scan/units",
+        Some(json!({ "endpoint": "serial:modbusio-no-such-port:9600:8E1" })),
+    )
+    .await;
+    let (_, site) = call(&app, "GET", "/api/site", None).await;
+    assert_eq!(site["rts"], json!({ "modbusio-no-such-port": rts }));
+}
+
+#[tokio::test]
 async fn a_whole_line_leaves_the_site_and_the_others_stay() {
     let app = app();
     for key in [
@@ -1743,4 +1870,104 @@ async fn writes_left_pending_by_a_stop_are_read_back_or_stand_as_maybe_written()
         modbusio::storage::load_entries(&folder.join(modbusio::storage::JOURNAL)).expect("read");
     assert!(stored.iter().all(|entry| !entry.pending));
     let _ = std::fs::remove_dir_all(folder);
+}
+
+#[tokio::test]
+async fn own_traffic_lists_exchanges_filters_by_device_resets_and_saves_for_wireshark() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    // adding the device asked it once already
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    assert_eq!(own["counters"]["requests"], 1, "{own}");
+    call(&app, "POST", "/api/traffic/reset", None).await;
+    let (status, own) = call(&app, "GET", "/api/traffic", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(own["counters"]["requests"], 0);
+    assert_eq!(own["kept"], 2000);
+    let (status, _) = call(&app, "GET", "/api/traffic.pcapng", None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "nothing to save yet");
+
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/read",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    // no profile: the call is refused before anything is sent, so ask the device directly
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    let exchanges = own["exchanges"].as_array().expect("exchanges");
+    assert!(!exchanges.is_empty(), "{own}");
+    assert_eq!(exchanges[0]["device"], key);
+    assert_eq!(exchanges[0]["unit"], 2);
+    assert_eq!(exchanges[0]["outcome"]["kind"], "answered");
+    assert!(!exchanges[0]["request"].as_str().expect("hex").is_empty());
+    assert!(!exchanges[0]["answer"].as_str().expect("hex").is_empty());
+    assert_eq!(own["counters"]["requests"], own["counters"]["answers"]);
+
+    let (_, other) = call(&app, "GET", "/api/traffic?device=tcp:1.2.3.4:502/9", None).await;
+    assert!(other["exchanges"].as_array().expect("list").is_empty());
+    let last = exchanges.last().expect("one")["number"]
+        .as_u64()
+        .expect("number");
+    let (_, later) = call(&app, "GET", &format!("/api/traffic?after={last}"), None).await;
+    assert!(later["exchanges"].as_array().expect("list").is_empty());
+
+    let (status, _) = call(
+        &app,
+        "GET",
+        &format!("/api/traffic.pcapng?device={key}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, reset) = call(&app, "POST", "/api/traffic/reset", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(reset["counters"]["requests"], 0);
+    assert!(reset["exchanges"].as_array().expect("list").is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn own_traffic_shows_the_bytes_of_an_answer_at_a_wrong_speed() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio_serial::SerialPort;
+    // a line that answers every request with noise, as a device at another speed or parity does
+    let (mut ours, theirs) = tokio_serial::SerialStream::pair().expect("a pseudo-terminal");
+    let name = theirs.name().expect("a name");
+    std::mem::forget(theirs);
+    tokio::spawn(async move {
+        let mut request = [0u8; 64];
+        while ours.read(&mut request).await.is_ok() {
+            let _ = ours.write_all(&[0xff, 0x00, 0x55, 0xaa, 0x13]).await;
+        }
+    });
+    let app = app();
+    let key = format!("serial:{name}:9600:8N1/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/test",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, own) = call(&app, "GET", "/api/traffic", None).await;
+    let exchange = &own["exchanges"].as_array().expect("exchanges")[0];
+    assert_eq!(own["counters"]["damaged"], 1, "{own}");
+    assert_eq!(
+        exchange["answer"], "FF 00 55 AA 13",
+        "the bytes thrown away are shown: {own}"
+    );
 }

@@ -1,9 +1,12 @@
 //! Sites: the devices found or added at one plant, with the name the user gave each, its profile
 //! and what modbusio learnt about it. One JSON file per site in the data folder.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::access::Limits;
+use crate::endpoint::RtsDirection;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Site {
@@ -14,6 +17,11 @@ pub struct Site {
     /// The gateways a search found: the units behind them are a second step.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gateways: Vec<Gateway>,
+    /// The serial ports whose adapter is driven by RTS, by port name. Kept here and not in the
+    /// device keys: turning it on must not change the key of any device. A port not named has
+    /// RTS off, as every site saved before had.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub rts: BTreeMap<String, RtsDirection>,
 }
 
 /// A TCP host that answered for a unit it does not reach (exception 0A or 0B): a gateway.
@@ -131,6 +139,25 @@ mod tests {
         .expect("loads");
         assert_eq!(site.devices[0].limits, Limits::default());
         assert!(site.gateways.is_empty());
+        assert!(
+            site.rts.is_empty(),
+            "a site saved before RTS loads with it off"
+        );
+    }
+
+    #[test]
+    fn the_rts_of_a_port_is_saved_only_when_on_and_loads_back() {
+        let mut site = Site::default();
+        assert!(!serde_json::to_string(&site).expect("saves").contains("rts"));
+        site.rts.insert(
+            "COM3".into(),
+            RtsDirection {
+                before_ms: 2,
+                after_ms: 3,
+            },
+        );
+        let saved = serde_json::to_string(&site).expect("saves");
+        assert_eq!(serde_json::from_str::<Site>(&saved).expect("loads"), site);
     }
 
     #[test]

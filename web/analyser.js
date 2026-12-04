@@ -218,11 +218,16 @@ function exchangesHtml(state) {
   return `${filters}<div class="rows" data-keep="analyser-exchanges" role="listbox"><div class="row aexch head" role="row">${sortHead(t("an.time"), "exchanges", "time", sort)}${sortHead(t("col.unit"), "exchanges", "unit", sort)}${sortHead(t("an.request"), "exchanges", "request", sort)}${sortHead(t("an.result"), "exchanges", "result", sort)}${sortHead("ms", "exchanges", "ms", sort, "num")}</div>${rows}</div>`;
 }
 
-/** The bytes of a frame with their parts named: unit, function, data, CRC. */
-export function bytesHtml(hex) {
+/** The bytes of a frame with their parts named: unit, function, data, CRC; for a Modbus TCP frame
+ * (`tcp`) the MBAP header's transaction, protocol and length, unit, function and data. */
+export function bytesHtml(hex, tcp = false) {
   const bytes = hex.split(" ");
   if (bytes.length < 4) return `<div class="bytes mono">${h(hex)}</div>`;
   const part = (text, label) => `<span>${h(text)}<small>${label}</small></span>`;
+  if (tcp && bytes.length >= 8) {
+    const data = bytes.slice(8).join(" ");
+    return `<div class="bytes mono">${part(bytes.slice(0, 2).join(" "), t("tr.transactionPart"))}${part(bytes.slice(2, 4).join(" "), t("tr.protocolPart"))}${part(bytes.slice(4, 6).join(" "), t("tr.lengthPart"))}${part(bytes[6], t("col.unit"))}${part(bytes[7], t("an.functionPart"))}${data ? part(data, t("an.dataPart")) : ""}</div>`;
+  }
   const data = bytes.slice(2, -2).join(" ");
   return `<div class="bytes mono">${part(bytes[0], t("col.unit"))}${part(bytes[1], t("an.functionPart"))}${data ? part(data, t("an.dataPart")) : ""}${part(bytes.slice(-2).join(" "), "CRC")}</div>`;
 }

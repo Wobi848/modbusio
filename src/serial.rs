@@ -98,6 +98,29 @@ pub fn open(settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError>
         .map_err(|error| LinkError::Open(open_error_text(&settings.port, &error), OpenCause::Other))
 }
 
+#[cfg(not(target_os = "android"))]
+impl ByteStream for tokio_serial::SerialStream {
+    fn set_request_to_send(&mut self, level: bool) -> std::io::Result<()> {
+        use tokio_serial::SerialPort;
+        self.write_request_to_send(level)
+            .map_err(std::io::Error::from)
+    }
+}
+
+/// Lowers RTS on a port just opened, for a line driven by RTS: opening raises it on most systems,
+/// and the line is for listening until a request goes out. A port that has no RTS line (a
+/// pseudo-terminal, some virtual ports) cannot take a direction and is refused in words.
+pub fn lower_rts(port: &mut Box<dyn ByteStream>, name: &str) -> Result<(), LinkError> {
+    port.set_request_to_send(false).map_err(|error| {
+        LinkError::Open(
+            format!(
+                "{name} has no RTS line to switch the direction by ({error}); turn Direction by RTS off"
+            ),
+            OpenCause::Other,
+        )
+    })
+}
+
 #[cfg(target_os = "android")]
 pub fn open(_settings: &SerialSettings) -> Result<Box<dyn ByteStream>, LinkError> {
     Err(LinkError::Open(

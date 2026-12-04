@@ -47,6 +47,7 @@ export const api = {
   stopScan: () => call("POST", "/api/scan/stop"),
   listen: (port, seconds) => call("POST", "/api/listen", { port, seconds }),
   site: () => call("GET", "/api/site"),
+  setRts: (port, rts) => call("POST", "/api/site/rts", { port, rts }),
   renameSite: (name) => call("POST", "/api/site/rename", { name }),
   sites: () => call("GET", "/api/sites"),
   newSite: (name) => call("POST", "/api/sites/new", { name }),
@@ -97,6 +98,8 @@ export const api = {
   capture: () => call("GET", "/api/capture"),
   captureStart: () => call("POST", "/api/capture/start"),
   captureStop: () => call("POST", "/api/capture/stop"),
+  traffic: (after) => call("GET", after ? `/api/traffic?after=${after}` : "/api/traffic"),
+  trafficReset: () => call("POST", "/api/traffic/reset"),
 };
 
 /** Links to files; the time zone goes along so times are the viewer's. */

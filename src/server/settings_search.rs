@@ -9,7 +9,9 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::scanning::{begin, refuse_held, run, serial_line, timeout};
+use super::scanning::{
+    RtsChange, begin, check_rts, keep_rts, refuse_held, rts_change, run, serial_line, timeout,
+};
 use super::{ApiError, Shared};
 use crate::endpoint::SerialSettings;
 use crate::other_settings::{self, Asking, LISTEN_EACH};
@@ -30,6 +32,9 @@ pub struct OtherSettings {
     /// Only say how long it would take, for the question in the page; nothing is sent.
     #[serde(default)]
     check: bool,
+    /// The adapter of the port, kept on the site; left out keeps what it has.
+    #[serde(default, deserialize_with = "rts_change")]
+    rts: RtsChange,
 }
 
 pub async fn start(
@@ -49,6 +54,7 @@ pub async fn start(
             request.baud
         )));
     }
+    check_rts(request.rts)?;
     let (from, to) = (request.from.unwrap_or(1), request.to.unwrap_or(247));
     if from == 0 || from > to || to > 247 {
         return Err(ApiError::bad_request(
@@ -83,6 +89,7 @@ pub async fn start(
         ));
     }
     let search = begin(&state)?;
+    keep_rts(&state, &search, &asking.trunk.port, request.rts).await?;
     let links = state.links.clone();
     let task_search = search.clone();
     run(&state, search, async move {

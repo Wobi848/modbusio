@@ -236,6 +236,40 @@ async fn rtu_on_a_serial_line_reads_and_stays_silent_for_missing_units() {
     assert_eq!(silent, Err(LinkError::Timeout));
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn a_port_without_an_rts_line_is_refused_with_direction_by_rts_and_works_without() {
+    use modbusio::endpoint::{Parity, RtsDirection, SerialSettings};
+    use std::collections::BTreeMap;
+    // a pseudo-terminal has no modem lines, as virtual ports on Windows may not either
+    let links = common::links();
+    let port = common::trunk();
+    let target = common::target(
+        Endpoint::Serial(SerialSettings {
+            port: port.clone(),
+            baud: 19200,
+            parity: Parity::Even,
+            stop_bits: 1,
+        }),
+        5,
+    );
+    let by_rts = BTreeMap::from([(port, RtsDirection::default())]);
+    links.use_rts(&by_rts).await;
+    let refused = links
+        .exchange(&target, &read(Area::InputRegister, 0, 3), WAIT)
+        .await;
+    let Err(LinkError::Open(text, _)) = refused else {
+        panic!("expected a refusal, got {refused:?}")
+    };
+    assert!(text.contains("no RTS line"), "{text}");
+    // the same device, the same key: only the port's setting differs
+    links.use_rts(&BTreeMap::new()).await;
+    let answer = links
+        .exchange(&target, &read(Area::InputRegister, 0, 3), WAIT)
+        .await;
+    assert!(answer.is_ok(), "{answer:?}");
+}
+
 fn single_writes() -> [Request; 2] {
     [
         Request::WriteCoil {

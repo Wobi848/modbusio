@@ -17,6 +17,26 @@ pub enum Parity {
     Odd,
 }
 
+/// An adapter without automatic direction: RTS is raised before and lowered after each request
+/// (docs/concept-bacnetio-sync-2.md, F.5). Kept per serial port in the site, not in the line's
+/// settings, so it is no part of any device key. Off is no entry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct RtsDirection {
+    /// Wait after raising RTS, before the first byte.
+    pub before_ms: u16,
+    /// Wait after the last byte has left, before RTS is lowered.
+    pub after_ms: u16,
+}
+
+/// The longest delay before or after sending; far above what any adapter needs.
+pub const RTS_DELAY_MAX_MS: u16 = 1000;
+
+impl RtsDirection {
+    pub fn is_valid(&self) -> bool {
+        self.before_ms <= RTS_DELAY_MAX_MS && self.after_ms <= RTS_DELAY_MAX_MS
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SerialSettings {
     pub port: String,
