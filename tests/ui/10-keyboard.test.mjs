@@ -66,6 +66,8 @@ export default {
       await page.keyboard.press("ArrowDown");
       assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "add-device-menu");
       await page.keyboard.press("ArrowDown");
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "choose-several");
+      await page.keyboard.press("ArrowDown");
       assert.equal(await page.evaluate(() => document.activeElement.id), "export-devices-csv");
       await page.keyboard.press("ArrowDown");
       assert.equal(await page.evaluate(() => document.activeElement.id), "export-site-xlsx");

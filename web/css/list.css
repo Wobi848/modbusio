@@ -58,26 +58,23 @@
 .row.head .num { justify-self: end; }
 .row.head .objects { justify-self: end; }
 .rows .row:not(.head):hover { background: var(--sunken); }
-.rows .row[data-point], .rows .row[data-device] { cursor: pointer; }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
 .rows .row.group { position: sticky; top: 34px; z-index: 1; }
-/* chosen row: blue stroke on the left (structure, not a state) */
-.rows .row.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
-.rows:focus-visible .row.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the hand only on links (some browsers give links none of their own) */
+a[href] { cursor: pointer; }
+/* a chosen row: filled in the accent while its list has the focus, grey when not (as in bacnetio) */
+.rows .row.active, .rows .row.active:hover { background: var(--line); box-shadow: inset 3px 0 0 var(--brand); }
+.rows:focus-within .row.active, .rows:focus-within .row.active:hover { background: var(--accent); color: var(--accent-ink); }
+.rows:focus-within .row.active > *, .rows:focus-within .row.active .sub, .rows:focus-within .row.active .hint { color: inherit; }
+.rows:focus-within .row.active .chip { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: inherit; }
+.rows:focus-visible { outline: none; }
+.row .pick { margin: 0 8px 0 0; vertical-align: middle; width: 16px; height: 16px; }
 /* where the arrow keys stand in a list whose rows lead away; Enter opens it */
 .rows .row.cursor { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--sunken); }
 .row .name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .num { text-align: right; }
 .row .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-/* watch and record from the row: quiet until the row is pointed at, filled when on */
-.quicks { display: inline-flex; gap: 2px; margin-left: auto; }
-button.quick { width: 26px; height: 26px; padding: 0; border: 0; justify-content: center; background: none; color: var(--muted); opacity: .4; }
-.row:hover button.quick, button.quick:focus-visible { opacity: 1; }
-button.quick:hover { background: var(--sunken); color: var(--accent); }
-button.quick.on { opacity: 1; color: var(--accent); }
-button.quick.on .nav-i { fill: var(--accent-soft); }
-button.quick .nav-i { display: block; width: 16px; height: 16px; color: inherit; }
 /* the name is the data and takes the room first; the vendor gives way (concept-hierarchy.md, 2) */
 .row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 170px minmax(100px, 1fr) 80px; }
 .row.devices > :nth-child(4) { color: var(--muted); }
@@ -87,7 +84,6 @@ button.quick .nav-i { display: block; width: 16px; height: 16px; color: inherit;
 .row.points { grid-template-columns: minmax(160px, 2fr) minmax(0, 1.2fr) 62px 44px minmax(112px, .8fr) minmax(200px, 1fr); min-height: 34px; }
 /* the state and the two row buttons on one line, so every row keeps its height */
 .row.points > .chips { flex-wrap: nowrap; }
-.row.points > .chips > .quicks { flex: none; }
 /* without descriptions on this device, their column would only take room from the names */
 .rows.no-desc .row.points { grid-template-columns: minmax(180px, 3fr) 62px 44px minmax(112px, .8fr) minmax(200px, 1fr); }
 .rows.no-desc .row.points > .desc { display: none; }
@@ -334,3 +330,15 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-table thead th { position: sticky; top: 0; background: var(--sunken); font-size: 12px; }
 .many-table tr.left-out td { color: var(--muted); }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* the context menu of rows, groups, devices and wires: at the pointer, over everything (bacnetio's) */
+.context-menu {
+  position: fixed; z-index: 60; display: grid; min-width: 220px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); color: var(--text);
+}
+.context-menu button.plain { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); text-align: left; }
+.context-menu button.plain:hover:not(:disabled), .context-menu button.plain:focus-visible { background: var(--accent-soft); border-color: var(--accent); }
+.context-menu button.plain:disabled { color: var(--muted); }
+.context-menu .tick { color: var(--accent); font-weight: 700; }
+.context-menu kbd { padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 12px; }
+.context-menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--line); }

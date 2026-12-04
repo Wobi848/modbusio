@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Rows are chosen as in a file manager: click, Ctrl+click, Shift+click, Shift+arrows, Ctrl+A, Esc, or
+  tick boxes with *More → Choose several* on a phone. With several chosen the details offer *Watch*,
+  *Record* and *Copy rows* for the points shown, in *Registers* also *Add selected to profile …*. The
+  switches in the point list and dragging over them are gone; a row says *watched* or *recorded*.
+  Right-click (or Shift+F10) opens a menu of what can be done there; Ctrl+F, F5, Ctrl+C and F2 work as
+  in a desktop program, F2 behind the unlock and the confirmation as ever.
 - Three panes: a navigation pane (the site, its search, the devices by their wire with fault marks, the
   areas, *Settings* and *Help* at its foot), the list and the details. The tree column is gone. Each
   page has a title bar of one line with its facts, *Read again* or the next step, and *More …*, which

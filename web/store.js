@@ -2,6 +2,7 @@
 // are functions of the state. Scroll positions and the focused field survive a redraw.
 
 import { drawPointer } from "./chart.js";
+import { placeContextMenu } from "./context-menu.js";
 import { drawCursor } from "./cursor.js";
 import { codeText, t } from "./i18n.js";
 import { placeMenus } from "./menus.js";
@@ -58,10 +59,16 @@ export const state = {
   /** The last Report Server ID answer: `{key, answer}` (server-id.js). */
   serverId: null,
   selectedPoint: null,
+  /** The rows chosen in each list, by the list's name: `{ chosen, anchor, cursor }` (selection-actions.js). */
+  choice: {},
+  /** The tick boxes on the rows are on, for choosing without Ctrl and Shift (More → Choose several). */
+  selecting: false,
+  /** The open context menu: `{ x, y, items }` (context-actions.js). */
+  contextMenu: null,
   live: false,
   /** Which folds of a point's details are open. */
   pointFolds: { orders: false, technical: false },
-  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, again: null, changes: null, moved: {} },
+  explorer: { key: "", area: "holding_register", start: "0", count: "100", order: "ABCD", every: "1", result: null, busy: false, row: null, adding: null, addingMany: null, again: null, changes: null, moved: {} },
   profileId: null,
   profileDraft: null,
   pointIndex: null,
@@ -201,6 +208,7 @@ export function render() {
     }
   }
   placeMenus();
+  placeContextMenu();
   drawCursor();
   drawPointer();
 }
@@ -246,6 +254,7 @@ export function stopReadingAgain() {
 /** Chooses a device of the site, or none; the next render shows it. */
 export function selectDevice(key) {
   state.selected = key;
+  state.choice = {};
   state.printing = false;
   state.compare = null;
   state.selectedLine = null;
@@ -264,6 +273,8 @@ export function go(area) {
   // the explorer starts with the device chosen in the workspace, unless it shows another one's result
   if (area === "explorer" && state.selected && !state.explorer.result && !state.explorer.busy) state.explorer.key = state.selected;
   state.area = area;
+  state.choice = {};
+  state.contextMenu = null;
   state.siteSearch = "";
   state.compare = null;
   state.printing = false;

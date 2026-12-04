@@ -24,6 +24,21 @@ with `?lang=fr|it|es`), keys `1`–`8` for the areas (`1`–`7` on Android), the
 to search the whole site, `f` to search the points, the arrow keys (Page Up/Down, Home, End) through the list on screen, Enter to
 open a marked row, Escape to close.
 
+Rows are chosen as in a file manager, in the points, the devices, the profile's points and the
+registers of the explorer: a click chooses a row, Ctrl+click adds or takes one away, Shift+click
+and Shift+arrows choose a range, Ctrl+A all shown, Escape clears the choice. A chosen row is filled
+in the accent while its list has the focus and grey when not. With several chosen the details say
+*N chosen* and offer what applies to all: *Watch*, *Record* and *Copy rows* for points (the row says
+*watched* or *recorded*), *Copy rows* for devices and profile points, and for registers
+*Add selected to profile …* (each register becomes a point named by its address, with the type and
+word order the explorer suggests; nothing is written to the device). Without Ctrl and Shift (a
+phone) *More … → Choose several* turns on tick boxes. A right-click on a row, a group, a device or a
+wire (Shift+F10 or the menu key on the keyboard) opens a menu of what can be done there: *Open*,
+*Read again*, *Watch*, *Record*, *Change value …*, *Copy rows*, *Show in Registers*, *Device …*.
+Every entry is also in a button or on a key: Ctrl+F searches the list, F5 reads again, Ctrl+C
+copies the chosen rows as tab-separated text, F2 *Change value …* (the same question behind the
+session unlock as the button; it never writes by itself).
+
 - **Search** (*Search settings* in the navigation pane): a **network** (every address of the subnet asked
   for port 502, then units 1, 255 and 0 on each open one; a device answering every unit is shown
   once, a gateway is named), the units **behind a gateway** (Modbus TCP, or RTU over TCP for serial

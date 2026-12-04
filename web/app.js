@@ -7,6 +7,9 @@ import { loadPorts, pollAnalyser } from "./analyser-actions.js";
 import { dialogHtml, nextbarHtml, sideHtml, statusHtml } from "./shell.js";
 import { importHtml } from "./profiles.js";
 import { leaveHtml } from "./leave.js";
+import { contextMenuHtml } from "./context-menu.js";
+import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
+import { clickRow } from "./selection-actions.js";
 import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, recall, registerFrame, render, selectedDevice, state } from "./store.js";
 import "./workspace.js";
 import "./explorer.js";
@@ -17,7 +20,6 @@ import "./print.js";
 import "./compare.js";
 import "./site-search.js";
 import "./problems.js";
-import { installDragToggle } from "./drag-toggle.js";
 import { installAnalyserNotes } from "./analyser-notes.js";
 import { heldUntil, sameRecording, withNewSamples } from "./recording.js";
 import { checkForUpdate } from "./update.js";
@@ -37,11 +39,17 @@ registerFrame({
   side: sideHtml,
   nextbar: nextbarHtml,
   status: statusHtml,
-  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current),
+  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current) + contextMenuHtml(current),
 });
 
 document.addEventListener("click", (event) => {
   const target = event.target;
+  const entry = target.closest(".context-menu [data-ctx]");
+  if (entry) { runContextItem(Number(entry.dataset.ctx)); return; }
+  if (state.contextMenu && !target.closest(".context-menu")) { state.contextMenu = null; render(); }
+  // a click on a row chooses it as in a file manager; only a plain click on a device leads away
+  const row = target.closest(".rows[data-list] .row[data-id]");
+  if (row && !target.closest("a, summary, select, button, [data-act]:not(.row)") && clickRow(row, event)) return;
   if (state.menu && state.menu !== "search" && !target.closest(".menu, .ask, [data-act$='-menu'], .add-device")) {
     state.menu = null;
     render();
@@ -55,6 +63,11 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
     attempt(() => action(element));
   }
+});
+
+document.addEventListener("contextmenu", (event) => {
+  if (openContextMenuFor(event)) event.preventDefault();
+  else closeContextMenu();
 });
 
 document.addEventListener("change", (event) => {
@@ -156,7 +169,6 @@ async function start() {
   installPanels();
   installColumns();
   watchSearchChoices();
-  installDragToggle();
   installAnalyserNotes();
   // a menu placed against the window follows the window: drawn anew, it is placed anew
   window.addEventListener("resize", () => { if (state.menu) render(); });

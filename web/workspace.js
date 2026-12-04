@@ -1,7 +1,9 @@
 // The workspace: the table of what is chosen in the navigation pane (the device list, or a
 // device's points from its profile) and the details beside it.
 
-import { h } from "./html.js";
+import { chosenIds, isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
+import { chosenHtml } from "./chosen-detail.js";
+import { h, toggleButton } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { MORE_SEPARATOR, moreHtml } from "./more-menu.js";
 import { pointsHtml } from "./points.js";
@@ -65,14 +67,14 @@ export function mixedStrips(devices) {
 }
 
 function deviceRow(state, device, wires) {
-  const active = device.key === state.selected ? " active" : "";
+  const active = isChosen(state, "devices", device.key) ? " active" : "";
   const settings = settingsOf(device);
   const off = settings && settings !== wires.get(portOf(device));
   // the wire, then its setting; a setting off the wire's usual one stands out
   const line = settings ? `${h(portOf(device))} <span class="${off ? "set-otherwise" : ""}"${off ? ` title="${t("tree.otherSettings")}"` : ""}>${h(settings)}</span>` : h(device.line);
   const maker = [device.vendor, device.product].filter(Boolean).join(" ");
-  return `<div class="row mdevices${active}" data-act="select-device" data-key="${h(device.key)}" role="option" aria-selected="${Boolean(active)}">
-    <span class="name">${h(deviceNameOnLine(device))}</span><span class="mono cut">${line}<span class="narrow-only">/${device.unit}</span></span><span class="mono num">${device.unit}</span>
+  return `<div class="row mdevices${active}" data-act="select-device" data-key="${h(device.key)}" data-id="${h(device.key)}" role="option" aria-selected="${Boolean(active)}">
+    <span class="name">${pickBox(state, "devices", device.key, deviceNameOnLine(device))}${h(deviceNameOnLine(device))}</span><span class="mono cut">${line}<span class="narrow-only">/${device.unit}</span></span><span class="mono num">${device.unit}</span>
     <span class="cut">${device.profile_name ? h(device.profile_name) : `<span class="chip">${t("dev.noProfile")}</span>`}</span><span class="cut">${h(maker)}</span></div>`;
 }
 
@@ -97,23 +99,27 @@ function devicesHtml(state) {
   // each wire's usual setting, from all its devices, also when one line is shown
   const wires = new Map(lines(state.site.devices).map((group) => [group.line, group.settings]));
   const head = `<div class="row mdevices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.line"), "devices", "line", sort)}${sortHead(t("col.unit"), "devices", "unit", sort, "num")}${sortHead(t("col.profile"), "devices", "profile", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}</div>`;
-  return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="rows" data-keep="devices" role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}</div></section>`;
+  return `<section class="listwrap">${detailBorder()}${above}${strips}<div class="rows${pickingClass(state)}" data-keep="devices" ${listAttributes("devices")} role="listbox">${head}${sortRows(devices, sort, DEVICE_COLUMNS).map((device) => deviceRow(state, device, wires)).join("")}</div></section>`;
 }
+
+/** *Choose several* in a More … menu: the tick boxes for choosing without Ctrl and Shift. */
+export const chooseSeveralButton = (state) => `<button type="button" class="quiet" data-act="choose-several" aria-pressed="${state.selecting}">${t(state.selecting ? "sel.severalStop" : "sel.several")}</button>`;
 
 /** What the site's device list offers beside its next step: add a device, the exports, remove the chosen wire. */
 function devicesMore(state) {
   const exports = `<a id="export-devices-csv" class="quiet" href="/api/devices.csv" download>${t("export.devicesCsv")}</a>
     <a id="export-site-xlsx" class="quiet" href="${excelHref(state, "/api/site.xlsx")}" download>${t("export.siteXlsx")}</a>
     <a id="export-site-json" class="quiet" href="/api/site.json" download>${t("export.siteFile")}</a>`;
+  const several = chooseSeveralButton(state);
   const removing = state.selectedLine ? `${MORE_SEPARATOR}<button type="button" class="quiet" data-act="ask-remove-line">${t("dev.removeLine")}</button>` : "";
-  return moreHtml(state, `<button type="button" class="quiet" data-act="add-device-menu">${t("dev.addByHand")}</button>${MORE_SEPARATOR}${exports}${removing}`);
+  return moreHtml(state, `<button type="button" class="quiet" data-act="add-device-menu">${t("dev.addByHand")}</button>${several}${MORE_SEPARATOR}${exports}${removing}`);
 }
 
 /** What an open device offers beside Read again: live values, its data, exports, compare, print. */
 function deviceMore(state, device) {
   const reading = state.readings[device.key];
   const live = reading ? `<button type="button" class="${state.live ? "tonal" : "quiet"}" data-act="toggle-live" aria-pressed="${state.live}">${t("pts.live")}: ${t(state.live ? "on" : "off")}</button>` : "";
-  const data = `<button type="button" class="quiet" data-act="open-device-detail">${t("dev.details")}</button>`;
+  const data = `<button type="button" class="quiet" data-act="open-device-detail">${t("dev.details")}</button>${chooseSeveralButton(state)}`;
   const key = encodeURIComponent(device.key);
   const exports = device.profile ? `${MORE_SEPARATOR}<a class="quiet" href="/api/points.csv?key=${key}" download>${t("export.pointsCsv")}</a>
     <a class="quiet" href="${excelHref(state, `/api/points.xlsx?key=${key}`, [deviceName(device)])}" download>${t("export.pointsXlsx")}</a>` : "";
@@ -143,7 +149,9 @@ function profileSelect(state, device) {
 }
 
 function deviceDetailHtml(state) {
-  const device = selectedDevice();
+  if (chosenIds(state, "devices").length > 1) return chosenHtml(state, "devices");
+  // a device chosen with Ctrl or a tick box, in the list, shows its data as the one open does
+  const device = selectedDevice() ?? state.site.devices.find((one) => one.key === chosenIds(state, "devices")[0]);
   if (!device) return `<aside class="detail"><p class="hint">${t("dev.choose")}</p></aside>`;
   const open = state.deviceDetailOpen ? " open" : "";
   const facts = [
@@ -221,11 +229,6 @@ function foldButton(state, name, label) {
   return `<button type="button" class="quiet disclosure" data-act="toggle-fold" data-fold="${name}" aria-expanded="${open}">${label}<span aria-hidden="true">${open ? "▴" : "▾"}</span></button>`;
 }
 
-/** A toggle in the action row: its label stays, the pressed look and the tick show the state. */
-function toggleButton(act, on, label) {
-  return `<button type="button" class="quiet toggle" data-act="${act}" aria-pressed="${on}">${label}</button>`;
-}
-
 function otherOrdersHtml(state, point) {
   const readings = readingsInOrders(point);
   if (!readings.length) return "";
@@ -268,6 +271,7 @@ function technicalHtml(state, device, point) {
 }
 
 function pointDetailHtml(state, device) {
+  if (chosenIds(state, "points").length > 1) return chosenHtml(state, "points");
   const point = state.readings[device.key]?.points.find((item) => item.name === state.selectedPoint);
   if (!point) return deviceDetailHtml(state);
   const reading = point.reading;
@@ -276,7 +280,7 @@ function pointDetailHtml(state, device) {
   const address = addressText(point.area, point.address, point.count);
   const place = `${point.group ? `${h(point.group)} · ` : ""}<button type="button" class="copy mono" data-act="copy-text" data-copy="${h(address)}" title="${t("pt.copy")}">${h(address)}</button> · ${t("unit")} ${device.unit}`;
   const change = point.writable ? `<button type="button" data-act="ask-write">${t("write.button")}</button>` : "";
-  return `<aside class="detail open point-detail" data-keep="point-detail">
+  return `<aside class="detail${state.selecting ? "" : " open"} point-detail" data-keep="point-detail">
     <button type="button" class="quiet back" data-act="close-point">← ${t("back")}</button>
     <div class="dhead"><b>${h(point.name)}</b><span class="sub">${place}</span></div>
     <div class="big-value${reading?.error ? " err" : ""}">${h(localNumber(readingText(reading)))}</div>

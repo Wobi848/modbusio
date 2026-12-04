@@ -1,20 +1,22 @@
 // The register explorer (concept section 5.3): which addresses exist, what each register could
 // mean, and taking what was found into the device's profile.
 
+import { chosenIds, isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
+import { chosenHtml } from "./chosen-detail.js";
 import { h } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { askHtml, unlockHtml } from "./asking.js";
 import { codeText, localNumber, t } from "./i18n.js";
 import { noteStripsHtml, stoppedNotes } from "./notes.js";
 import { RATES, deviceName, registerView } from "./store.js";
-import { areaShort } from "./workspace.js";
+import { areaShort, chooseSeveralButton } from "./workspace.js";
+import { isBits } from "./point-details.js";
 import { markedFor } from "./explore-again.js";
 
 export const EXPLORE_AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
 export const ORDERS = ["ABCD", "CDAB", "BADC", "DCBA"];
 export const TYPES = ["u16", "s16", "u32", "s32", "u64", "s64", "f32", "f64", "bool"];
 
-const isBits = (area) => area === "coil" || area === "discrete_input";
 
 function formHtml(state) {
   const explorer = state.explorer;
@@ -59,8 +61,9 @@ const pair = (row, order) => row.pairs?.find((reading) => reading.order === orde
 
 /** The class and style of a row that can be chosen; a value that changed lately is marked, its
  * fading carried on across drawings. */
-function rowAttributes(explorer, address) {
-  const active = explorer.row === address ? " active" : "";
+function rowAttributes(state, address) {
+  const { explorer } = state;
+  const active = isChosen(state, "registers", address) ? " active" : "";
   const counting = explorer.changes ? " counting" : "";
   const since = markedFor(explorer, address, Date.now());
   if (since === null) return `class="row registers${active}${counting}"`;
@@ -71,16 +74,17 @@ const changesHtml = (explorer, address) => (explorer.changes ? `<span class="mon
 
 function rowHtml(state, row) {
   const explorer = state.explorer;
-  const attributes = rowAttributes(explorer, row.address);
+  const attributes = rowAttributes(state, row.address);
+  const address = `${areaShort(explorer.area)} ${row.address}`;
   if (row.value === null || row.value === undefined) {
     return `<div class="row registers missing" role="row"><span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="hint">${h(codeText(row.error))}</span></div>`;
   }
   if (isBits(explorer.area)) {
-    return `<div ${attributes} data-act="explore-row" data-address="${row.address}" role="option"><span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="mono">${row.value ? t("on") : t("off")}</span>${changesHtml(explorer, row.address)}</div>`;
+    return `<div ${attributes} data-act="explore-row" data-address="${row.address}" data-id="${row.address}" role="option"><span class="mono">${pickBox(state, "registers", row.address, address)}${address}</span><span class="mono">${row.value ? t("on") : t("off")}</span>${changesHtml(explorer, row.address)}</div>`;
   }
   const reading = pair(row, explorer.order);
-  return `<div ${attributes} data-act="explore-row" data-address="${row.address}" role="option">
-    <span class="mono">${areaShort(explorer.area)} ${row.address}</span><span class="mono num">${row.value}</span><span class="mono num">${row.signed}</span>
+  return `<div ${attributes} data-act="explore-row" data-address="${row.address}" data-id="${row.address}" role="option">
+    <span class="mono">${pickBox(state, "registers", row.address, address)}${address}</span><span class="mono num">${row.value}</span><span class="mono num">${row.signed}</span>
     <span class="mono">${row.hex}</span><span class="mono">${h(row.text ?? "")}</span>
     <span class="mono num${reading && !reading.plausible ? " dim" : ""}">${reading ? h(localNumber(reading.float)) : ""}</span><span class="mono num">${reading ? reading.u32 : ""}</span>${changesHtml(explorer, row.address)}</div>`;
 }
@@ -101,12 +105,12 @@ function tableHtml(state) {
   const shown = state.explorer.showMissing ? result.rows : result.rows.filter((row) => row.value !== null && row.value !== undefined);
   const missing = result.rows.length - result.found;
   const strips = [
-    `<div class="strip info">${t("ex.found", { found: result.found, missing })} <button type="button" class="quiet" data-act="toggle-missing">${state.explorer.showMissing ? t("ex.hideMissing") : t("ex.showMissing")}</button></div>`,
+    `<div class="strip info">${t("ex.found", { found: result.found, missing })} <button type="button" class="quiet" data-act="toggle-missing">${state.explorer.showMissing ? t("ex.hideMissing") : t("ex.showMissing")}</button> ${chooseSeveralButton(state)}</div>`,
     noteStripsHtml(state, [...(result.notes ?? []), ...stoppedNotes(result)], (note) => (note.code === "word_order" && note.order !== state.explorer.order
       ? `<button type="button" class="quiet" data-act="explore-order" data-order="${note.order}">${t("ex.useOrder", { order: note.order })}</button>` : "")),
     ...againStrips(state.explorer),
   ].join("");
-  return `<div class="strips">${strips}</div><div class="rows" data-keep="registers" role="listbox">${head}${shown.map((row) => rowHtml(state, row)).join("")}</div>`;
+  return `<div class="strips">${strips}</div><div class="rows${pickingClass(state)}" data-keep="registers" ${listAttributes("registers")} role="listbox">${head}${shown.map((row) => rowHtml(state, row)).join("")}</div>`;
 }
 
 /** One word order's readings of a register and the next. Only the order chosen above is shown as
@@ -119,6 +123,7 @@ export function pairHtml(reading, chosen) {
 }
 
 function detailHtml(state) {
+  if (chosenIds(state, "registers").length > 1) return chosenHtml(state, "registers");
   const explorer = state.explorer;
   const row = explorer.result?.rows.find((item) => item.address === explorer.row);
   if (!row) return `<aside class="detail"><p class="hint">${t("ex.choose")}</p></aside>`;
@@ -137,7 +142,7 @@ function detailHtml(state) {
       <label class="form-field">${t("pt.unit")}<input id="add-point-unit" data-adding="unit" value="${h(adding.unit)}"></label>`}
       ${explorer.area === "holding_register" || explorer.area === "coil" ? `<label class="check"><input type="checkbox" data-adding-check="writable"${adding.writable ? " checked" : ""}> ${t("pt.writable")}</label>` : ""}
       <div class="actions"><button type="button" data-act="save-point">${t("ex.savePoint")}</button><button type="button" class="quiet" data-act="cancel-add">${t("cancel")}</button></div></div>`;
-  return `<aside class="detail open" data-keep="register-detail">${back}
+  return `<aside class="detail${state.selecting ? "" : " open"}" data-keep="register-detail">${back}
     <div class="dhead"><b class="mono">${areaShort(explorer.area)} ${row.address}</b><span class="sub mono">${row.hex ?? (row.value ? t("on") : t("off"))}</span></div>
     ${row.pairs?.length ? `<h3>${t("ex.withNext")}</h3><dl class="facts pairs">${pairs}</dl>` : ""}
     ${form}

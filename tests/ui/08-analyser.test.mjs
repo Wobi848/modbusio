@@ -65,7 +65,11 @@ export default {
     const site = await api("site");
     assert.ok(site.devices.some((device) => device.unit === 12 && device.key.startsWith(`serial:${trunk}:19200:8E1/`)));
 
-    await page.click("[data-act=analyser-unit-exchanges]");
+    // the page is drawn again with every exchange heard, so a click may land on a button being replaced
+    for (let attempt = 0; attempt < 5 && !(await page.$(".row.aexch:not(.head)")); attempt += 1) {
+      await page.click("[data-act=analyser-unit-exchanges]");
+      await page.waitForSelector(".row.aexch:not(.head)", { timeout: 3000 }).catch(() => {});
+    }
     await page.waitForSelector(".row.aexch:not(.head)");
     await headsOverValues(page, "aexch");
     const units = await page.locator(".row.aexch:not(.head) > :nth-child(2)").allTextContents();
@@ -74,7 +78,11 @@ export default {
     await page.check("text=only problems");
     const results = await page.locator(".row.aexch:not(.head)").evaluateAll((rows) => rows.map((row) => Boolean(row.querySelector(".chip.err"))));
     assert.ok(results.length && results.every(Boolean), "only exchanges with a problem");
-    await page.click(".row.aexch:not(.head) >> nth=0");
+    // likewise for a row of the list
+    for (let attempt = 0; attempt < 5 && !(await page.$(".detail.open .bytes")); attempt += 1) {
+      await page.click(".row.aexch:not(.head) >> nth=0");
+      await page.waitForSelector(".detail.open .bytes", { timeout: 3000 }).catch(() => {});
+    }
     await page.waitForSelector(".detail.open .bytes");
 
     // the master's write of the drive's set frequency, with the value it read before

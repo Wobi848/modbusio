@@ -1,10 +1,14 @@
-// The keyboard, after bacnetio's keys.js: Escape closes, arrows move through lists and menus,
-// digits choose the areas, Tab stays inside a dialog.
+// The keyboard, after bacnetio's keys.js: Escape closes or clears the choice, arrows move through
+// lists and menus (with Shift they stretch the choice), digits choose the areas, Tab stays inside a
+// dialog; F5, F2, Ctrl+A, Ctrl+C and Ctrl+F work the rows and the search.
 
 import { actions } from "./actions.js";
+import { changeValue } from "./change-value.js";
+import { closeContextMenu, openContextMenuFromKeyboard } from "./context-actions.js";
 import { cursorRow, drawCursor, setCursor } from "./cursor.js";
 import { printable } from "./print.js";
-import { attempt, go, render, state } from "./store.js";
+import { chooseAllShown, clearChoice, copyRows, currentList, moveChoice } from "./selection-actions.js";
+import { attempt, go, render, selectedDevice, state } from "./store.js";
 
 /** Rows whose choice replaces the list: the arrows mark, Enter opens. */
 const LEADS_AWAY = new Set(["select-device", "open-profile", "found-open"]);
@@ -36,13 +40,34 @@ function moveSelection(step) {
   document.querySelector("#work .rows .row.active, #work .rows .row.cursor")?.scrollIntoView({ block: "nearest" });
 }
 
+/** What F5 does here: reads the open device or the explorer's range again; null where the browser's reload stays. */
+function readAgain() {
+  if (state.area === "workspace" && selectedDevice()?.profile) return () => actions["read-device"]();
+  if (state.area === "explorer" && state.explorer.key && !state.explorer.busy) return () => actions.explore();
+  return null;
+}
+
+/** An arrow, Page, Home or End key: moves the choice of a list that has one, else the mark. With Shift it stretches the choice. */
+function moveInList(step, extend) {
+  const list = currentList();
+  if (!list) { moveSelection(step); return; }
+  // the devices lead away when chosen: a plain arrow only marks, a Shift arrow chooses a range
+  if (list === "devices" && !extend) {
+    delete state.choice.devices;
+    moveSelection(step);
+    render();
+    return;
+  }
+  moveChoice(list, step, extend);
+}
+
 /** Up and down move through an open list menu. */
 function moveInMenu(event) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return false;
   // an open list menu takes the arrows wherever the focus is, as long as nothing is typed
-  const menu = document.querySelector(".menu[role=listbox], .menu[role=menu]");
+  const menu = document.querySelector(".menu[role=listbox], .menu[role=menu], .context-menu");
   if (!menu || event.target.closest?.("input, select, textarea")) return false;
-  const items = [...menu.querySelectorAll("button, a")];
+  const items = [...menu.querySelectorAll("button:not(:disabled), a")];
   const at = items.indexOf(document.activeElement);
   const next = event.key === "ArrowDown" ? Math.min(at + 1, items.length - 1) : Math.max(at - 1, 0);
   items[next]?.focus();
@@ -63,13 +88,15 @@ function keepInDialog(event) {
 }
 
 /** Closes what lies on top; false when nothing was open. */
-function closeTopmost() {
+function closeTopmost(typing) {
   if (state.leaving) state.leaving = false;
   else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;
   else if (state.importing) state.importing = null;
   else if (state.menu) state.menu = null;
   else if (state.asking) state.asking = null;
+  // the choice of rows goes before the details, which stay open beside the list on a desktop
+  else if (!typing && clearChoice()) return true;
   else if (state.selectedPoint) state.selectedPoint = null;
   else return false;
   return true;
@@ -81,7 +108,13 @@ const ownKeys = (target) => Boolean(target.closest?.("button, a, summary, [role=
 document.addEventListener("keydown", (event) => {
   const typing = event.target.closest?.("input, select, textarea");
   if (event.key === "Escape") {
-    if (closeTopmost()) render();
+    if (state.contextMenu) closeContextMenu();
+    else if (closeTopmost(typing)) render();
+    return;
+  }
+  if (state.contextMenu) {
+    if (moveInMenu(event)) event.preventDefault();
+    else if (event.key === "Tab") closeContextMenu();
     return;
   }
   if (moveInMenu(event) || keepInDialog(event)) {
@@ -100,7 +133,43 @@ document.addEventListener("keydown", (event) => {
     window.print();
     return;
   }
+  // as in a desktop program: Ctrl+F goes to the search of the list on screen
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "f") {
+    const field = document.getElementById("point-filter") ?? document.getElementById("site-search");
+    if (!field) return;
+    event.preventDefault();
+    field.focus();
+    field.select();
+    return;
+  }
+  // F5 reads again what is open, as the button does, instead of loading modbusio anew
+  if (event.key === "F5") {
+    const read = readAgain();
+    if (read) {
+      event.preventDefault();
+      attempt(read);
+    }
+    return;
+  }
+  if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+    if (!typing && openContextMenuFromKeyboard()) event.preventDefault();
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !typing) {
+    if (event.key === "a" && chooseAllShown()) event.preventDefault();
+    // text the user marked in the details is copied as text; the rows only when none is marked
+    if (event.key === "c" && !window.getSelection().toString()) {
+      event.preventDefault();
+      copyRows();
+    }
+    return;
+  }
   if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "F2") {
+    event.preventDefault();
+    attempt(changeValue);
+    return;
+  }
   const number = Number(event.key);
   if (number >= 1 && number <= state.areas.length) { go(state.areas[number - 1]); return; }
   if (number === state.areas.length + 1) { go("settings"); return; }
@@ -116,7 +185,7 @@ document.addEventListener("keydown", (event) => {
   if (state.menu === "search" || state.importing || ownKeys(event.target)) return;
   if (MOVE_KEYS[event.key]) {
     event.preventDefault();
-    moveSelection(MOVE_KEYS[event.key]);
+    moveInList(MOVE_KEYS[event.key], event.shiftKey);
     return;
   }
   const marked = event.key === "Enter" ? cursorRow() : null;

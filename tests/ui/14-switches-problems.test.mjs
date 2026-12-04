@@ -1,9 +1,9 @@
 import { assert, chooseDevice, driveWithProfile, noSidewaysScroll, open, SIM_PORT } from "./helpers.mjs";
 
-// Watch and record switched in the point list, also by dragging over rows; the problems across
-// the devices read.
+// Watch and record on many chosen points, which replaced the switches and dragging over them; the
+// problems across the devices read.
 export default {
-  name: "switches in the point list with dragging; problems across the site",
+  name: "watch and record on many chosen points; problems across the site",
   async setup(api) {
     const key = await driveWithProfile(api);
     const profile = (await api("site")).devices.find((device) => device.key === key).profile;
@@ -20,32 +20,33 @@ export default {
     await page.click("#next");
     await page.waitForSelector(".row.mpoints:has-text('Set frequency')");
 
-    // a click on a row's switch switches that point and leaves the choice of the row alone
-    const pressed = (act) => page.$$eval(`.row.mpoints button[data-act=${act}]`, (buttons) => buttons.map((button) => button.getAttribute("aria-pressed")));
-    await page.click(".row.mpoints:has-text('Run') button[data-act=quick-watch]");
-    await page.waitForSelector(".row.mpoints:has-text('Run') button[data-act=quick-watch][aria-pressed=true]");
-    assert.equal(await page.locator(".row.mpoints.active").count(), 0);
-    assert.equal((await pressed("quick-watch")).filter((on) => on === "true").length, 1);
-    await page.click(".row.mpoints:has-text('Run') button[data-act=quick-watch]");
-    assert.equal((await pressed("quick-watch")).filter((on) => on === "true").length, 0);
-
-    // pressed on one and dragged over the others: all take the first one's new state
-    const boxes = await page.$$eval(".row.mpoints button[data-act=quick-record]", (buttons) => buttons.map((button) => { const box = button.getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; }));
-    assert.equal(boxes.length, 3);
-    await page.mouse.move(...boxes[0]);
-    await page.mouse.down();
-    await page.mouse.move(...boxes[1], { steps: 3 });
-    await page.mouse.move(...boxes[2], { steps: 3 });
-    await page.mouse.up();
-    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints button[data-act=quick-record][aria-pressed=true]").length === 3);
+    // watch and record on many points at once (what dragging over the switches did): the rows are
+    // chosen, the details act on all of them, and each row says "watched" or "recorded"
+    const chips = (text) => page.locator(`.row.mpoints .chip.state:has-text('${text}')`).count();
+    await page.click(".row.mpoints:has-text('Set frequency')");
+    await page.click(".row.mpoints:has-text('Output frequency')", { modifiers: ["Shift"] });
+    await page.waitForSelector(".detail .dhead:has-text('chosen')");
+    await page.click("[data-act=watch-chosen]");
+    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints .chip.state").length === 3);
+    assert.equal(await chips("watched"), 3);
+    assert.equal(await page.getAttribute("[data-act=watch-chosen]", "aria-pressed"), "true");
+    await page.click("[data-act=watch-chosen]");
+    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints .chip.state").length === 0);
+    await page.click("[data-act=record-chosen]");
+    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints .chip.state").length === 3);
+    assert.equal(await chips("recorded"), 3);
     assert.equal((await api("recording")).series.length, 3);
     if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/switches.png" });
-    await page.mouse.move(...boxes[2]);
-    await page.mouse.down();
-    await page.mouse.move(...boxes[0], { steps: 5 });
-    await page.mouse.up();
-    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints button[data-act=quick-record][aria-pressed=true]").length === 0);
+    await page.click("[data-act=record-chosen]");
+    await page.waitForFunction(() => document.querySelectorAll(".row.mpoints .chip.state").length === 0);
     assert.equal((await api("recording")).series.length, 0);
+    // one point alone, from its own details
+    await page.click(".row.mpoints:has-text('Run')");
+    await page.click(".detail [data-act=toggle-watch]");
+    await page.waitForSelector(".row.mpoints:has-text('Run') .chip.state:has-text('watched')");
+    assert.equal(await chips("watched"), 1);
+    await page.click(".detail [data-act=toggle-watch]");
+    assert.equal(await chips("watched"), 0);
 
     // the problems: one device is not read yet; reading every device finds the silent one
     await page.click(".pagehead");
