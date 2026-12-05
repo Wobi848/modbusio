@@ -1,5 +1,8 @@
 import { assert, headsOverValues, noSidewaysScroll, open, tablesFit } from "./helpers.mjs";
 
+/** Longer than the page's once-a-second poll: the mouse button stays down across a redraw. */
+const HELD_MS = 1500;
+
 export default {
   name: "bus analyser: listen to the simulated trunk, units, exchanges, add a unit",
   async run({ page, base, api }) {
@@ -65,11 +68,8 @@ export default {
     const site = await api("site");
     assert.ok(site.devices.some((device) => device.unit === 12 && device.key.startsWith(`serial:${trunk}:19200:8E1/`)));
 
-    // the page is drawn again with every exchange heard, so a click may land on a button being replaced
-    for (let attempt = 0; attempt < 5 && !(await page.$(".row.aexch:not(.head)")); attempt += 1) {
-      await page.click("[data-act=analyser-unit-exchanges]");
-      await page.waitForSelector(".row.aexch:not(.head)", { timeout: 3000 }).catch(() => {});
-    }
+    // the page is drawn again with every exchange heard: a button held across that still acts
+    await page.click("[data-act=analyser-unit-exchanges]", { delay: HELD_MS });
     await page.waitForSelector(".row.aexch:not(.head)");
     await headsOverValues(page, "aexch");
     const units = await page.locator(".row.aexch:not(.head) > :nth-child(2)").allTextContents();
@@ -78,11 +78,8 @@ export default {
     await page.check("text=only problems");
     const results = await page.locator(".row.aexch:not(.head)").evaluateAll((rows) => rows.map((row) => Boolean(row.querySelector(".chip.err"))));
     assert.ok(results.length && results.every(Boolean), "only exchanges with a problem");
-    // likewise for a row of the list
-    for (let attempt = 0; attempt < 5 && !(await page.$(".detail.open .bytes")); attempt += 1) {
-      await page.click(".row.aexch:not(.head) >> nth=0");
-      await page.waitForSelector(".detail.open .bytes", { timeout: 3000 }).catch(() => {});
-    }
+    // likewise a row of the list
+    await page.click(".row.aexch:not(.head) >> nth=0", { delay: HELD_MS });
     await page.waitForSelector(".detail.open .bytes");
 
     // the master's write of the drive's set frequency, with the value it read before
@@ -120,7 +117,8 @@ export default {
     await page.keyboard.press("8");
     await page.waitForSelector("h1:has-text('Bus analyser')");
 
-    await page.click("[data-act=analyser-view][data-view=units]");
+    // likewise the view's button; a lost click would leave the frames, without the row of unit 7
+    await page.click("[data-act=analyser-view][data-view=units]", { delay: HELD_MS });
     await page.setViewportSize({ width: 390, height: 800 });
     await noSidewaysScroll(page);
     await page.click(".row.aunits[data-chosen=u7]");

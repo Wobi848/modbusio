@@ -222,6 +222,29 @@ export function render() {
   drawPointer();
 }
 
+/** While the mouse button or a finger is down: what to draw once it is let go. */
+let pointer = { down: false, waiting: null };
+
+/** Follows the pointer for drawWhenReleased(); once, when the page starts. */
+export function installPointerHold() {
+  const release = () => {
+    const { waiting } = pointer;
+    pointer = { down: false, waiting: null };
+    // after the click, which follows the release at once
+    if (waiting) setTimeout(waiting);
+  };
+  document.addEventListener("pointerdown", (event) => { if (event.button === 0) pointer.down = true; }, true);
+  for (const type of ["pointerup", "pointercancel", "dragend"]) document.addEventListener(type, release, true);
+  window.addEventListener("blur", release);
+}
+
+/** For a redraw nobody asked for (something new arrived): not while the pointer is down, as
+ * replacing the button under it would lose the click. */
+export function drawWhenReleased(draw) {
+  if (pointer.down) pointer.waiting = draw;
+  else draw();
+}
+
 let toastTimer = null;
 /** A short message at the bottom; errors stay a little longer. */
 export function toast(text, error = false) {

@@ -11,7 +11,7 @@ import { leaveHtml } from "./leave.js";
 import { contextMenuHtml } from "./context-menu.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
 import { clickRow } from "./selection-actions.js";
-import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, recall, registerFrame, render, selectedDevice, state } from "./store.js";
+import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, installPointerHold, recall, registerFrame, render, selectedDevice, state } from "./store.js";
 import "./workspace.js";
 import "./explorer.js";
 import "./pages.js";
@@ -179,6 +179,7 @@ async function start() {
   installColumns();
   watchSearchChoices();
   installAnalyserNotes();
+  installPointerHold();
   // a menu placed against the window follows the window: drawn anew, it is placed anew
   window.addEventListener("resize", () => { if (state.menu) render(); });
   const hashed = areaOfHash(location.hash);
