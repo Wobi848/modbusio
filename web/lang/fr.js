@@ -200,7 +200,7 @@ export default {
     "ai.refused": "Refusé : rien n’a été écrit.", "leave.byAi": "{n} d’entre elles ont été demandées par l’IA.", "leave.byAiOne": "L’une d’elles a été demandée par l’IA.", "log.byAi": "par l’IA",
     "log.aiReason": "Raison de l’IA : {reason}", "xlsx.by": "Par", "xlsx.reason": "Raison",
     "tr.title": "Trafic propre", "tr.lead": "Chaque requête envoyée par modbusio et sa réponse, en octets. Les {n} dernières ne sont gardées qu'en mémoire.",
-    "tr.requests": "Requêtes", "tr.answers": "Réponses", "tr.exceptions": "Exceptions", "tr.timeouts": "Délais dépassés", "tr.damaged": "Réponses abîmées", "tr.reset": "Remettre à zéro", "tr.resetDone": "Trafic propre et compteurs effacés.",
+    "tr.requests": "Requêtes", "tr.answers": "Réponses", "tr.exceptions": "Exceptions", "tr.timeouts": "Délais dépassés", "tr.damaged": "Réponses abîmées", "tr.reset": "Remettre à zéro", "tr.resetDone": "Trafic propre et compteurs effacés.", "tr.cancelled": "Annulé",
     "tr.device": "Appareil", "tr.allDevices": "Tous les appareils", "tr.save": "Enregistrer pour Wireshark", "tr.none": "Rien d'envoyé pour l'instant.", "tr.shown": "Les {shown} plus récents sur {n} sont affichés.", "tr.after": "réponse après {ms} ms", "tr.noAnswerBytes": "Aucun octet de réponse.", "tr.transactionPart": "Transaction", "tr.protocolPart": "Protocole", "tr.lengthPart": "Longueur",
     "tab.analyser": "Analyse de bus",
     "chip.analyser": "Écoute sur {port}",

@@ -194,7 +194,7 @@ export default {
     "ai.refused": "Abgelehnt: nichts geschrieben.", "leave.byAi": "{n} davon hat die KI angefragt.", "leave.byAiOne": "Einen davon hat die KI angefragt.", "log.byAi": "von KI",
     "log.aiReason": "Grund der KI: {reason}", "xlsx.by": "Von", "xlsx.reason": "Grund",
     "tr.title": "Eigener Verkehr", "tr.lead": "Jede Anfrage, die modbusio sendet, und die Antwort darauf, als Bytes. Die letzten {n} bleiben nur im Speicher.",
-    "tr.requests": "Anfragen", "tr.answers": "Antworten", "tr.exceptions": "Exceptions", "tr.timeouts": "Zeitüberschreitungen", "tr.damaged": "Beschädigte Antworten", "tr.reset": "Zurücksetzen", "tr.resetDone": "Eigener Verkehr und Zähler gelöscht.",
+    "tr.requests": "Anfragen", "tr.answers": "Antworten", "tr.exceptions": "Exceptions", "tr.timeouts": "Zeitüberschreitungen", "tr.damaged": "Beschädigte Antworten", "tr.reset": "Zurücksetzen", "tr.resetDone": "Eigener Verkehr und Zähler gelöscht.", "tr.cancelled": "Abgebrochen",
     "tr.device": "Gerät", "tr.allDevices": "Alle Geräte", "tr.save": "Für Wireshark speichern", "tr.none": "Noch nichts gesendet.", "tr.shown": "Die neuesten {shown} von {n} werden gezeigt.", "tr.after": "Antwort nach {ms} ms", "tr.noAnswerBytes": "Keine Antwort-Bytes.", "tr.transactionPart": "Transaktion", "tr.protocolPart": "Protokoll", "tr.lengthPart": "Länge",
     "tab.analyser": "Busanalyse",
     "chip.analyser": "Hört mit auf {port}",

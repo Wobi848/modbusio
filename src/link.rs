@@ -14,7 +14,7 @@ use tokio::time::{Instant, timeout_at};
 use crate::capture::{Capture, Direction};
 use crate::endpoint::{Endpoint, RtsDirection, Target};
 use crate::protocol::{Exception, PduError, Request, Response, pdu, rtu, tcp};
-use crate::traffic::{Outcome, Pending};
+use crate::traffic::{Cancellation, Outcome, Pending};
 
 pub trait ByteStream: AsyncRead + AsyncWrite + Unpin + Send {
     /// Raises or lowers RTS, which adapters without automatic direction take for "transmit".
@@ -253,6 +253,17 @@ impl Link {
         let pdu = request.encode();
         let deadline = Instant::now() + timeout;
         self.pending.begin();
+        // a dropped future still leaves its request in the own traffic
+        let _cancellation = Cancellation {
+            pending: self.pending.clone(),
+            traffic: self.capture.clone(),
+            target: Target {
+                endpoint: self.endpoint.clone(),
+                unit,
+            },
+            function: pdu[0],
+            addresses: self.addresses,
+        };
         let result = match self.io {
             Io::Tcp { .. } => self.exchange_tcp(unit, &pdu, request, deadline).await,
             Io::Rtu(_) => self.exchange_rtu(unit, &pdu, request, deadline).await,
@@ -262,7 +273,7 @@ impl Link {
         result
     }
 
-    fn keep_traffic(&mut self, unit: u8, function: u8, result: &Result<Response, LinkError>) {
+    fn keep_traffic(&self, unit: u8, function: u8, result: &Result<Response, LinkError>) {
         let target = Target {
             endpoint: self.endpoint.clone(),
             unit,
