@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="de" data-theme="light" data-accent="blue" data-background="white">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Change several points mockup</title>
+<!-- Mockup for docs/concept-change-many.md: static data, nothing talks to a device. -->
+<link rel="stylesheet" href="../../web/css/tokens.css">
+<link rel="stylesheet" href="../../web/css/app.css">
+<link rel="stylesheet" href="../../web/css/bars.css">
+<link rel="stylesheet" href="../../web/css/list.css">
+<link rel="stylesheet" href="../../web/css/pages.css">
+<link rel="stylesheet" href="../../web/css/layout.css">
+<link rel="stylesheet" href="../../web/css/modbus.css">
+<style>
+  .row.mdev { grid-template-columns: 28px minmax(150px, 1.4fr) 90px minmax(140px, 1.4fr) 110px; min-height: 32px; }
+  .row.mmany { grid-template-columns: minmax(150px, 1.3fr) minmax(130px, 1.2fr) 96px 110px minmax(150px, 1.6fr); min-height: 34px; }
+  .row.mjournal { grid-template-columns: 60px minmax(150px, 1.3fr) minmax(130px, 1.2fr) 150px auto; min-height: 32px; }
+  .row.left-out { opacity: .55; }
+  .row .num { text-align: right; }
+  .row input.mono { width: 90px; height: 26px; }
+  .group-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 12px; background: var(--sunken); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .group-head .end { margin-left: auto; display: flex; gap: 8px; }
+  .many-fields { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; padding: 10px 12px; }
+  .many-fields input { width: 110px; }
+  .many-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; }
+  .many-panel > .ask { margin: 8px 12px; }
+  .many-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 12px 12px 0; }
+  .many-head h2 { margin: 0; font-size: 16px; }
+  .mockbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; font: 600 12px system-ui; color: var(--muted); background: var(--sunken); border-bottom: 1px solid var(--line); }
+  .mockbar button { height: 24px; padding: 0 8px; font-size: 12px; }
+  @media (max-width: 720px) {
+    .row.mdev { grid-template-columns: 28px minmax(0, 1fr) auto; }
+    .row.mdev > :nth-child(n+4) { display: none; }
+    .row.mmany { grid-template-columns: minmax(0, 1fr) auto; }
+    .row.mmany > :nth-child(2), .row.mmany > :nth-child(3) { display: none; }
+    .row.mmany > :nth-child(5) { grid-column: 1 / -1; padding-bottom: 6px; }
+    .row.mjournal { grid-template-columns: minmax(0, 1fr) auto; }
+    .row.mjournal > :nth-child(1), .row.mjournal > :nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="#"><span class="brand-name">modbusio</span></a>
+  <div class="head-more open"><div class="side-card"><section class="side-part site-group"><span class="cap">Anlage</span>
+    <div class="menu-host site-host"><button type="button" class="quiet site-switch"><span class="site-now">Bürohaus Ost</span></button></div>
+    <div class="side-meta"><span class="side-detail"><span class="state"><span class="dot on"></span>10 Geräte</span></span></div>
+  </section></div></div>
+  <nav class="tabs" aria-label="Bereiche">
+    <a href="#" data-step="choose" id="tab-work"><span>Arbeitsbereich</span><span class="n">10</span></a>
+    <a href="#"><span>Register</span></a>
+    <a href="#"><span>Profile</span><span class="n">1</span></a>
+    <a href="#"><span>Beobachten</span><span class="n"></span></a>
+    <a href="#"><span>Aufzeichnung</span><span class="n"></span></a>
+    <a href="#" data-step="journal" id="tab-journal"><span>Von dir geändert</span><span class="n warn" id="standing"></span></a>
+  </nav>
+  <a class="quiet settings-link" href="#"><span class="side-label">Einstellungen</span></a>
+</aside>
+<div class="content">
+  <div class="mockbar">Entwurf · Schritt: <span class="seg" role="group" id="steps"></span>
+    <label class="check"><input type="checkbox" id="mock-locked"> Schreiben gesperrt</label></div>
+  <div class="nextbar" id="nextbar"></div>
+  <main class="work" id="work"></main>
+  <footer class="bar status" id="status"></footer>
+</div>
+<script>
+// Static data only: ten room controllers of one profile behind a gateway, the comfort set point.
+const POINT = "Komfort-Sollwert";
+const DEVICES = [
+  { id: "rc01", name: "RC-01 Büro 1.01", unit: 1, now: "21,0" },
+  { id: "rc02", name: "RC-02 Büro 1.02", unit: 2, now: "21,5" },
+  { id: "rc03", name: "RC-03 Büro 1.03", unit: 3, now: "21,0" },
+  { id: "rc04", name: "RC-04 Büro 1.04", unit: 4, now: "20,5" },
+  { id: "rc05", name: "RC-05 Büro 1.05", unit: 5, now: "21,0" },
+  { id: "rc06", name: "RC-06 Küche 1.06", unit: 6, now: "20,0", fails: "refused" },
+  { id: "rc07", name: "RC-07 Sitzung 1.07", unit: 7, now: "22,0" },
+  { id: "rc08", name: "RC-08 Büro 1.08", unit: 8, now: "21,0" },
+  { id: "rc09", name: "RC-09 Lager 1.09", unit: 9, now: "18,0", profile: "Raumregler RC100" },
+  { id: "rc10", name: "RC-10 Büro 1.10", unit: 10, now: "21,0", kept: true },
+];
+const STEPS = [["choose", "Wählen"], ["form", "Ausfüllen"], ["confirm", "Bestätigen"], ["writing", "Schreiben"], ["done", "Ergebnis"], ["journal", "Von dir geändert"]];
+const MIN = 5, MAX = 30;
+
+const state = {
+  step: "choose", chosen: new Set(DEVICES.map((d) => d.id)), perPoint: false, value: "22,0", values: {},
+  results: {}, stopping: false, timer: null, locked: false, unlocked: false, putBack: null, restored: false,
+};
+
+const number = (text) => Number(String(text).trim().replace(",", "."));
+const newOf = (d) => (state.perPoint ? state.values[d.id] ?? d.now : state.value);
+
+/** Why a row is left out, or null: what the server's check would say. */
+function leftOut(d) {
+  if (d.profile) return "anderes Profil (Raumregler RC100): nicht dabei";
+  const text = newOf(d);
+  const value = number(text);
+  if (!String(text).trim() || !Number.isFinite(value)) return `«${text}» ist keine Zahl`;
+  if (value < MIN || value > MAX) return `${text} liegt außerhalb ${MIN} … ${MAX} °C`;
+  if (value === number(d.now)) return "hat den Wert schon: nicht geschrieben";
+  return null;
+}
+
+const chosen = () => DEVICES.filter((d) => state.chosen.has(d.id));
+const targets = () => chosen().filter((d) => !leftOut(d));
+
+function resultHtml(d) {
+  const r = state.results[d.id];
+  if (!r) return "";
+  if (r === "writing") return '<span class="state"><span class="dot busy"></span>wird geschrieben …</span>';
+  if (r === "written") return `<span class="chip ok">geschrieben ${d.now} → ${newOf(d)} °C</span>`;
+  if (r === "kept") return `<span class="chip warn">Gerät behielt ${d.now} °C</span>`;
+  if (r === "refused") return '<span class="chip err">abgelehnt: Ausnahme 06, Gerät beschäftigt</span>';
+  if (r === "stopped") return '<span class="chip">nicht gesendet: angehalten</span>';
+  if (r === "locked") return '<span class="chip">nicht gesendet: Schreiben gesperrt</span>';
+  return "";
+}
+
+function devicesHtml() {
+  const rows = DEVICES.map((d) => `<div class="row mdev${state.chosen.has(d.id) ? " active" : ""}" data-toggle="${d.id}">
+    <span><input type="checkbox" tabindex="-1" ${state.chosen.has(d.id) ? "checked" : ""}></span><span class="cut"><b>${d.name}</b></span><span class="mono">Unit ${d.unit}</span>
+    <span class="cut">${d.profile || "Raumregler RC200"}</span><span class="num mono">${d.now} °C</span></div>`).join("");
+  return `<section class="listwrap"><div class="toolbar"><span class="hint">Strg+Klick, Umschalt+Klick, Strg+A wie im Dateimanager</span></div>
+    <div class="rows" role="listbox"><div class="row mdev head"><span></span><span>Gerät</span><span>Adresse</span><span>Profil</span><span class="num">${POINT}</span></div>${rows}</div></section>`;
+}
+
+function chosenDetail() {
+  const n = state.chosen.size;
+  const tooMany = n > 100;
+  return `<aside class="detail open"><div class="dhead"><b>${n} Geräte gewählt</b><span class="sub">Gateway 10.0.4.20, Units 1–10</span></div>
+    <div class="actions act-row"><button type="button" data-go="form"${n && !tooMany ? "" : " disabled"}>Einen Punkt dieser Geräte ändern …</button>
+    <button type="button" class="quiet">Beobachten</button><button type="button" class="quiet">Zeilen kopieren</button></div>
+    <p class="hint">Auch per Rechtsklick und F2. Es machen nur Geräte mit dem Profil des ersten gewählten mit (die übrigen werden als ausgelassen genannt); angeboten werden die Punkte, die dieses Profil als schreibbar führt; höchstens 100 auf einmal.</p></aside>`;
+}
+
+function manyRows(mode) {
+  return chosen().map((d) => {
+    const out = leftOut(d);
+    const showNew = mode === "form" && state.perPoint && !d.profile
+      ? `<input class="mono" data-value="${d.id}" value="${newOf(d)}" aria-label="Neuer Wert ${d.name}"> °C`
+      : out ? "–" : `${newOf(d)} °C`;
+    const old = mode === "form" ? `${d.now} °C` : `<b>${d.now} °C</b>`;
+    const note = out ? `<span class="hint">${out}</span>` : resultHtml(d);
+    return `<div class="row mmany${out && mode !== "form" ? " left-out" : ""}"><span class="cut">${d.name}</span><span class="cut">${POINT}</span>
+      <span class="num mono">${old}</span><span class="mono">${showNew}</span><span class="cut">${note}</span></div>`;
+  }).join("");
+}
+
+function manyTable(mode) {
+  const nowHead = mode === "form" ? "Jetzt" : "Alt (gelesen 14:32:05)";
+  return `<div class="rows"><div class="row mmany head"><span>Gerät</span><span>Punkt</span><span class="num">${nowHead}</span><span>Neu</span><span>Hinweis</span></div>${manyRows(mode)}</div>`;
+}
+
+function unlockAsk() {
+  return `<div class="ask"><b>Schreiben für diese Sitzung freischalten?</b><span>Schreiben verändert die Anlage. Bis modbusio geschlossen oder das Schreiben wieder gesperrt wird, lassen sich Werte nach je einer weiteren Bestätigung schreiben.</span>
+    <div class="actions"><button type="button" data-act="unlock">Schreiben freischalten</button><button type="button" class="quiet" data-go="choose">Abbrechen</button></div></div>`;
+}
+
+function formHtml() {
+  const n = targets().length;
+  return `<section class="listwrap many-panel"><div class="many-head"><h2>${chosen().length} Punkte ändern</h2><span class="hint">${POINT} · Profil «Raumregler RC200» · ${MIN} … ${MAX} °C</span></div>
+    <div class="many-fields"><label class="form-field">Neuer Wert für alle<span><input class="mono" id="value-all" value="${state.value}"${state.perPoint ? " disabled" : ""}> °C</span></label>
+      <label class="check"><input type="checkbox" id="per-point"${state.perPoint ? " checked" : ""}> ein Wert je Punkt</label></div>
+    ${manyTable("form")}
+    <div class="many-acts"><button type="button" data-go="confirm"${n ? "" : " disabled"}>Werte prüfen</button><button type="button" class="quiet" data-go="choose">Abbrechen</button>
+      <span class="hint">Prüfen liest jeden alten Wert jetzt; geschrieben wird erst nach der Bestätigung.</span></div></section>`;
+}
+
+function confirmHtml() {
+  const n = targets().length;
+  const head = `<div class="many-head"><h2>${n} Punkte ändern</h2><span class="hint">${chosen().length - n} ausgelassen</span></div>`;
+  // the unlock question comes before the confirmation, as for every write
+  if (state.locked && !state.unlocked) return `<section class="listwrap many-panel">${head}${unlockAsk()}</section>`;
+  const ask = `<div class="ask"><b>${n} Punkte auf ${n} Geräten schreiben?</b><span>modbusio liest jeden alten Wert unmittelbar vor dem Schreiben noch einmal und vergleicht ihn mit dem hier gezeigten (geändert: nicht gesendet), protokolliert ihn, liest danach zurück und führt den Satz unter «Von dir geändert», um ihn als Ganzes zurückzuschreiben.</span>
+      ${/* shown only when devices on a serial line are in the set; this mockup's set always is */""}<span>Die Geräte hängen an einer seriellen Linie hinter dem Gateway 10.0.4.20: modbusio weiss nicht, ob dort ein anderer Master aktiv ist.</span>
+      <div class="actions"><button type="button" data-act="write">${n} Punkte schreiben</button><button type="button" class="quiet" data-go="form">Zurück</button></div></div>`;
+  return `<section class="listwrap many-panel">${head}${manyTable("confirm")}${ask}</section>`;
+}
+
+function counts() {
+  const values = Object.values(state.results);
+  return {
+    done: values.filter((r) => r === "written" || r === "kept").length,
+    refused: values.filter((r) => r === "refused").length,
+    notSent: values.filter((r) => r === "stopped" || r === "locked").length,
+  };
+}
+
+function writingHtml() {
+  const total = targets().length;
+  const { done, refused } = counts();
+  const acts = state.step === "writing"
+    ? `<button type="button" class="quiet" data-act="stop"${state.stopping ? " disabled" : ""}>${state.stopping ? "Hält nach dem Punkt an, der gerade geschrieben wird …" : "Anhalten"}</button>
+       <button type="button" class="quiet" data-act="lock">Schreiben sperren</button>`
+    : resultActs();
+  return `<section class="listwrap many-panel"><div class="many-head"><h2>${state.step === "writing" ? `${done + refused} von ${total} geschrieben` : "Ergebnis"}</h2></div>
+    ${manyTable("writing")}<div class="many-acts">${acts}</div>${putBackAsk()}</section>`;
+}
+
+function resultActs() {
+  const { done, refused, notSent } = counts();
+  return `<span>${done} geschrieben, ${refused} abgelehnt, ${notSent} nicht gesendet</span>
+    <button type="button" data-act="ask-put-back"${done && !state.restored ? "" : " disabled"}>Satz zurückschreiben (${done})</button>
+    <button type="button" class="quiet" data-go="choose">Schließen</button>`;
+}
+
+function putBackAsk() {
+  if (!state.putBack) return state.restored ? '<div class="strip info">Satz zurückgeschrieben: jeder Punkt hat wieder seinen alten Wert, im Protokoll als eigene Zeile.</div>' : "";
+  const lines = DEVICES.filter((d) => ["written", "kept"].includes(state.results[d.id])).map((d) => `<li>${d.name} · ${POINT}: ${d.now} °C</li>`).join("");
+  return `<div class="ask"><b>Den Satz zurückschreiben?</b><span>Jeder Punkt bekommt den Wert von vor dem Satz, der neueste zuerst; beim ersten Fehler hält modbusio an.</span><ul>${lines}</ul>
+    <div class="actions"><button type="button" data-act="put-back">Satz zurückschreiben</button><button type="button" class="quiet" data-act="cancel-put-back">Abbrechen</button></div></div>`;
+}
+
+function journalHtml() {
+  const lines = DEVICES.filter((d) => ["written", "kept"].includes(state.results[d.id]));
+  if (!lines.length || state.restored) return `<section class="listwrap"><div class="empty"><p>Nichts geändert, das noch zurückzuschreiben wäre.</p><p class="hint">Im Schritt «Schreiben» erst einen Satz schreiben.</p></div></section>`;
+  const rows = lines.map((d, i) => `<div class="row mjournal"><span class="mono">#${41 + i}</span><span class="cut">${d.name}</span><span class="cut">${POINT}</span>
+    <span class="mono">${d.now} → ${newOf(d)} °C</span><span><button type="button" class="quiet">Zurückschreiben</button></span></div>`).join("");
+  return `<section class="listwrap"><div class="group-head"><span>Satz von ${lines.length} Punkten, 14:32</span><span class="hint">${POINT}, ${lines.length} Geräte</span>
+    <span class="end"><button type="button" data-act="ask-put-back">Satz zurückschreiben</button></span></div>
+    <div class="rows"><div class="row mjournal head"><span>Nr.</span><span>Gerät</span><span>Punkt</span><span>Alt → neu</span><span></span></div>${rows}</div>${putBackAsk()}</section>`;
+}
+
+function runNext() {
+  const queue = targets().filter((d) => !state.results[d.id]);
+  const current = targets().find((d) => state.results[d.id] === "writing");
+  if (current) state.results[current.id] = current.fails || (current.kept ? "kept" : "written");
+  const reason = state.locked ? "locked" : state.stopping ? "stopped" : null;
+  if (reason || !queue.length) {
+    queue.forEach((d) => { state.results[d.id] = reason; });
+    state.step = "done";
+    state.stopping = false;
+  } else {
+    state.results[queue[0].id] = "writing";
+    state.timer = setTimeout(runNext, 700);
+  }
+  render();
+}
+
+function render() {
+  const work = document.getElementById("work");
+  const { step } = state;
+  const standing = Object.values(state.results).filter((r) => r === "written" || r === "kept").length;
+  document.getElementById("standing").textContent = standing && !state.restored ? standing : "";
+  document.getElementById("tab-journal").toggleAttribute("aria-current", step === "journal");
+  document.getElementById("tab-work").toggleAttribute("aria-current", step !== "journal");
+  document.getElementById("steps").innerHTML = STEPS.map(([id, label]) => `<button type="button" data-go="${id}" aria-pressed="${step === id}">${label}</button>`).join("");
+  const title = step === "journal" ? "Von dir geändert" : "Arbeitsbereich";
+  document.getElementById("nextbar").innerHTML = `<div class="pagehead"><h1>${title}</h1><p class="lead">${step === "journal" ? "Was du geschrieben und noch nicht zurückgeschrieben hast." : "Gateway 10.0.4.20 · 10 Raumregler · Profil «Raumregler RC200»"}</p></div>`;
+  const { done, refused } = counts();
+  document.getElementById("status").innerHTML = step === "writing"
+    ? `<span class="state"><span class="dot busy"></span>Schreibt ${done + refused + 1} von ${targets().length} · ${POINT}</span>`
+    : `<span class="state"><span class="dot ${state.locked && !state.unlocked ? "warn" : "on"}"></span>${state.locked && !state.unlocked ? "Schreiben gesperrt" : "Schreiben freigeschaltet"}</span>`;
+  if (step === "choose") work.innerHTML = `<div class="split">${devicesHtml()}${chosenDetail()}</div>`;
+  else if (step === "form") work.innerHTML = `<div class="split single">${formHtml()}</div>`;
+  else if (step === "confirm") work.innerHTML = `<div class="split single">${confirmHtml()}</div>`;
+  else if (step === "journal") work.innerHTML = `<div class="split single">${journalHtml()}</div>`;
+  else work.innerHTML = `<div class="split single">${writingHtml()}</div>`;
+  document.getElementById("mock-locked").checked = state.locked;
+}
+
+function startWriting() {
+  clearTimeout(state.timer);
+  state.results = {};
+  state.restored = false;
+  state.putBack = null;
+  state.stopping = false;
+  state.step = "writing";
+  runNext();
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-go], [data-toggle], [data-act], [data-step]");
+  if (!target) return;
+  event.preventDefault();
+  const go = target.dataset.go || target.dataset.step;
+  if (go) {
+    clearTimeout(state.timer);
+    if (go === "writing" || go === "done") { startWriting(); return; }
+    state.step = go;
+  }
+  if (target.dataset.toggle) {
+    const id = target.dataset.toggle;
+    if (state.chosen.has(id)) state.chosen.delete(id); else state.chosen.add(id);
+  }
+  const act = target.dataset.act;
+  if (act === "unlock") state.unlocked = true;
+  if (act === "write") { startWriting(); return; }
+  if (act === "stop") state.stopping = true;
+  if (act === "lock") { state.locked = true; state.unlocked = false; }
+  if (act === "ask-put-back") state.putBack = true;
+  if (act === "cancel-put-back") state.putBack = null;
+  if (act === "put-back") { state.putBack = null; state.restored = true; }
+  render();
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id === "value-all") state.value = event.target.value;
+  if (event.target.dataset.value) state.values[event.target.dataset.value] = event.target.value;
+});
+document.addEventListener("change", (event) => {
+  if (event.target.id === "per-point") state.perPoint = event.target.checked;
+  if (event.target.id === "mock-locked") { state.locked = event.target.checked; state.unlocked = !event.target.checked; }
+  if (event.target.id === "value-all" || event.target.dataset.value || event.target.id === "per-point" || event.target.id === "mock-locked") render();
+});
+render();
+</script>
+</body>
+</html>

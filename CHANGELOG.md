@@ -176,7 +176,8 @@ devices or a real RS-485 line. Take care before writing to a plant.
   time, slow answers, damage at one unit, a second master, a busy trunk); units,
   exchanges and registers as CSV and Excel; a draft profile from the registers the master uses;
   capture files (pcapng or pcap, also from other tools) opened into the same views; on the
-  command line `analyse`, and `analyse --file` for a saved capture. The keys count up: the bus analyser is `7`, *Settings* now `8`.
+  command line `analyse`, and `analyse --file` for a saved capture. The keys count up: the bus
+  analyser is `8`, *Settings* `9`.
 - The tree groups devices by their wire (serial port or TCP address), folds open and shut, and marks a
   device set to other serial settings than most on its wire; a wire whose devices are not all set alike
   shows it as a fault, in the tree and above its device list.
