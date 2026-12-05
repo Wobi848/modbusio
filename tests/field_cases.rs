@@ -73,6 +73,36 @@ async fn texts(links: &Links, target: &Target, points: &[Point]) -> Vec<String> 
 }
 
 #[tokio::test]
+async fn reading_goes_past_a_busy_device() {
+    let target = common::target(field(None, None, false).await, 1);
+    let links = common::links();
+    let points = [point("First", 0, DataType::U16, None)];
+    // every third request is answered busy: six reads meet it twice
+    for _ in 0..6 {
+        assert_eq!(texts(&links, &target, &points).await, ["100"]);
+    }
+    let mut limits = Limits::default();
+    for _ in 0..3 {
+        let explored = explore(
+            &links,
+            &target,
+            Area::HoldingRegister,
+            0,
+            10,
+            &mut limits,
+            WAIT,
+        )
+        .await;
+        assert_eq!(explored.stopped, None);
+        assert!(
+            explored.cells.iter().all(|cell| cell.error.is_none()),
+            "{:?}",
+            explored.cells
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_write_answered_busy_is_reported_in_words_and_not_taken() {
     let target = common::target(field(None, None, false).await, 1);
     let links = common::links();
