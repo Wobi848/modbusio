@@ -165,7 +165,7 @@ export default {
     "log.count": "{n} escrituras", "log.countOne": "1 escritura", "log.leadStandingOne": "1 valor escrito aún no se ha restablecido.",
     "log.restoreOne": "Restablecerlo", "log.restoreOneAsk": "¿Restablecer el valor anterior de esta escritura?",
     "log.restoreAll": "Restablecer todos ({n})", "log.restore": "Restablecer", "log.number": "N.º", "log.time": "Hora",
-    "log.where": "Dónde", "log.change": "Antes → escrito", "log.refused": "rechazado", "log.keptOther": "el equipo mantiene otro valor", "log.pending": "sin terminar", "log.uncertain": "quizá escrito", "log.uncertainWhy": "modbusio se detuvo durante esta escritura y no ha podido leer el equipo desde entonces: no se sabe si tomó el valor. Restablecer escribe el valor anterior.",
+    "log.where": "Dónde", "log.change": "Antes → escrito", "log.refused": "rechazado", "log.keptOther": "el equipo mantiene otro valor", "log.pending": "sin terminar", "log.uncertain": "quizá escrito", "log.uncertainWhy": "No se sabe si el equipo tomó este valor: modbusio se detuvo durante la escritura y no ha podido leer el equipo desde entonces, o el equipo solo confirmó la escritura (excepción 05) y aún no tenía el valor al releerlo. Restablecer escribe el valor anterior.",
     "log.restores": "restablece {n}", "log.standing": "aún escrito", "log.emptyTitle": "Nada escrito aún",
     "log.emptyLead": "Los valores escritos desde el área de trabajo o el explorador aparecen aquí, cada uno con el valor que reemplazó.",
     "log.restoreAsk": "¿Restablecer el valor anterior de la escritura {n}?", "log.restoreAllAsk": "¿Restablecer los valores anteriores de las {n} escrituras?",

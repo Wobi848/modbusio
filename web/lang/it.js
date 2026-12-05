@@ -165,7 +165,7 @@ export default {
     "log.count": "{n} scritture", "log.countOne": "1 scrittura", "log.leadStandingOne": "1 valore scritto non è ancora ripristinato.",
     "log.restoreOne": "Ripristinalo", "log.restoreOneAsk": "Ripristinare il valore precedente di questa scrittura?",
     "log.restoreAll": "Ripristina tutti ({n})", "log.restore": "Ripristina", "log.number": "N.", "log.time": "Ora",
-    "log.where": "Dove", "log.change": "Prima → scritto", "log.refused": "rifiutato", "log.keptOther": "l'apparecchio tiene un altro valore", "log.pending": "non concluso", "log.uncertain": "forse scritto", "log.uncertainWhy": "modbusio si è fermato durante questa scrittura e da allora non ha potuto leggere l'apparecchio: non si sa se ha preso il valore. Ripristina scrive il valore precedente.",
+    "log.where": "Dove", "log.change": "Prima → scritto", "log.refused": "rifiutato", "log.keptOther": "l'apparecchio tiene un altro valore", "log.pending": "non concluso", "log.uncertain": "forse scritto", "log.uncertainWhy": "Non si sa se l'apparecchio ha preso questo valore: modbusio si è fermato durante la scrittura e da allora non ha potuto leggere l'apparecchio, oppure l'apparecchio ha solo confermato la scrittura (eccezione 05) e alla rilettura non teneva ancora il valore. Ripristina scrive il valore precedente.",
     "log.restores": "ripristina {n}", "log.standing": "ancora scritto", "log.emptyTitle": "Ancora nulla di scritto",
     "log.emptyLead": "I valori scritti dall'area di lavoro o dall'esploratore appaiono qui, ciascuno con il valore che ha sostituito.",
     "log.restoreAsk": "Ripristinare il valore precedente della scrittura {n}?", "log.restoreAllAsk": "Ripristinare i valori precedenti di tutte le {n} scritture?",

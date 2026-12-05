@@ -165,7 +165,7 @@ export default {
     "log.count": "{n} écritures", "log.countOne": "1 écriture", "log.leadStandingOne": "1 valeur écrite n'est pas encore rétablie.",
     "log.restoreOne": "La rétablir", "log.restoreOneAsk": "Rétablir l'ancienne valeur de cette écriture ?",
     "log.restoreAll": "Tout rétablir ({n})", "log.restore": "Rétablir", "log.number": "N°", "log.time": "Heure",
-    "log.where": "Où", "log.change": "Avant → écrit", "log.refused": "refusé", "log.keptOther": "l'appareil garde une autre valeur", "log.pending": "non terminé", "log.uncertain": "peut-être écrit", "log.uncertainWhy": "modbusio s'est arrêté pendant cette écriture et n'a pas pu lire l'appareil depuis : on ne sait pas s'il a pris la valeur. Rétablir écrit l’ancienne valeur.",
+    "log.where": "Où", "log.change": "Avant → écrit", "log.refused": "refusé", "log.keptOther": "l'appareil garde une autre valeur", "log.pending": "non terminé", "log.uncertain": "peut-être écrit", "log.uncertainWhy": "On ne sait pas si l'appareil a pris cette valeur : modbusio s'est arrêté pendant l'écriture et n'a pas pu lire l'appareil depuis, ou l'appareil a seulement accusé réception de l'écriture (exception 05) et ne tenait pas encore la valeur à la relecture. Rétablir écrit l’ancienne valeur.",
     "log.restores": "rétablit {n}", "log.standing": "encore écrit", "log.emptyTitle": "Rien d'écrit encore",
     "log.emptyLead": "Les valeurs écrites depuis l'espace de travail ou l'explorateur s'affichent ici, chacune avec la valeur qu'elle a remplacée.",
     "log.restoreAsk": "Rétablir l'ancienne valeur de l'écriture {n} ?", "log.restoreAllAsk": "Rétablir les anciennes valeurs des {n} écritures ?",

@@ -76,7 +76,9 @@ session unlock as the button; it never writes by itself).
   *More …* holds *Live* (reads every two seconds), the device's data, exports, compare and print;
   *Leave the site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
-  request, no reading across gaps, 06 for single registers). A device's data ask *who it is*
+  request, no reading across gaps, 06 for single registers). A Modbus TCP connection the device has
+closed (seen before sending) is opened anew before the next request, so a write is not lost on it; a read the device answers busy
+(exception 06) is asked once more after 100 ms. A device's data ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
   additional data), read requests only.
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved
@@ -106,8 +108,10 @@ session unlock as the button; it never writes by itself).
   whole number from 0 to 6; anything else in it leaves the point without. Export as CSV and Excel, which import back
   the same.
 - **Writing** behind the session unlock and one more confirmation each: the old value is read and
-  logged first (without it nothing is written), the new one read back. A value may be typed with a
-  decimal comma (21,5), also several raw values written at once. **Changed by you** lists
+  logged first (without it nothing is written), the new one read back. A write the device answers
+  with exception 05 (acknowledge: taken, still working on it) counts as done when the read-back
+  shows the new value, otherwise as *maybe written*: it stands and can be put back. A value may be
+  typed with a decimal comma (21,5), also several raw values written at once. **Changed by you** lists
   every write still standing, with *Put back* one or all, also after a restart; putting all back
   stops at the first that fails, and the rest stay standing; locking writing meanwhile stops the
   ones not sent yet. Leaving the page while values stand asks first. Raw registers can be written from the explorer after a
@@ -235,6 +239,15 @@ To try it without a plant, start the simulators on loopback addresses:
   polling units 1, 5, 7, 9 and 12 on a pseudo-terminal, with a silent unit, a refused block, slow
   and missing answers, damaged frames, writes and broadcasts; `--clean` without the faults,
   `--second-master`, `--cycle-ms 2000`.
+- `cargo run --example simulated_field -- 127.0.0.4 5020` what real plants do, one unit per case:
+  unit 1 is busy (exception 06 for every third request, exception 05 for a write, which it takes),
+  unit 2 leaves every fifth request unanswered, unit 3 holds the floats 1234.5 and 21.5 (from
+  0, 4, 8, 12), the u32 123456789 (from 20), the u64 1234567890123 (from 30) and the f64 −9876.5
+  (from 50) in ABCD, CDAB, BADC and DCBA, in that order, unit 4 answers after 2 s (longer than
+  the default timeout), unit 5 numbers its registers from 1 (each holds its number in the manual,
+  the set point 21.5 is register 11, a float at address 10). Other units stay silent. `--rtu`
+  passes RTU frames over TCP, `--close-after 3` closes the connection after every 3 answers,
+  `--late` makes unit 2 answer after 2 s instead of never.
 
 ## New versions
 
@@ -250,6 +263,7 @@ cargo build --release
 cargo test
 node --test tests/web/*.test.js   # interface logic, no browser needed
 node tests/ui/run.mjs             # the interface in a browser (tests/ui/README.md)
+node tests/ui/screenshots.mjs     # the pictures of the README, before each release
 ```
 
 The interface lives in `web/` (plain HTML, CSS and JavaScript modules, no build step); the JSON

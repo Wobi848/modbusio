@@ -4,6 +4,10 @@
 
 ### Changed
 
+- A read answered busy (exception 06) is asked once more; a write the device acknowledges (exception
+  05) is read back and counts as written, or as *maybe written* when the device does not hold the
+  value yet; a Modbus TCP connection the device has closed is opened anew before sending, so a write
+  is not lost on it.
 - A noise byte before an RTU answer no longer turns it into a CRC error, and the delays of
   *Direction by RTS* no longer shorten the wait for the answer.
 - A double click on a write's confirmation, on *Put back* or on the AI's *Allow* sends it once;
@@ -80,6 +84,9 @@
 
 ### Added
 
+- `simulated_field`, a simulator of what real plants do: a busy device, lost and late answers, the
+  four word orders and 64-bit values, a slow device, a register list numbered from 1, connections
+  the device closes.
 - `modbusio scan --addresses` searches only the given addresses, ranges and subnets (`10.0.0.21`,
   `10.0.0.20-40`, `10.0.1.0/24, 10.0.2.0/24`), as *Only these addresses* does in the page.
 - *AI access* (*Settings → AI access*, off by default): an AI program on this computer (Claude
