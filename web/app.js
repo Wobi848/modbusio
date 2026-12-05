@@ -24,7 +24,7 @@ import "./problems.js";
 import { installAnalyserNotes } from "./analyser-notes.js";
 import { heldUntil, sameRecording, withNewSamples } from "./recording.js";
 import { checkForUpdate } from "./update.js";
-import { installPanels } from "./panels.js";
+import { COLUMN_QUERY, installPanels } from "./panels.js";
 import { installColumns } from "./columns.js";
 import { watchSearchChoices } from "./adapter-actions.js";
 import { pollTraffic } from "./traffic-actions.js";
@@ -173,6 +173,16 @@ async function tick() {
   }
 }
 
+/**
+ * A device chosen in the list shows its data as a column without having been opened; when the window
+ * gets too narrow for a column, they stay on screen as the overlay.
+ */
+function keepColumnAsOverlay(width) {
+  if (width.matches || !document.querySelector(".workspace > .detail[data-keep=device-detail]:not(.open)")) return;
+  state.deviceDetailOpen = true;
+  render();
+}
+
 async function start() {
   recall();
   installPanels();
@@ -182,6 +192,7 @@ async function start() {
   installPointerHold();
   // a menu placed against the window follows the window: drawn anew, it is placed anew
   window.addEventListener("resize", () => { if (state.menu) render(); });
+  matchMedia(COLUMN_QUERY).addEventListener("change", keepColumnAsOverlay);
   const hashed = areaOfHash(location.hash);
   if (location.hash) state.area = hashed;
   render();

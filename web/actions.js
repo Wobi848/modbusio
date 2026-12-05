@@ -10,6 +10,7 @@ import { codeText, setLanguage, t } from "./i18n.js";
 import { attempt, deviceName, drawWhenReleased, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
+import { COLUMN_QUERY } from "./panels.js";
 import { rtsDelays, rtsFields } from "./rts.js";
 import { analyserActions, analyserField } from "./analyser-actions.js";
 import { trafficActions, trafficField } from "./traffic-actions.js";
@@ -307,7 +308,7 @@ export const actions = {
     // Copied from bacnetio (web/actions.js, tree-device), adapted: a click on the device in the
     // navigation shows its data beside the list; below 1200 px they would cover the list, so there
     // they open by More → Device data
-    if (element.closest?.(".tree") && element.dataset.key && matchMedia("(min-width: 1200px)").matches) state.deviceDetailOpen = true;
+    if (element.closest?.(".tree") && element.dataset.key && matchMedia(COLUMN_QUERY).matches) state.deviceDetailOpen = true;
   }),
   "add-device-menu": () => { state.menu = state.menu === "add-device" ? null : "add-device"; render(); },
   "add-device": async () => {

@@ -4,6 +4,13 @@
 
 ### Changed
 
+- A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
+  search and map progress) when it redraws while the mouse button or a finger is down.
+- Escape closes one layer at a time (also the question in the search settings) and leaves the AI's
+  write request and what lies beneath it alone; the data of a chosen device stay on screen when the
+  window gets narrower or wider.
+- An open *Own traffic* card shows new exchanges again after modbusio restarted, and a map stopped
+  before its device was removed ends as stopped, not with an error.
 - A write the AI asks for names the device's address (line and unit) beneath its name, so two
   devices of the same name cannot be mistaken; the AI card shows only where the server says AI
   access exists.
@@ -54,6 +61,8 @@
 
 ### Added
 
+- `modbusio scan --addresses` searches only the given addresses, ranges and subnets (`10.0.0.21`,
+  `10.0.0.20-40`, `10.0.1.0/24, 10.0.2.0/24`), as *Only these addresses* does in the page.
 - *AI access* (*Settings → AI access*, off by default): an AI program on this computer (Claude
   Desktop, Claude Code and others) uses modbusio's functions over MCP (`modbusio mcp`, or
   `http://127.0.0.1:<port>/mcp`): search, read devices and registers, map a device, the bus analyser,
