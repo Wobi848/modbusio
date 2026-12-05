@@ -181,6 +181,15 @@ async fn a_late_answer_is_not_taken_for_the_next_request() {
     ten_reads(field(Some(LATE), None, false).await).await;
 }
 
+/// RTU frames carry no transaction number: the late answer to address 4 is taken for address 5.
+/// Opening a new connection after each timeout would leave it behind, but costs a connection per
+/// silent unit in a search and forgets that an adapter echoes; which way is open.
+#[tokio::test]
+#[ignore = "open: a late answer on RTU over TCP is taken for the next request"]
+async fn a_late_answer_on_rtu_over_tcp_is_not_taken_for_the_next_request() {
+    ten_reads(field(Some(LATE), None, true).await).await;
+}
+
 #[tokio::test]
 async fn a_slow_device_times_out_at_the_default_and_reads_with_a_longer_timeout() {
     let target = common::target(field(None, None, false).await, 4);
