@@ -131,16 +131,18 @@ session unlock as the button; it never writes by itself).
   and *Changed by you*. The card shows how to connect: `claude mcp add modbusio -- modbusio mcp`
   for Claude Code, `modbusio mcp` for other programs (it forwards to the modbusio running and
   starts one without a window if none runs), or `http://127.0.0.1:<port>/mcp`. What the AI reads
-  goes to the AI's provider. *What the AI did* lists each call with its result; the status bar
+  goes to the AI's provider. *What the AI did* lists the latest 20 calls with their result; the status bar
   shows *AI access on* and what the AI reads. The AI may also ask to write a point, raw registers
   or coils, or to put back writes, but only when *AI may write* is on, which needs writing
-  unlocked and ends when writing is locked or modbusio closes. Each write it asks for appears in
+  unlocked and ends when writing is locked, AI access is switched off or modbusio closes. Each write it asks for appears in
   the page with the device, the place, the value read just now, the new value and the AI's reason
   (its own words, not checked): *Allow and write* writes it, *Refuse* answers the AI, and after 60
   seconds without an answer it expires. Without the page open nothing is written. A value changed
   on the device meanwhile is not written. Each write by the AI is a line in *Changed by you*
   marked *by AI*, with *Put back*, in the leaving check and in the CSV and Excel (columns *By* and
-  *Reason*). Not on Android.
+  *Reason*). A restore by the AI puts back the writes of one device per request. These switches
+  hold against an AI that speaks only MCP; a program on this computer that can run commands can
+  call modbusio's local API as the browser does, like any program you run. Not on Android.
 - **Exports**: device list, a device's points, the whole site in one Excel file.
 
 ## Command line
