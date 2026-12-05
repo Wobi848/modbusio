@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { chosenIds } from "./choice.js";
-import { counted, t, typedDecimal } from "./i18n.js";
+import { counted, t } from "./i18n.js";
 import { runExplore, writeMovedAway } from "./profile-actions.js";
 import { refreshSession } from "./session.js";
 import { attempt, render, state, toast } from "./store.js";
@@ -26,7 +26,6 @@ async function checkWriteMany() {
   const asking = state.asking;
   if (writeMovedAway()) return;
   if (asking.values.some((value) => String(value).trim() === "")) { toast(t("write.empty"), true); return; }
-  asking.values = asking.values.map(typedDecimal);
   asking.order = state.explorer.order;
   const checked = await attempt(() => api.writeMany({ ...manyRequest(asking), check: true }));
   if (!checked || state.asking !== asking) return;

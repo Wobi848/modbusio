@@ -5,8 +5,8 @@
 ### Changed
 
 - A double click on a write's confirmation, on *Put back* or on the AI's *Allow* sends it once;
-  closing the question while the value is checked no longer fails. A value to write may be typed
-  with a decimal comma (21,5).
+  closing the question while the value is checked no longer fails. Several raw values written at
+  once take a decimal comma (21,5), as a point's value already did.
 - A search stopped early no longer says that no unit answered or that no host is open; listening to
   a serial port for other masters keeps modbusio from sending there meanwhile; a block limit of 0 in
   a site file no longer makes the register explorer run forever.

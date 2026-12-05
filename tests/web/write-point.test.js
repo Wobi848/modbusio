@@ -1,5 +1,5 @@
 // *Write …* of one profile point, *Put back* and the AI's request: the question closed or the
-// confirmation clicked twice while the server answers; a decimal comma typed. Without a browser: `node --test tests/web/*.test.js`.
+// confirmation clicked twice while the server answers; a decimal comma in raw values. Without a browser: `node --test tests/web/*.test.js`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -31,6 +31,7 @@ globalThis.fetch = (path, options) => {
 const { actions } = await import("../../web/actions.js");
 const { answerAiRequest } = await import("../../web/ai-access-actions.js");
 const { typedDecimal } = await import("../../web/i18n.js");
+const { manyRequest } = await import("../../web/write-many.js");
 const { registerFrame, registerView, state } = await import("../../web/store.js");
 const empty = () => "";
 registerFrame({ side: empty, nextbar: empty, status: empty, dialog: empty });
@@ -80,12 +81,9 @@ test("a second click on Allow does not answer the AI twice", async () => {
   assert.deepEqual(state.ai.requests, []);
 });
 
-test("a value typed with a decimal comma is checked and written with a point", async () => {
-  ask("value");
-  state.asking.value = " 21,5 ";
-  await actions["write-check"]();
-  assert.equal(sentTo("/api/write")[0].body.value, "21.5");
-  assert.equal(state.asking.value, "21.5", "the confirmation shows what is sent");
+test("several raw values typed with a decimal comma are sent with a point", () => {
+  const request = manyRequest({ key: "k", area: "holding_register", addresses: [0], type: "f32", order: "abcd", values: ["21,5"] });
+  assert.deepEqual(request.values, ["21.5"]);
 });
 
 test("only a number with a decimal comma changes", () => {
