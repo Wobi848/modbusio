@@ -467,12 +467,22 @@ pub(super) fn restoring(
         .map_err(ApiError::internal)
 }
 
-/// Writes the old values back, each as a write of its own; the result of each.
+const NOT_TRIED: &str = "not tried: an earlier put back failed";
+
+/// Writes the old values back, each as a write of its own, until one fails; the result of each.
 pub(super) async fn put_back(state: &Shared, plans: Vec<(u64, Option<Planned>)>) -> Vec<Value> {
     let mut results = Vec::new();
+    let mut failed = false;
     for (id, planned) in plans {
+        // stops where something went wrong, as the AI's restore does: the user sees where it ended
+        // and decides, instead of a plant half put back without a pause
+        if failed {
+            results.push(json!({ "id": id, "error": NOT_TRIED }));
+            continue;
+        }
         let Some(planned) = planned else {
             results.push(json!({ "id": id, "error": "the old value is not known" }));
+            failed = true;
             continue;
         };
         let key = planned.target.key();
@@ -482,8 +492,14 @@ pub(super) async fn put_back(state: &Shared, plans: Vec<(u64, Option<Planned>)>)
             .unwrap_or_default();
         let restored = journaled(state, planned, limits, &key, registers_text).await;
         match restored {
-            Ok(done) => results.push(json!({ "id": id, "entry": done })),
-            Err(error) => results.push(json!({ "id": id, "error": error.message() })),
+            Ok(done) => {
+                failed = done.error.is_some();
+                results.push(json!({ "id": id, "entry": done }));
+            }
+            Err(error) => {
+                failed = true;
+                results.push(json!({ "id": id, "error": error.message() }));
+            }
         }
     }
     results

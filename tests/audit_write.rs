@@ -21,6 +21,8 @@ struct Holding {
     registers: Mutex<Vec<u16>>,
     writes: Mutex<Vec<(u16, Vec<u16>)>>,
     hold: AtomicBool,
+    /// The next write is refused with exception 04, once.
+    refuse_next: AtomicBool,
     arrived: Notify,
     release: Notify,
 }
@@ -50,6 +52,9 @@ async fn answer_all(mut stream: tokio::net::TcpStream, device: Arc<Holding>) {
                 let mut pdu = vec![0x03, (2 * count) as u8];
                 pdu.extend(held.iter().flat_map(|value| value.to_be_bytes()));
                 pdu
+            }
+            function @ (0x06 | 0x10) if device.refuse_next.swap(false, Ordering::SeqCst) => {
+                vec![function | 0x80, 0x04]
             }
             function @ (0x06 | 0x10) => {
                 let values: Vec<u16> = if function == 0x06 {
@@ -100,6 +105,7 @@ async fn locking_while_putting_all_back_stops_the_writes_not_sent_yet() {
         registers: Mutex::new(vec![100; 10]),
         writes: Mutex::new(Vec::new()),
         hold: AtomicBool::new(false),
+        refuse_next: AtomicBool::new(false),
         arrived: Notify::new(),
         release: Notify::new(),
     });
@@ -150,4 +156,47 @@ async fn locking_while_putting_all_back_stops_the_writes_not_sent_yet() {
     assert_eq!(journal["standing"], 1, "{journal}");
     let held: Value = json!(device.registers.lock().expect("registers")[..2]);
     assert_eq!(held, json!([200, 100]));
+}
+
+#[tokio::test]
+async fn putting_all_back_stops_at_the_first_failure() {
+    let device = Arc::new(Holding {
+        registers: Mutex::new(vec![100; 10]),
+        writes: Mutex::new(Vec::new()),
+        hold: AtomicBool::new(false),
+        refuse_next: AtomicBool::new(false),
+        arrived: Notify::new(),
+        release: Notify::new(),
+    });
+    let address = holding_device(device.clone()).await;
+    let app = router(Arc::new(AppState::new(None).expect("state")));
+    let key = format!("tcp:{address}/1");
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/devices/add",
+        Some(json!({ "key": key, "name": "Holding" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    unlock(&app, true).await;
+    for place in [0, 1] {
+        let raw = json!({ "area": "holding_register", "address": place, "type": "u16" });
+        let write = json!({ "key": key, "raw": raw, "confirm_raw": true, "value": "200" });
+        let (status, written) = call(&app, "POST", "/api/write", Some(write)).await;
+        assert_eq!(status, StatusCode::OK, "{written}");
+    }
+
+    // the device refuses the first put back: the second is not tried, the log keeps both standing
+    device.refuse_next.store(true, Ordering::SeqCst);
+    let (status, restored) = call(&app, "POST", "/api/restore", Some(json!({ "all": true }))).await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    let results = restored["results"].as_array().expect("results");
+    assert_eq!(results.len(), 2, "{restored}");
+    assert!(results[0]["entry"]["error"].is_string(), "{restored}");
+    assert_eq!(results[1]["error"], "not tried: an earlier put back failed");
+    let held: Value = json!(device.registers.lock().expect("registers")[..2]);
+    assert_eq!(held, json!([200, 200]));
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["standing"], 2, "{journal}");
 }

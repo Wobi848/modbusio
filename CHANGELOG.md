@@ -4,6 +4,10 @@
 
 ### Changed
 
+- *Put back* all stops at the first write that fails, in the interface and with `modbusio restore
+  all`; the rest stay standing, marked as not tried. Locking writing while several are put back
+  stops those not sent yet. An AI's restore with nothing standing is refused instead of showing an
+  empty request.
 - The Android back key closes what Escape closes, one layer at a time (also the context menu, the
   compare view and a choice of rows), then goes back a page and asks to leave only when no step is
   left; it leaves the AI's write request alone. The search settings forget their question when

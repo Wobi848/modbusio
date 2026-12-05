@@ -838,9 +838,16 @@ async fn restore(links: &Links, which: &str, data_dir: Option<PathBuf>) -> anyho
         .collect::<Result<Vec<_>, String>>()
         .map_err(|error| anyhow!(error))?;
     let journal = Mutex::new(journal);
+    let mut failed = false;
     for (id, planned) in plans {
+        // stops where something went wrong, as the interface and the AI's restore do
+        if failed {
+            println!("{id}: not tried: an earlier put back failed");
+            continue;
+        }
         let Some(planned) = planned else {
             println!("{id}: the old value is not known, nothing put back");
+            failed = true;
             continue;
         };
         let describe = |registers: &[u16]| format!("{registers:?}");
@@ -857,6 +864,7 @@ async fn restore(links: &Links, which: &str, data_dir: Option<PathBuf>) -> anyho
         )
         .await
         .map_err(|error| anyhow!(error))?;
+        failed = restored.error.is_some();
         match restored.error {
             Some(error) => println!("{id}: not put back: {error}"),
             None => println!("{id}: put back {}", restored.text),
