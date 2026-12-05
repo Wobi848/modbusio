@@ -78,8 +78,9 @@ export default {
       }
       await page.setViewportSize({ width: 1366, height: 900 });
     }
-    // Esc neither answers the request nor closes what lies beneath it
+    // neither Esc nor the Android back key answers the request or closes what lies beneath it
     await page.keyboard.press("Escape");
+    assert.equal(JSON.parse(await page.evaluate(() => window.modbusioBack())).stepped, true);
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".ai-request").count(), 1);
     assert.equal(await page.locator(".toast:has-text('Refused')").count(), 0);

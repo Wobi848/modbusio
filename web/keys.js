@@ -88,11 +88,14 @@ function keepInDialog(event) {
   return true;
 }
 
-/** Closes what lies on top; false when nothing was open. */
-function closeTopmost(typing) {
-  // the AI's request to write lies over everything and is answered only by its buttons: Esc
-  // must neither answer it nor close, unseen, what lies beneath it
-  if (state.ai?.requests?.length) return false;
+const aiAsks = () => Boolean(state.ai?.requests?.length);
+
+/** Closes and draws what lies on top, for Escape and the Android back key; false when it closed nothing. */
+function closeTopmost(typing = false) {
+  // the AI's request to write lies over everything else and is answered only by its buttons:
+  // nothing may answer it or close, unseen, what lies beneath it (a context menu included)
+  if (aiAsks()) return false;
+  if (state.contextMenu) { closeContextMenu(); return true; }
   if (state.leaving) state.leaving = false;
   else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;
@@ -102,11 +105,32 @@ function closeTopmost(typing) {
   else if (state.menu) state.menu = null;
   else if (state.asking) state.asking = null;
   // the choice of rows goes before the details, which stay open beside the list on a desktop
-  else if (!typing && clearChoice()) return true;
+  else if (!typing && clearChoice()) { /* nothing more to close */ }
   else if (state.selectedPoint) state.selectedPoint = null;
   else if (state.deviceDetailOpen) state.deviceDetailOpen = false;
   else return false;
+  render();
   return true;
+}
+
+/** One page back, towards the site's device list; false when this is it. */
+function stepBack() {
+  if (state.area === "workspace" && state.selected) {
+    state.selected = null;
+    render();
+  } else if (state.area !== "workspace") go("workspace");
+  else return false;
+  return true;
+}
+
+/**
+ * The Android app's back key: one step back in the page, or the answer that there is none, with
+ * the values still written so the app can say so.
+ */
+export function backKey() {
+  // under the AI's request no page changes and the app does not ask to be left
+  const stepped = closeTopmost() || aiAsks() || stepBack();
+  return JSON.stringify({ stepped, held: state.journal.standing });
 }
 
 /** A key that belongs to the control it was pressed on, not to the list. */
@@ -115,8 +139,7 @@ const ownKeys = (target) => Boolean(target.closest?.("button, a, summary, [role=
 document.addEventListener("keydown", (event) => {
   const typing = event.target.closest?.("input, select, textarea");
   if (event.key === "Escape") {
-    if (state.contextMenu) closeContextMenu();
-    else if (closeTopmost(typing)) render();
+    closeTopmost(typing);
     return;
   }
   if (state.contextMenu) {

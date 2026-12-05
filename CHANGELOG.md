@@ -4,6 +4,10 @@
 
 ### Changed
 
+- The Android back key closes what Escape closes, one layer at a time (also the context menu, the
+  compare view and a choice of rows), then goes back a page and asks to leave only when no step is
+  left; it leaves the AI's write request alone. The search settings forget their question when
+  closed with *Cancel* or by starting a search.
 - *Own traffic* keeps a request that was sent but then cancelled (a page closed while reading, a
   search stopped) as *cancelled*, counted in the requests and in the Wireshark file without an
   answer.
