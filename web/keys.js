@@ -65,7 +65,8 @@ function moveInList(step, extend) {
 function moveInMenu(event) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return false;
   // an open list menu takes the arrows wherever the focus is, as long as nothing is typed
-  const menu = document.querySelector(".menu[role=listbox], .menu[role=menu], .context-menu");
+  // a context menu lies over a menu that is still open, so it comes first
+  const menu = document.querySelector(".context-menu") ?? document.querySelector(".menu[role=listbox], .menu[role=menu]");
   if (!menu || event.target.closest?.("input, select, textarea")) return false;
   const items = [...menu.querySelectorAll("button:not(:disabled), a")];
   const at = items.indexOf(document.activeElement);
@@ -89,10 +90,15 @@ function keepInDialog(event) {
 
 /** Closes what lies on top; false when nothing was open. */
 function closeTopmost(typing) {
+  // the AI's request to write lies over everything and is answered only by its buttons: Esc
+  // must neither answer it nor close, unseen, what lies beneath it
+  if (state.ai?.requests?.length) return false;
   if (state.leaving) state.leaving = false;
   else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;
   else if (state.importing) state.importing = null;
+  // the question of the search settings lies in their dialog, so it goes before the dialog
+  else if (state.menu === "search" && state.asking?.kind === "other-settings") state.asking = null;
   else if (state.menu) state.menu = null;
   else if (state.asking) state.asking = null;
   // the choice of rows goes before the details, which stay open beside the list on a desktop

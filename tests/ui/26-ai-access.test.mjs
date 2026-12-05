@@ -78,6 +78,11 @@ export default {
       }
       await page.setViewportSize({ width: 1366, height: 900 });
     }
+    // Esc neither answers the request nor closes what lies beneath it
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".ai-request").count(), 1);
+    assert.equal(await page.locator(".toast:has-text('Refused')").count(), 0);
     await page.click("[data-act=ai-answer][data-allow=false]");
     await page.waitForSelector(".toast:has-text('Refused: nothing written')");
     assert.equal(await page.locator(".ai-request").count(), 0);

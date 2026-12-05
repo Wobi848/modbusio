@@ -87,7 +87,7 @@ export const state = {
   unlocked: false,
   capture: { running: false, frames: null, kept: null },
   /** Own traffic in Settings (traffic.js). */
-  traffic: { counters: null, exchanges: [], kept: 2000, device: "" },
+  traffic: { counters: null, exchanges: [], kept: 2000, device: "", started: null },
   /** The bus analyser: the start's choices, what the server heard (`heard`), the page's view. */
   analyser: {
     port: "", speed: "listen", frame: "8E1", heard: null, busy: false, paused: false,
