@@ -85,6 +85,15 @@ test("a request names two devices of the same name by their addresses", () => {
   assert.match(html, /Pump<br><span[^>]*>\/dev\/ttyUSB0 · unit 3/);
 });
 
+test("a device without a name, or not on the site, is named by its address once", () => {
+  const unnamed = { devices: [{ key: DRIVE, line: "127.0.0.3:5020", unit: 2 }] };
+  const html = aiRequestHtml({ site: unnamed, ai: { requests: [request] } });
+  assert.match(html, /<td>127\.0\.0\.3:5020 · unit 2<\/td>/);
+  assert.doesNotMatch(html, /ai-address/);
+  const gone = aiRequestHtml({ site: { devices: [] }, ai: { requests: [request] } });
+  assert.doesNotMatch(gone, /ai-address/);
+});
+
 test("the status bar asks for attention while the AI asks to write", () => {
   assert.equal(aiChipHtml({ site, ai: { on: false } }), "");
   assert.match(aiChipHtml({ site, ai: { on: true, requests: [request], reading: { device: DRIVE } } }), /AI asks to write.*reading Drive/s);

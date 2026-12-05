@@ -103,8 +103,15 @@ export function aiChipHtml(state) {
   return `${asking}<button type="button" class="chip accent" data-act="go" data-area="settings">${h(text)}</button>`;
 }
 
+/** The device of `key` by its name and, where the name is not the address already, its address. */
+function deviceCell(devices, key) {
+  const name = deviceOf(devices, key);
+  const address = deviceAddress(devices, key);
+  return address === name ? h(name) : `${h(name)}<br><span class="hint mono ai-address">${h(address)}</span>`;
+}
+
 function placeRows(state, request) {
-  return request.places.map((place) => `<tr><td>${h(deviceOf(state.site.devices, place.device))}<br><span class="hint mono ai-address">${h(deviceAddress(state.site.devices, place.device))}</span></td><td class="mono">${h(placeText(place))}</td>
+  return request.places.map((place) => `<tr><td>${deviceCell(state.site.devices, place.device)}</td><td class="mono">${h(placeText(place))}</td>
     <td class="num">${h(localNumber(place.before_text))}</td><td class="num"><b>${h(localNumber(place.text))}</b></td></tr>`).join("");
 }
 
