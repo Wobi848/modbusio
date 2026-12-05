@@ -16,8 +16,14 @@ independent of modbusio's, so a test does not pass because both sides share a bu
   the devices (`energy_meter`, `heat_meter`, `drive`, `room_controller`), `Units` (devices by unit;
   answering every unit, or as a gateway with exception 0B), and serving them over TCP, RTU over TCP
   or a serial line.
-- `simulated_meter`, `simulated_gateway` (`--rtu`), `simulated_rtu` (a pseudo-terminal): the
-  examples, described in docs/manual.md (`tests/docs.rs` checks it).
+- `examples/sim/field.rs`: the devices of `simulated_field`, one per field case (busy with
+  exceptions 06 and 05, lost or late answers, the four word orders and 64-bit values, slow,
+  numbered from 1); the `Device` fields `busy_every`, `silent_every`, `late`,
+  `acknowledges_writes` and `Units::closing_after` give any device these behaviours.
+- `simulated_meter`, `simulated_gateway` (`--rtu`), `simulated_rtu` (a pseudo-terminal),
+  `simulated_trunk`, `simulated_field` (`--rtu`, `--close-after N`, `--late`): the examples,
+  described in docs/manual.md (`tests/docs.rs` checks it). `tests/field_cases.rs` runs modbusio
+  against `simulated_field`.
 - `tests/common/mod.rs` includes `examples/sim` and starts devices on free loopback ports.
 
 ## Steps
