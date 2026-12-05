@@ -545,7 +545,6 @@ fn decimal(text: &str) -> Option<f64> {
     text.parse::<f64>().ok().filter(|number| number.is_finite())
 }
 
-/// `0.1`, `0,01`, `x10`, `/10`, `1/100`, empty for 1.
 /// How many decimals a cell asks for. Only the display depends on it, so anything else (a column
 /// *Precision* that holds `0.1` or `±1 %`) leaves the point without, as for min and max.
 fn decimals_of(text: &str) -> Option<u8> {
@@ -554,6 +553,7 @@ fn decimals_of(text: &str) -> Option<u8> {
         .filter(|&decimals| decimals <= MOST_DECIMALS)
 }
 
+/// `0.1`, `0,01`, `x10`, `/10`, `1/100`, empty for 1.
 fn factor_of(text: &str) -> Result<f64, String> {
     let trimmed = text.trim().trim_start_matches(['x', 'X', '×', '*']).trim();
     if trimmed.is_empty() {

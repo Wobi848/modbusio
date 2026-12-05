@@ -472,6 +472,9 @@ mod tests {
         assert_eq!(fixed_text(85.0 * 0.01, 1), "0.9");
         assert_eq!(fixed_text(-0.85, 1), "-0.9");
         assert_eq!(fixed_text(2.5, 0), "3");
+        assert_eq!(fixed_text(-2.5, 0), "-3");
+        assert_eq!(fixed_text(0.25, 1), "0.3");
+        assert_eq!(fixed_text(-0.0004, 3), "0.000");
         assert_eq!(fixed_text(9.995, 2), "10.00");
         assert_eq!(fixed_text(99.96, 1), "100.0");
         assert_eq!(fixed_text(21.5, 2), "21.50");
