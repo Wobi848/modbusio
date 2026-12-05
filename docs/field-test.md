@@ -33,8 +33,8 @@ another master is active on it.
 
 ## 3. An RTU line over a USB RS-485 adapter
 
-Listening sends nothing. **Searching sends**: never search while another master is active on the
-line.
+Listening sends nothing. **Searching, finding speed and frame and reading send**: never on a line
+while another master is active.
 
 | Check | Expected | Result |
 | --- | --- | --- |
@@ -48,6 +48,8 @@ line.
 | *Find devices at other settings* (the line's master stopped) | A device set to another speed or parity is found and named | |
 
 ## 4. An adapter that needs RTS direction control
+
+Every row here **sends**: only on a line without another master.
 
 | Check | Expected | Result |
 | --- | --- | --- |

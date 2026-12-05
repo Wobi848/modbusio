@@ -141,6 +141,8 @@ before each release ([tests/ui/README.md](tests/ui/README.md)).
 - [CONTRIBUTING.md](CONTRIBUTING.md); security problems as described in [SECURITY.md](SECURITY.md),
   not as a public issue
 
+## Protocol
+
 The Modbus framing (PDU, MBAP, RTU with CRC) is modbusio's own, in `crates/modbusio-protocol/`
 without I/O (shared with iecio, as are the profiles in `crates/modbusio-profile/`), so the capture,
 the CRC counts, listening to a line and RTU over TCP see the bytes. The simulators and tests use
