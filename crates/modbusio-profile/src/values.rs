@@ -366,18 +366,44 @@ impl Scale {
 /// From this size on a number is written with an exponent.
 const FIRST_WITH_EXPONENT: f64 = 1e15;
 
-/// A number for people with exactly `decimals` decimals (`21.50`). What is not finite or too
-/// large to write out stays as [`number_text`] has it.
+/// Decimals a value is first written with: past them a float carries only noise of its binary form.
+const CLEAN_DECIMALS: usize = 9;
+
+/// A number for people with exactly `decimals` decimals (`21.50`), rounded half away from zero as
+/// on paper (0.85 to one decimal is 0.9, though 0.85 is a little less in binary). What is not finite
+/// or too large to write out stays as [`number_text`] has it.
 pub fn fixed_text(value: f64, decimals: u8) -> String {
     if !value.is_finite() || value.abs() >= FIRST_WITH_EXPONENT {
         return number_text(value);
     }
-    let text = format!("{value:.*}", usize::from(decimals));
-    match text.strip_prefix('-') {
-        // rounded away to nothing: no minus zero
-        Some(digits) if digits.chars().all(|c| c == '0' || c == '.') => digits.into(),
-        _ => text,
+    let decimals = usize::from(decimals);
+    let clean = format!("{:.*}", CLEAN_DECIMALS, value.abs());
+    let (whole, fraction) = clean.split_once('.').expect("a point");
+    let mut digits: Vec<u8> = format!("{whole}{}", &fraction[..decimals]).into_bytes();
+    if fraction.as_bytes()[decimals] >= b'5' {
+        let carried = digits.iter_mut().rev().try_for_each(|digit| {
+            if *digit == b'9' {
+                *digit = b'0';
+                Some(())
+            } else {
+                *digit += 1;
+                None
+            }
+        });
+        if carried.is_some() {
+            digits.insert(0, b'1');
+        }
     }
+    let mut text = String::from_utf8(digits).expect("digits");
+    if decimals > 0 {
+        text.insert(text.len() - decimals, '.');
+    }
+    // rounded away to nothing: no minus zero
+    let zero = text.bytes().all(|byte| byte == b'0' || byte == b'.');
+    if value < 0.0 && !zero {
+        text.insert(0, '-');
+    }
+    text
 }
 
 /// A number for people: no float noise (`23.15`, not `23.149999618530273`).
@@ -439,6 +465,22 @@ pub fn likely_order(pairs: &[[u16; 2]]) -> Option<(WordOrder, usize)> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn fixed_decimals_round_half_away_from_zero_as_on_paper() {
+        assert_eq!(fixed_text(0.85, 1), "0.9");
+        assert_eq!(fixed_text(85.0 * 0.01, 1), "0.9");
+        assert_eq!(fixed_text(-0.85, 1), "-0.9");
+        assert_eq!(fixed_text(2.5, 0), "3");
+        assert_eq!(fixed_text(9.995, 2), "10.00");
+        assert_eq!(fixed_text(99.96, 1), "100.0");
+        assert_eq!(fixed_text(21.5, 2), "21.50");
+        assert_eq!(fixed_text(-0.001, 2), "0.00");
+        assert_eq!(fixed_text(63.337437, 1), "63.3");
+        assert_eq!(fixed_text(1234.5, 0), "1235");
+        assert_eq!(fixed_text(f64::NAN, 2), "NaN");
+    }
+
     use super::*;
 
     #[test]
