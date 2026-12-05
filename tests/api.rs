@@ -178,6 +178,50 @@ async fn a_device_with_a_profile_is_read() {
 }
 
 #[tokio::test]
+async fn decimals_round_the_readings_text_but_not_what_a_write_names() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    let mut profile = drive_profile();
+    profile["points"][0]["decimals"] = json!(0);
+    let (status, saved) = call(&app, "POST", "/api/profiles", Some(profile)).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["points"][0]["decimals"], 0);
+    call(
+        &app,
+        "POST",
+        "/api/devices/update",
+        Some(json!({ "key": key, "profile": "fu-7" })),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/api/session",
+        Some(json!({ "unlocked": true })),
+    )
+    .await;
+    let write = json!({ "key": key, "point": "Set frequency", "value": "30.25" });
+    let mut check = write.clone();
+    check["check"] = json!(true);
+    let (_, checked) = call(&app, "POST", "/api/write", Some(check)).await;
+    assert_eq!(checked["text"], "30.25 Hz", "{checked}");
+    let (status, entry) = call(&app, "POST", "/api/write", Some(write)).await;
+    assert_eq!(status, StatusCode::OK, "{entry}");
+    assert_eq!(entry["text"], "30.25 Hz");
+    assert_eq!(entry["before_text"], "25 Hz");
+    let (_, read) = call(
+        &app,
+        "POST",
+        "/api/devices/read",
+        Some(json!({ "key": key, "points": ["Set frequency"] })),
+    )
+    .await;
+    assert_eq!(read["points"][0]["decimals"], 0, "{read}");
+    assert_eq!(read["points"][0]["reading"]["text"], "30 Hz");
+    assert_eq!(read["points"][0]["reading"]["value"], 30.25);
+}
+
+#[tokio::test]
 async fn writing_needs_the_unlock_and_can_be_put_back() {
     let app = app();
     let key = drive_on_site(&app).await;

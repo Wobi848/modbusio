@@ -43,7 +43,7 @@ impl Table {
     }
 }
 
-const PROFILE_COLUMNS: [&str; 15] = [
+const PROFILE_COLUMNS: [&str; 16] = [
     "Name",
     "Group",
     "Area",
@@ -59,6 +59,8 @@ const PROFILE_COLUMNS: [&str; 15] = [
     "Access",
     "Min",
     "Max",
+    // after the existing ones, so that what reads the file keeps its columns
+    "Decimals",
 ];
 
 /// A profile as a list modbusio reads back by import (same column names, addresses from 0).
@@ -92,6 +94,10 @@ pub fn profile_table(profile: &Profile) -> Table {
                 if point.writable { "RW" } else { "R" }.to_string(),
                 point.min.map(number_text).unwrap_or_default(),
                 point.max.map(number_text).unwrap_or_default(),
+                point
+                    .decimals
+                    .map(|decimals| decimals.to_string())
+                    .unwrap_or_default(),
             ]
         })
         .collect();
@@ -315,6 +321,9 @@ mod tests {
         flow.writable = true;
         flow.states = vec![(0, "off".into())];
         flow.min = Some(5.0);
+        flow.decimals = Some(0);
+        let mut volume = Point::new("Volume", Area::HoldingRegister, 8, DataType::U16);
+        volume.source_address = "8".into();
         let profile = Profile {
             id: "x".into(),
             name: "X".into(),
@@ -323,7 +332,7 @@ mod tests {
             origin: "own".into(),
             source: String::new(),
             order: crate::values::WordOrder::Cdab,
-            points: vec![flow],
+            points: vec![flow, volume.clone()],
         };
         let csv = profile_table(&profile).csv();
         let rows = crate::csv::parse(&csv, ';');
@@ -333,7 +342,8 @@ mod tests {
         let mut expected = profile.points[0].clone();
         expected.order = Some(crate::values::WordOrder::Cdab);
         expected.source_address = "2".into();
-        assert_eq!(imported.points, [expected]);
+        volume.order = Some(crate::values::WordOrder::Cdab);
+        assert_eq!(imported.points, [expected, volume]);
     }
 
     #[test]

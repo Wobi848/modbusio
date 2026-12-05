@@ -116,7 +116,8 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | What a device refused learnt and kept (registers per request, no holes, 06) | device details, *Learnt* | `read.rs` (gaps, limits, silence), `api.rs` |
 | Read a device's points by its profile, grouped, filtered, live | *Devices* | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
 | Reading past a device that answers busy (06, asked once more), lost and late answers, a slow device, a Modbus TCP connection the device closed opened anew before sending; the simulator `simulated_field` | *Devices*, *Registers* | `field_cases.rs`, `link.rs` (a write never sent twice) |
-| A point's value, address (both conventions, copied with a click), type, order, scaling, raw registers, the readings in the other word orders, states, limits; in the order of the work (`docs/concept-bacnetio-sync-2.md` A.2) | point details: head, value, action row, *How it is read*, *Details*, *Technical details* | `profile.rs`, `tests/web/point-details.test.js`, `ui/03-write` |
+| A point's value, address (both conventions, copied with a click), type, order, scaling, raw registers, the readings in the other word orders, states, limits, decimals; in the order of the work (`docs/concept-bacnetio-sync-2.md` A.2) | point details: head, value, action row, *How it is read*, *Details*, *Technical details* | `profile.rs`, `tests/web/point-details.test.js`, `ui/03-write`, `ui/30-decimals` |
+| Decimals of a point (0 to 6, empty for none): the shown value rounded half away from zero to exactly that many, the number itself kept; a write names the full value | *Profiles*, a point's *Decimals*; import column and profile CSV/Excel | `profile.rs`, `values.rs` (rounding), `profile_import.rs`, `export.rs`, `api.rs` (decimals), `tests/web/point-decimals.test.js`, `ui/30-decimals` |
 | A point shown in the explorer at its address | point details, *Show in Registers* | `tests/web/point-details.test.js`, `ui/03-write` |
 | Register explorer: addresses found by halving, readings in every order, plausible order | *Registers* | `explore.rs`, `api.rs` (explorer), `ui/02-explore` |
 | *Map the device*: the ranges of all four areas over 0–65535, each with *Open in Registers*; read requests only; asked first on a slow line with an estimate; *Stop* keeps what was found, also when the device is removed afterwards; the saved block limit lowered only where smaller requests confirmed it (`docs/concept-bacnetio-sync-2.md` B) | *Registers* | `tests/map.rs`, `api.rs` (map), `server::mapping` and `map` tests, `tests/web/device-map.test.js`, `ui/23-map` |
@@ -282,6 +283,7 @@ The heart of modbusio. A **profile** describes a kind of device; a device on the
 | order | word and byte order for multi-register types (default per profile, per point overridable) |
 | scale | factor and offset, or a scale register (`value × 10^SF`, as SunSpec and many meters do) |
 | unit, name, group, description | what the user reads; groups as the list's plant parts |
+| decimals | optional, 0 to 6: the shown value is rounded to exactly that many; the number itself (recording, charts, exports of values, limits, writes and their log) keeps every digit |
 | state texts | numbers to words (`0 = off, 1 = heating, 2 = cooling`) |
 | writable | whether a write is offered at all, with limits (min, max) where the source names them |
 
