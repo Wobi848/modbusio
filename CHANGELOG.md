@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A click on a row of the bus analyser is no longer lost when the list is redrawn with new traffic
+  at that moment: the redraw waits until the button is let go (at most 5 s).
 - modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
   tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
   `docs/manual.md`.

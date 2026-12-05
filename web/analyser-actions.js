@@ -7,7 +7,7 @@ import { t } from "./i18n.js";
 import { BAUDS, FRAMES, heardChanged, lastNumber, takeHeard } from "./analyser.js";
 import { profileFrom, registersUnit } from "./analyser-registers.js";
 import { fileBase64 } from "./profile-actions.js";
-import { attempt, go, pickFile, remember, render, state, toast } from "./store.js";
+import { attempt, drawWhenReleased, go, pickFile, remember, render, state, toast } from "./store.js";
 
 /** The start's request from the page's choices; an error text when one is missing. */
 export function startRequest(analyser) {
@@ -28,7 +28,7 @@ export function foundSettings(analyser, settings) {
 }
 
 /** What is new on the server; kept unless the view is paused. The page is drawn anew only when
- * something changed, and not while a choice list on it is open. */
+ * something changed, not while a choice list on it is open, and not under a held pointer. */
 export async function pollAnalyser() {
   const held = state.analyser.heard;
   const answer = await api.analyser(lastNumber(held?.exchanges), lastNumber(held?.frames));
@@ -38,7 +38,8 @@ export async function pollAnalyser() {
   state.analyser.heard = takeHeard(held, answer);
   await loadDetails();
   const started = wasRunning !== Boolean(answer.running);
-  if (started || (state.area === "analyser" && !choosing())) render();
+  // asked again when drawing: the press that held it back may have opened a choice list
+  drawWhenReleased(() => { if (started || (state.area === "analyser" && !choosing())) render(); });
 }
 
 /** The unit in focus (the registers' unit, or the one chosen) with its registers and answer times,
