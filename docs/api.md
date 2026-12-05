@@ -242,9 +242,11 @@ device afterwards leaves `stopped` empty.
 
 `POST /api/profiles` with a whole profile `{id, name, vendor, model, origin, source, order,
 points}` saves it; an empty `id` makes a new one from the name. A point is `{name, group, area,
-address, type, order?, factor, offset, scale_register?, unit, description, states: [[number,
-text]], writable, min?, max?, source_address}`. `400` for a point that cannot be (a coil of type
-`f32`, an input register marked writable, two points of one name).
+address, type, order?, factor, offset, scale_register?, unit, decimals?, description, states:
+[[number, text]], writable, min?, max?, source_address}`. `decimals` (0 to 6) rounds a reading's
+`text` to exactly that many; its `value` and the texts of writes keep every digit. `400` for a
+point that cannot be (a coil of type `f32`, an input register marked writable, more than 6
+decimals, two points of one name).
 
 `POST /api/profiles/delete` `{id}` → the list; `409` while devices of the open site use it.
 

@@ -99,6 +99,11 @@ fn point_to_write(state: &Shared, request: &WriteRequest) -> Result<(Point, Word
                 )));
             }
             let order = point.order(&profile);
+            // the confirmation and the log name exactly what is sent and what stood there
+            let point = Point {
+                decimals: None,
+                ..point
+            };
             Ok((point, order))
         }
         (None, Some(raw)) => {

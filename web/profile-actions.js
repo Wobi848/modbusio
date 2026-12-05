@@ -11,8 +11,10 @@ import { startReadingAgain } from "./explore-again.js";
 import { placeMoved } from "./write-many.js";
 import { attempt, deviceName, go, remember, render, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 
-const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "max"];
-const OPTIONAL_FIELDS = ["scale_register", "min", "max"];
+const NUMBER_FIELDS = ["address", "factor", "offset", "scale_register", "min", "max", "decimals"];
+const OPTIONAL_FIELDS = ["scale_register", "min", "max", "decimals"];
+/** The most decimals a point may ask for, as the server checks it. */
+const MOST_DECIMALS = 6;
 /** How many registers *Show in Registers* reads from the point's address: the point and what follows. */
 const SHOW_IN_REGISTERS_COUNT = 20;
 
@@ -27,6 +29,10 @@ export function draftProblem(draft) {
     if (!point.name.trim()) return t("prof.needPointName");
     if (names.has(point.name)) return t("prof.twice", { name: point.name });
     names.add(point.name);
+    const { decimals } = point;
+    if (decimals !== null && decimals !== undefined && !(Number.isInteger(decimals) && decimals >= 0 && decimals <= MOST_DECIMALS)) {
+      return t("prof.badDecimals", { point: point.name, most: MOST_DECIMALS });
+    }
     for (const field of NUMBER_FIELDS) {
       const value = point[field];
       if (OPTIONAL_FIELDS.includes(field) && (value === null || value === undefined)) continue;

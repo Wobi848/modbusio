@@ -92,10 +92,18 @@ session unlock as the button; it never writes by itself).
   or through a gateway the search found it first says about how long it takes and asks; *Stop*
   keeps what was found.
 - **Profiles**: what the registers of a kind of device mean: area, address, type, word order,
-  factor and offset or a scale register, unit, state texts, writable with limits. **Import** the
+  factor and offset or a scale register, unit, decimals, state texts, writable with limits.
+  *Decimals* (0 to 6, empty for none) rounds what is shown to exactly that many (21.5 with 2:
+  21.50); without it a value has the digits it needs, up to six. A state word still wins over the
+  number. The rounded text is what the points and their details, the watch list, *Compare with*
+  (which therefore marks only differences that show), *Copy rows*, the import preview and the bus
+  analyser's registers show. Recording, charts, the CSV and Excel files of values, limits, the
+  value offered for writing, the write confirmation and the write log keep every digit. **Import** the
   vendor's register list as CSV or Excel: the columns and the address convention (`40001`,
   `30001`, from 1, from 0, hex) are recognised, and the preview reads the first points from the
-  device, so a wrong offset or word order shows at once. Export as CSV and Excel, which import back
+  device, so a wrong offset or word order shows at once. A column of decimals (*Decimals*,
+  *Decimal places*, *Precision*, *Nachkommastellen*, *Dezimalstellen*) is taken where it holds a
+  whole number from 0 to 6; anything else in it leaves the point without. Export as CSV and Excel, which import back
   the same.
 - **Writing** behind the session unlock and one more confirmation each: the old value is read and
   logged first (without it nothing is written), the new one read back. A value may be typed with a

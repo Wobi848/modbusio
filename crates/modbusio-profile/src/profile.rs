@@ -27,6 +27,9 @@ pub struct Profile {
     pub points: Vec<Point>,
 }
 
+/// The most decimals a point may ask for.
+pub const MOST_DECIMALS: u8 = 6;
+
 fn own() -> String {
     "own".into()
 }
@@ -51,6 +54,9 @@ pub struct Point {
     pub scale_register: Option<u16>,
     #[serde(default)]
     pub unit: String,
+    /// How many decimals the reading's text shows; the value keeps every digit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decimals: Option<u8>,
     #[serde(default)]
     pub description: String,
     /// Numbers to words: `0 = off`.
@@ -79,6 +85,7 @@ impl Point {
             scale: Scale::default(),
             scale_register: None,
             unit: String::new(),
+            decimals: None,
             description: String::new(),
             states: Vec::new(),
             writable: false,
@@ -132,6 +139,15 @@ impl Point {
         {
             return Err(format!("{}: min is above max", self.name));
         }
+        if self
+            .decimals
+            .is_some_and(|decimals| decimals > MOST_DECIMALS)
+        {
+            return Err(format!(
+                "{}: decimals must be 0 to {MOST_DECIMALS}",
+                self.name
+            ));
+        }
         Ok(())
     }
 }
@@ -182,7 +198,13 @@ pub fn evaluate(point: &Point, order: WordOrder, registers: &[u16], exponent: i1
             .iter()
             .find(|(state, _)| (*state as f64 - number).abs() < 1e-9)
             .map(|(_, text)| text.clone());
-        state.unwrap_or_else(|| with_unit(&values::number_text(number), &point.unit))
+        state.unwrap_or_else(|| {
+            let shown = match point.decimals {
+                Some(decimals) => values::fixed_text(number, decimals),
+                None => values::number_text(number),
+            };
+            with_unit(&shown, &point.unit)
+        })
     };
     match raw {
         Raw::Text(text) => Reading {
@@ -379,6 +401,48 @@ mod tests {
     }
 
     #[test]
+    fn a_point_with_decimals_reads_rounded_and_keeps_the_full_value() {
+        let mut flow = point(DataType::F32);
+        flow.unit = "°C".into();
+        let registers = values::encode(63.337437, DataType::F32, WordOrder::Abcd).expect("fits");
+        let text =
+            |point: &Point, registers: &[u16]| evaluate(point, WordOrder::Abcd, registers, 0);
+        assert_eq!(
+            text(&flow, &registers).text,
+            "63.337437 °C",
+            "as before without"
+        );
+        let full = text(&flow, &registers).value;
+        for (decimals, shown) in [(1, "63.3 °C"), (0, "63 °C"), (3, "63.337 °C")] {
+            flow.decimals = Some(decimals);
+            assert_eq!(text(&flow, &registers).text, shown);
+            assert_eq!(text(&flow, &registers).value, full);
+        }
+        flow.decimals = Some(2);
+        let half = values::encode(21.5, DataType::F32, WordOrder::Abcd).expect("fits");
+        assert_eq!(text(&flow, &half).text, "21.50 °C");
+        let cold = values::encode(-7.126, DataType::F32, WordOrder::Abcd).expect("fits");
+        assert_eq!(text(&flow, &cold).text, "-7.13 °C");
+        let nearly_zero = values::encode(-0.001, DataType::F32, WordOrder::Abcd).expect("fits");
+        assert_eq!(text(&flow, &nearly_zero).text, "0.00 °C", "no minus zero");
+        flow.states = vec![(0, "off".into())];
+        assert_eq!(
+            text(&flow, &[0, 0]).text,
+            "off",
+            "a state wins over the number"
+        );
+    }
+
+    #[test]
+    fn more_than_six_decimals_are_refused() {
+        let mut flow = point(DataType::F32);
+        flow.decimals = Some(6);
+        assert!(flow.check().is_ok());
+        flow.decimals = Some(7);
+        assert!(flow.check().is_err());
+    }
+
+    #[test]
     fn a_scale_register_shifts_the_decimal_point() {
         let mut volume = point(DataType::U16);
         volume.unit = "m³".into();
@@ -406,6 +470,7 @@ mod tests {
         let mut flow = point(DataType::F32);
         flow.order = Some(WordOrder::Cdab);
         flow.scale_register = Some(11);
+        flow.decimals = Some(0);
         flow.states = vec![(1, "on".into())];
         let profile = Profile {
             id: "hm-50".into(),
@@ -428,6 +493,9 @@ mod tests {
             serde_json::from_str(r#"{"name":"a","area":"coil","address":0,"type":"bool"}"#)
                 .expect("loads");
         assert_eq!(short.scale, Scale::default());
+        assert_eq!(short.decimals, None);
+        let written = serde_json::to_string(&short).expect("serialises");
+        assert!(!written.contains("decimals"), "{written}");
     }
 
     #[test]

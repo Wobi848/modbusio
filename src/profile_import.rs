@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::profile::Point;
+use crate::profile::{MOST_DECIMALS, Point};
 use crate::protocol::Area;
 use crate::values::{DataType, Scale, WordOrder};
 
@@ -29,10 +29,11 @@ pub enum Role {
     Order,
     Min,
     Max,
+    Decimals,
 }
 
 impl Role {
-    const ALL: [Role; 16] = [
+    const ALL: [Role; 17] = [
         Role::Name,
         Role::Group,
         Role::Area,
@@ -49,6 +50,7 @@ impl Role {
         Role::Order,
         Role::Min,
         Role::Max,
+        Role::Decimals,
     ];
 
     /// Header words, English and German, lower case; the first match in a header wins.
@@ -131,6 +133,13 @@ impl Role {
             ],
             Role::Min => &["min", "minimum"],
             Role::Max => &["max", "maximum"],
+            Role::Decimals => &[
+                "decimals",
+                "decimal places",
+                "precision",
+                "nachkommastellen",
+                "dezimalstellen",
+            ],
         }
     }
 }
@@ -292,6 +301,7 @@ fn guess_columns(headers: &[String]) -> BTreeMap<Role, usize> {
     // roles with narrow words first, so "register type" goes to the area before "register" takes it
     let order = [
         Role::ScaleRegister,
+        Role::Decimals,
         Role::Area,
         Role::Order,
         Role::Offset,
@@ -449,6 +459,7 @@ fn point_of(
     point.writable = area.writable() && allows_writing(&cell(Role::Access));
     point.min = decimal(&cell(Role::Min));
     point.max = decimal(&cell(Role::Max));
+    point.decimals = decimals_of(&cell(Role::Decimals));
     point.check()?;
     Ok(point)
 }
@@ -535,6 +546,14 @@ fn decimal(text: &str) -> Option<f64> {
 }
 
 /// `0.1`, `0,01`, `x10`, `/10`, `1/100`, empty for 1.
+/// How many decimals a cell asks for. Only the display depends on it, so anything else (a column
+/// *Precision* that holds `0.1` or `±1 %`) leaves the point without, as for min and max.
+fn decimals_of(text: &str) -> Option<u8> {
+    parse_number(text)
+        .and_then(|number| u8::try_from(number).ok())
+        .filter(|&decimals| decimals <= MOST_DECIMALS)
+}
+
 fn factor_of(text: &str) -> Result<f64, String> {
     let trimmed = text.trim().trim_start_matches(['x', 'X', '×', '*']).trim();
     if trimmed.is_empty() {
@@ -604,6 +623,33 @@ mod tests {
         let room = &imported.points[4];
         assert_eq!((room.area, room.address), (Area::InputRegister, 0));
         assert!((room.scale.factor - 0.1).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_decimals_column_is_recognised_under_its_names() {
+        for header in [
+            "Decimals",
+            "Decimal places",
+            "Precision",
+            "Nachkommastellen",
+            "Dezimalstellen",
+        ] {
+            let list = format!(
+                "Address;Name;Type;{header}\n0;a;float;2\n2;b;float;0\n4;c;float;\n6;d;float;0.1\n8;e;float;9\n"
+            );
+            let imported =
+                import(&rows(&list), &options_with(Area::HoldingRegister)).expect("imports");
+            assert_eq!(imported.columns[&Role::Decimals], 3, "{header}");
+            let decimals: Vec<_> = imported.points.iter().map(|point| point.decimals).collect();
+            assert_eq!(decimals, [Some(2), Some(0), None, None, None], "{header}");
+        }
+    }
+
+    fn options_with(area: Area) -> Options {
+        Options {
+            area: Some(area),
+            ..Options::default()
+        }
     }
 
     #[test]

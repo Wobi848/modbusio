@@ -277,6 +277,7 @@ The heart of modbusio. A **profile** describes a kind of device; a device on the
 | order | word and byte order for multi-register types (default per profile, per point overridable) |
 | scale | factor and offset, or a scale register (`value × 10^SF`, as SunSpec and many meters do) |
 | unit, name, group, description | what the user reads; groups as the list's plant parts |
+| decimals | optional, 0 to 6: the shown value is rounded to exactly that many; the number itself (recording, charts, exports of values, limits, writes and their log) keeps every digit |
 | state texts | numbers to words (`0 = off, 1 = heating, 2 = cooling`) |
 | writable | whether a write is offered at all, with limits (min, max) where the source names them |
 

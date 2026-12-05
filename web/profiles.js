@@ -13,7 +13,7 @@ import { deviceName, registerView } from "./store.js";
 import { areaShort, chooseSeveralButton } from "./workspace.js";
 
 const AREAS = ["holding_register", "input_register", "coil", "discrete_input"];
-const ROLES = ["name", "group", "area", "address", "type", "count", "unit", "factor", "offset", "scale_register", "description", "access", "states", "order", "min", "max"];
+const ROLES = ["name", "group", "area", "address", "type", "count", "unit", "factor", "offset", "scale_register", "description", "access", "states", "order", "min", "max", "decimals"];
 const CONVENTIONS = ["zero_based", "one_based", "reference"];
 
 /** A point's states as one line: `0=off; 1=on`. */
@@ -96,7 +96,7 @@ function pointFormHtml(state) {
     <label class="form-field">${t("pt.type")}${select("point-type", 'data-point-field="type"', types, point.type)}</label>
     <label class="form-field">${t("ex.order")}${select("point-order", 'data-point-field="order"', [["", t("prof.orderDefault")], ...ORDERS.map((order) => [order, order])], point.order)}</label>
     ${text("factor", t("pt.factor"), true)}${text("offset", t("pt.offset"), true)}${text("scale_register", t("pt.scaleRegister"), true)}
-    ${text("unit", t("pt.unit"))}${text("description", t("pt.description"))}
+    ${text("unit", t("pt.unit"))}${text("decimals", t("pt.decimals"), true)}${text("description", t("pt.description"))}
     <label class="form-field">${t("pt.states")}<input id="point-states" data-point-field="states" value="${h(statesText(point.states))}" placeholder="0=off; 1=on"></label>
     <label class="check"><input type="checkbox" data-point-check="writable"${point.writable ? " checked" : ""}> ${t("pt.writable")}</label>
     ${text("min", t("pt.min"), true)}${text("max", t("pt.max"), true)}

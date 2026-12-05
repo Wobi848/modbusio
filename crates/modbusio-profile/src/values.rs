@@ -363,6 +363,23 @@ impl Scale {
     }
 }
 
+/// From this size on a number is written with an exponent.
+const FIRST_WITH_EXPONENT: f64 = 1e15;
+
+/// A number for people with exactly `decimals` decimals (`21.50`). What is not finite or too
+/// large to write out stays as [`number_text`] has it.
+pub fn fixed_text(value: f64, decimals: u8) -> String {
+    if !value.is_finite() || value.abs() >= FIRST_WITH_EXPONENT {
+        return number_text(value);
+    }
+    let text = format!("{value:.*}", usize::from(decimals));
+    match text.strip_prefix('-') {
+        // rounded away to nothing: no minus zero
+        Some(digits) if digits.chars().all(|c| c == '0' || c == '.') => digits.into(),
+        _ => text,
+    }
+}
+
 /// A number for people: no float noise (`23.15`, not `23.149999618530273`).
 pub fn number_text(value: f64) -> String {
     if value.is_nan() {
@@ -375,7 +392,7 @@ pub fn number_text(value: f64) -> String {
             "−∞".into()
         };
     }
-    if value != 0.0 && (value.abs() >= 1e15 || value.abs() < 1e-6) {
+    if value != 0.0 && (value.abs() >= FIRST_WITH_EXPONENT || value.abs() < 1e-6) {
         return format!("{value:.6e}");
     }
     let text = format!("{value:.6}");

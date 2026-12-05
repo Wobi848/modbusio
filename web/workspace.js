@@ -297,6 +297,7 @@ function pointFactsHtml(point) {
     [t("pt.group"), point.group ? h(point.group) : ""],
     [t("pt.description"), point.description ? h(point.description) : ""],
     [t("pt.states"), states],
+    [t("pt.decimals"), String(point.decimals ?? "")],
     [t("pt.limits"), h(limits)],
     [t("pt.sourceAddress"), h(point.source_address ?? "")],
   ].filter(([, value]) => value).map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join("");
