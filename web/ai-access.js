@@ -27,6 +27,12 @@ export function deviceOf(devices, key) {
   return device ? deviceName(device) : key;
 }
 
+/** The address of the device of `key` as the device list shows it (line and unit), else the key. */
+export function deviceAddress(devices, key) {
+  const device = devices.find((candidate) => candidate.key === key);
+  return device ? `${device.line} · ${t("unit")} ${device.unit}` : key;
+}
+
 /** Seconds a request still waits at `now` (milliseconds), never below 0. */
 export const secondsLeft = (request, now) => Math.max(0, Math.ceil((request.expires_ms - now) / 1000));
 
@@ -67,8 +73,8 @@ function mayWriteHtml(state) {
 }
 
 export function aiCardHtml(state) {
-  // not on Android: no AI program on a phone talks to a local MCP server
-  if (state.info?.ai_access === false) return "";
+  // not on Android: no AI program on a phone talks to a local MCP server; hidden while unsure
+  if (state.info?.ai_access !== true) return "";
   const on = Boolean(state.ai?.on);
   const toggle = on
     ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
@@ -98,7 +104,7 @@ export function aiChipHtml(state) {
 }
 
 function placeRows(state, request) {
-  return request.places.map((place) => `<tr><td>${h(deviceOf(state.site.devices, place.device))}</td><td class="mono">${h(placeText(place))}</td>
+  return request.places.map((place) => `<tr><td>${h(deviceOf(state.site.devices, place.device))}<br><span class="hint mono ai-address">${h(deviceAddress(state.site.devices, place.device))}</span></td><td class="mono">${h(placeText(place))}</td>
     <td class="num">${h(localNumber(place.before_text))}</td><td class="num"><b>${h(localNumber(place.text))}</b></td></tr>`).join("");
 }
 

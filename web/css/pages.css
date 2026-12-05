@@ -189,6 +189,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .modal-box.ai-request { width: min(680px, 100%); }
 .ai-places { overflow-x: auto; }
 .ai-places table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ai-address { overflow-wrap: anywhere; }
 .ai-places th, .ai-places td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .ai-places .num { text-align: right; }
 .ai-request .acts [data-ai-expires] { margin-right: auto; align-self: center; }
