@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use tokio_modbus::prelude::*;
 
+pub mod field;
 pub mod trunk;
 
 /// One simulated device: its four areas, which addresses exist, what it refuses.
@@ -38,6 +39,17 @@ pub struct Device {
     /// Refuses a read of an address it does not have with exception 03 instead of 02, as some
     /// devices do: a gap then looks like a request too large.
     pub gaps_as_value: bool,
+    /// Answers every this many-th request with exception 06 (server device busy); 0 never.
+    pub busy_every: u32,
+    /// Leaves every this many-th request without an answer (lost on a VPN or a noisy line); 0
+    /// never.
+    pub silent_every: u32,
+    /// Answers the requests `silent_every` names after this time instead of never: late.
+    pub late: Option<Duration>,
+    /// Takes a write and answers exception 05 (acknowledge) instead of the normal answer.
+    pub acknowledges_writes: bool,
+    /// The requests so far, for `busy_every` and `silent_every`.
+    pub requests: u32,
 }
 
 /// The addresses of a request. After 65535 there is none: the device refuses with exception 02.
@@ -85,7 +97,42 @@ impl Device {
             .collect()
     }
 
+    /// The time before the answer and the answer; `None` means silence. Counts the request for
+    /// the busy and the lost ones.
+    pub fn reply(
+        &mut self,
+        request: Request<'static>,
+    ) -> (Duration, Option<Result<Response, ExceptionCode>>) {
+        self.requests += 1;
+        let every = |n: u32| n > 0 && self.requests.is_multiple_of(n);
+        if every(self.silent_every) {
+            return match self.late {
+                Some(late) => (late, Some(self.answer(request))),
+                None => (Duration::ZERO, None),
+            };
+        }
+        if every(self.busy_every) {
+            return (self.delay, Some(Err(ExceptionCode::ServerDeviceBusy)));
+        }
+        (self.delay, Some(self.answer(request)))
+    }
+
     pub fn answer(&mut self, request: Request<'static>) -> Result<Response, ExceptionCode> {
+        let writes = matches!(
+            request,
+            Request::WriteSingleRegister(..)
+                | Request::WriteMultipleRegisters(..)
+                | Request::WriteSingleCoil(..)
+                | Request::WriteMultipleCoils(..)
+        );
+        let answer = self.answer_plainly(request);
+        if writes && self.acknowledges_writes && answer.is_ok() {
+            return Err(ExceptionCode::Acknowledge);
+        }
+        answer
+    }
+
+    fn answer_plainly(&mut self, request: Request<'static>) -> Result<Response, ExceptionCode> {
         match request {
             Request::ReadCoils(address, count) => self
                 .read_bits(&self.coils, address, count)
@@ -361,6 +408,11 @@ pub struct Units {
     any_unit: bool,
     /// Answers units it does not have with exception 0B after this time (a gateway does).
     gateway_delay: Option<Duration>,
+    /// Closes the TCP connection after this many answers (devices and gateways that drop busy
+    /// or idle connections).
+    close_after: Option<usize>,
+    /// The answers on this connection; each connection gets its own count.
+    answers: Arc<std::sync::atomic::AtomicUsize>,
     started: Instant,
 }
 
@@ -372,6 +424,8 @@ impl Units {
             line: None,
             any_unit: false,
             gateway_delay: None,
+            close_after: None,
+            answers: Arc::default(),
             started: Instant::now(),
         }
     }
@@ -395,6 +449,27 @@ impl Units {
     pub fn behind_gateway(mut self, delay: Duration) -> Units {
         self.gateway_delay = Some(delay);
         self
+    }
+
+    pub fn closing_after(mut self, answers: usize) -> Units {
+        self.close_after = Some(answers);
+        self
+    }
+
+    /// These units for a new connection, with an answer count of its own.
+    fn for_connection(&self) -> Units {
+        Units {
+            answers: Arc::default(),
+            ..self.clone()
+        }
+    }
+
+    /// The count of answers to close after, where the connection is closed after some.
+    fn closing(&self) -> Option<Closing> {
+        self.close_after.map(|after| Closing {
+            after,
+            answers: self.answers.clone(),
+        })
     }
 
     fn drift(&self, device: &mut Device) {
@@ -433,7 +508,7 @@ impl Units {
         match key.and_then(|key| devices.get_mut(&key)) {
             Some(device) => {
                 self.drift(device);
-                (device.delay, Some(device.answer(request)))
+                device.reply(request)
             }
             None => match self.gateway_delay {
                 Some(delay) => (delay, Some(Err(ExceptionCode::GatewayTargetDevice))),
@@ -451,6 +526,10 @@ impl tokio_modbus::server::Service for Units {
 
     fn call(&self, request: Self::Request) -> Self::Future {
         let (delay, answer) = self.answer(request.slave, request.request);
+        if answer.is_some() {
+            self.answers
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
         Box::pin(async move {
             if !delay.is_zero() {
                 tokio::time::sleep(delay).await;
@@ -465,7 +544,8 @@ impl tokio_modbus::server::Service for Units {
 }
 
 /// Serves `units` as Modbus TCP on `listener` until the process ends. With `one_connection`, a
-/// second connection is closed at once, as many small devices do.
+/// second connection is closed at once, as many small devices do; with
+/// [`Units::closing_after`], a connection is closed after that many answers.
 pub async fn serve_tcp(
     listener: tokio::net::TcpListener,
     units: Units,
@@ -475,18 +555,20 @@ pub async fn serve_tcp(
     let server = Server::new(listener);
     let open = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let on_connected = move |stream: tokio::net::TcpStream, _socket: std::net::SocketAddr| {
-        let units = units.clone();
+        let units = units.for_connection();
         let open = open.clone();
         async move {
             if one_connection && open.load(std::sync::atomic::Ordering::SeqCst) > 0 {
                 return Ok(None);
             }
             open.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let closing = units.closing();
             Ok(Some((
                 units,
                 Tracked {
                     inner: stream,
                     open,
+                    closing,
                 },
             )))
         }
@@ -503,11 +585,21 @@ pub async fn serve_rtu_over_tcp(
     listener: tokio::net::TcpListener,
     units: Units,
 ) -> std::io::Result<()> {
-    use tokio_modbus::server::rtu_over_tcp::{Server, accept_tcp_connection};
+    use tokio_modbus::server::rtu_over_tcp::Server;
     let server = Server::new(listener);
-    let on_connected = move |stream: tokio::net::TcpStream, socket: std::net::SocketAddr| {
-        let units = units.clone();
-        async move { accept_tcp_connection(stream, socket, move |_| Ok(Some(units.clone()))) }
+    let on_connected = move |stream: tokio::net::TcpStream, _socket: std::net::SocketAddr| {
+        let units = units.for_connection();
+        async move {
+            let closing = units.closing();
+            Ok(Some((
+                units,
+                Tracked {
+                    inner: stream,
+                    open: Arc::default(),
+                    closing,
+                },
+            )))
+        }
     };
     server
         .serve(&on_connected, |error| {
@@ -516,10 +608,18 @@ pub async fn serve_rtu_over_tcp(
         .await
 }
 
-/// A TCP stream that counts itself out of the open connections when dropped.
+/// After how many answers a connection is closed, and the answers so far.
+struct Closing {
+    after: usize,
+    answers: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+/// A TCP stream that counts itself out of the open connections when dropped, and ends once it
+/// has given its answers where it is closing.
 struct Tracked {
     inner: tokio::net::TcpStream,
     open: Arc<std::sync::atomic::AtomicUsize>,
+    closing: Option<Closing>,
 }
 
 impl Drop for Tracked {
@@ -534,7 +634,14 @@ impl tokio::io::AsyncRead for Tracked {
         cx: &mut std::task::Context<'_>,
         buf: &mut tokio::io::ReadBuf<'_>,
     ) -> std::task::Poll<std::io::Result<()>> {
-        Pin::new(&mut self.get_mut().inner).poll_read(cx, buf)
+        let this = self.get_mut();
+        if let Some(closing) = &this.closing
+            && closing.answers.load(std::sync::atomic::Ordering::SeqCst) >= closing.after
+        {
+            // nothing more is read: the server ends the connection and closes it
+            return std::task::Poll::Ready(Ok(()));
+        }
+        Pin::new(&mut this.inner).poll_read(cx, buf)
     }
 }
 

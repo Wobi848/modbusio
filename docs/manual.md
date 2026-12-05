@@ -225,6 +225,15 @@ To try it without a plant, start the simulators on loopback addresses:
   polling units 1, 5, 7, 9 and 12 on a pseudo-terminal, with a silent unit, a refused block, slow
   and missing answers, damaged frames, writes and broadcasts; `--clean` without the faults,
   `--second-master`, `--cycle-ms 2000`.
+- `cargo run --example simulated_field -- 127.0.0.4 5020` what real plants do, one unit per case:
+  unit 1 is busy (exception 06 for every third request, exception 05 for a write, which it takes),
+  unit 2 leaves every fifth request unanswered, unit 3 holds the floats 1234.5 and 21.5 (from
+  0, 4, 8, 12), the u32 123456789 (from 20), the u64 1234567890123 (from 30) and the f64 −9876.5
+  (from 50) in ABCD, CDAB, BADC and DCBA, in that order, unit 4 answers after 2 s (longer than
+  the default timeout), unit 5 numbers its registers from 1 (each holds its number in the manual,
+  the set point 21.5 is register 11, a float at address 10). Other units stay silent. `--rtu`
+  passes RTU frames over TCP, `--close-after 3` closes the connection after every 3 answers,
+  `--late` makes unit 2 answer after 2 s instead of never.
 
 ## New versions
 
