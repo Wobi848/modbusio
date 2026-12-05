@@ -169,10 +169,13 @@ function formHtml() {
 
 function confirmHtml() {
   const n = targets().length;
-  const ask = state.locked && !state.unlocked ? unlockAsk()
-    : `<div class="ask"><b>${n} Punkte auf ${n} Geräten schreiben?</b><span>modbusio liest jeden alten Wert unmittelbar vor dem Schreiben noch einmal und protokolliert ihn, liest danach zurück und führt den Satz unter «Von dir geändert», um ihn als Ganzes zurückzuschreiben.</span>
+  const head = `<div class="many-head"><h2>${n} Punkte ändern</h2><span class="hint">${chosen().length - n} ausgelassen</span></div>`;
+  // the unlock question comes before the confirmation, as for every write
+  if (state.locked && !state.unlocked) return `<section class="listwrap many-panel">${head}${unlockAsk()}</section>`;
+  const ask = `<div class="ask"><b>${n} Punkte auf ${n} Geräten schreiben?</b><span>modbusio liest jeden alten Wert unmittelbar vor dem Schreiben noch einmal und vergleicht ihn mit dem hier gezeigten (geändert: nicht gesendet), protokolliert ihn, liest danach zurück und führt den Satz unter «Von dir geändert», um ihn als Ganzes zurückzuschreiben.</span>
+      <span>Die Geräte hängen an einer seriellen Linie hinter dem Gateway 10.0.4.20: modbusio weiss nicht, ob dort ein anderer Master aktiv ist.</span>
       <div class="actions"><button type="button" data-act="write">${n} Punkte schreiben</button><button type="button" class="quiet" data-go="form">Zurück</button></div></div>`;
-  return `<section class="listwrap many-panel"><div class="many-head"><h2>${n} Punkte ändern</h2><span class="hint">${chosen().length - n} ausgelassen</span></div>${manyTable("confirm")}${ask}</section>`;
+  return `<section class="listwrap many-panel">${head}${manyTable("confirm")}${ask}</section>`;
 }
 
 function counts() {

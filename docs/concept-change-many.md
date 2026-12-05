@@ -41,9 +41,10 @@ device list: several devices chosen.
 **2. Open.** *Change selected …* in the details of *N chosen* (next to *Watch*, *Record*, *Copy
 rows*), in the context menu (it replaces *Change value …* while several rows are chosen, as in
 bacnetio) and on F2. With several devices chosen the details and the context menu offer *Change a
-point on these devices …*; a field then offers the points every chosen device's profile marks
-writable. Disabled, with the reason in the hint, when nothing chosen is writable or more than 100
-rows are chosen.
+point on these devices …*: only devices of **one profile** take part (the profile of the first
+chosen; devices of another profile or none are named as left out), and a field offers the points
+that profile marks writable. Disabled, with the reason in the hint, when nothing chosen is writable
+or more than 100 rows are chosen.
 
 **3. Fill in.** The form takes the place of the list (as in bacnetio), the details stay:
 
@@ -67,13 +68,16 @@ RC-09 Store 1.09     Comfort set point   –         –         not writable in
   **reads each old value now**. Rows that cannot be written are greyed with the reason and left out;
   rows that hold the new value already are left out (*already holds it*).
 
-**4. Confirm.** Behind the session unlock (the unlock question first, as for every write). In the
-page, never a browser dialog:
+**4. Confirm.** Behind the session unlock: while writing is locked, *Check values* shows the unlock
+question first, as for every write, and the confirmation only after it. In the page, never a
+browser dialog:
 
 ```
 Write 8 points on 8 devices?
 modbusio reads each old value once more and logs it before writing, reads back after,
 and keeps the set in «Changed by you», to put back as one.
+The devices are on a serial line (behind 10.0.4.20): modbusio does not know whether another
+master is active on it.
 Device            Point               Old (read 14:32:05)   New
 RC-01 Office 1.01 Comfort set point   21,0 °C               22,0 °C
 …
@@ -104,6 +108,16 @@ set:
 - **Old value read and logged first**, per point, right before its write (the value of the
   confirmation may be minutes old by then): the entry is logged `pending`, then sent. Without the
   old value that point is not written (logged with the error) and the run goes on.
+- **Old value compared with the confirmed one**, per point, in `journaled_many`'s `go_on` (as the
+  AI's writes do, `concept-ai.md` section 5 point 3, `CHANGED` in `src/server/mcp_writes.rs`): if
+  the value read right before sending differs from the one the confirmation showed, the point is
+  not sent (*not sent: value changed since the confirmation*) and the run goes on with the next.
+  Test: `tests/write_points.rs`, `a_value_changed_since_the_confirmation_is_not_sent` (the
+  simulator's register changed between check and run).
+- **Already holding the new value** when read right before sending (another master or an earlier
+  set wrote it): not sent either (*not sent: already holds it*), also in `go_on`. So the same set
+  sent twice writes nothing the second time. Test:
+  `tests/write_points.rs`, `a_set_sent_twice_writes_nothing_the_second_time`.
 - **Read back** after each write; a device that answers OK and keeps the old value is shown so.
 - **Put back the set**: `POST /api/restore {ids}` with the set's standing lines, as *put back all*
   does today: newest first, **stops at the first failure**, the rest *not tried* and still
@@ -123,6 +137,11 @@ set:
   sent (*not sent: writing was locked*), as locking during *put back all* does today
   (`tests/audit_write.rs`, `locking_while_putting_all_back_stops_the_writes_not_sent_yet`).
   - **Stop**: the same, with *not sent: stopped*.
+  - **Journal for points not sent**: a point whose old value was read and then refused in
+  `go_on` (changed, already holds it, locked between the read and the send) gets a journal line
+  with the reason as its error, as `journaled_many` logs a refusal today: the log shows what was
+  read from the device. Points never touched (locked or stopped before their turn, the device not
+  answering) get a result row only, no journal line: nothing was read or sent (question 9).
   - **A refusal** (an exception, also 06 *busy* from a gateway's unit) is that point's result; the
   run goes on with the next point. A busy answer to the read of the old value is asked once more
   after 100 ms, as every read; a busy answer to the write is not repeated.
@@ -130,8 +149,14 @@ set:
   did not answer*), so a dead unit on a serial line does not cost a timeout per point; the run goes
   on with the other devices. Where the write got no answer, the read back decides as today: a
   point holding the new value has taken it and stands.
-  - Points on one serial line or behind one gateway go one after another anyway (one link); the
-  run adds no pause of its own.
+  - **One connection per line.** The run sends through modbusio's existing links
+  (`src/links.rs`: one connection per line, one request at a time), shared with watching,
+  recording and the list's reading; it never opens a second connection. Their requests take turns
+  with the run's; the run adds no pause of its own.
+  - **Foreign master.** Writing does not check whether another master is active on an RTU line
+  (direct, RTU over TCP, or units behind a gateway); it cannot know. The confirmation says so
+  when devices on a serial line are in the set (section 3, step 4). Searching a trunk keeps its
+  own check.
 - **The page closed or lost** while the run goes on: the run ends at the server as it began (as
   *put back all* and *Map the device* do); the page shows it again when opened, with *Stop*.
 - **Leaving check**: while a set runs, *leave* asks *A change of 8 points is under way* with
@@ -140,9 +165,13 @@ set:
 - **The AI's access**: none in the first round. The MCP gets no tool for a set; `write_point` stays
   one point per request with the user's permission. While a set runs, an AI write request is
   answered *a change of several points is under way* (`409`), so the journal does not interleave.
-  The set's lines can be put back by the AI's `restore` one device per request, as any line.
-- **Single writes from the page** (the details, F.4) are refused (`409`) while a set runs, for the
-  same reason.
+  After the run, the set's lines can be put back by the AI's `restore` one device per request, as
+  any line.
+- **Other writes while a set runs** are refused with `409` (*a change of several points is under
+  way*), so the journal does not interleave and nothing writes the set's points under it: single
+  writes from the page (`POST /api/write`, the details), raw writes (`POST /api/write-many`,
+  F.4), put back (`POST /api/restore`, one line or all), and the AI's `write_point`, `write_raw`
+  and `restore`. Reading, watching and recording go on.
 
 ## 5. Functions and where they live
 
@@ -151,23 +180,27 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
 | Function | Where | Test |
 | --- | --- | --- |
 | *Change selected …* for several chosen writable points; F2; context menu | `web/chosen-detail.js`, `web/change-value.js`, `web/context-actions.js`, `web/keys.js` | `tests/web/change-many.test.js` (what is offered when), `ui/31-change-many` |
-| *Change a point on these devices …* with several devices chosen; the shared writable points | `web/chosen-detail.js`, new `web/change-many.js` | `tests/web/change-many.test.js` (same profile only, left-out devices named) |
+| *Change a point on these devices …* with several devices chosen; one profile, its writable points | `web/chosen-detail.js`, new `web/change-many.js` | `tests/web/change-many.test.js` (same profile only, left-out devices named) |
 | The form: value for all or per point, unit shown, decimal comma | new `web/change-many.js` (copied from bacnetio, adapted) | `tests/web/change-many.test.js`, `ui/31-change-many` |
 | Check: each row checked, the old value read now, left-out rows with their reason | `src/server/write_points.rs` (`check: true`) | `tests/write_points.rs`: nothing written in check, limits, not writable, scale register, unit 0, duplicate, over 100 |
-| Confirmation with old and new per row; unlock first | `web/change-many.js` | `ui/31-change-many` |
+| Confirmation with old and new per row; unlock first; the serial-line warning | `web/change-many.js` | `ui/31-change-many` |
 | The run: one point after the other, each read, logged pending, written, read back; `group` on each line | `src/server/write_points.rs`, `src/write.rs` (`Entry.group`) | `tests/write_points.rs` against `simulated_gateway` units of one profile |
 | Progress, *Stop*, the result per row | `GET /api/write-points`, `POST /api/write-points/stop`, new `web/change-many-actions.js` | `tests/write_points.rs` (stop ends after the point in flight), `ui/31-change-many` |
+| Old value changed since the confirmation, or already the new value: not sent, a journal line with the reason | `src/server/write_points.rs` (`go_on`) | `tests/write_points.rs` (`a_value_changed_since_the_confirmation_is_not_sent`, `a_set_sent_twice_writes_nothing_the_second_time`) |
 | Locked midway: the rest not sent | `src/server/write_points.rs` | `tests/audit_write.rs` (new case beside the put-back one) |
 | No answer: the device's other points not tried; busy is a refusal of that point | `src/server/write_points.rs` | `tests/audit_write.rs` with a silent and a busy unit |
-| A set running: single writes, restores and AI writes refused | `src/server/writing.rs`, `src/server/mcp_writes.rs` | `tests/write_points.rs`, `tests/mcp.rs` |
+| A set running: single and raw writes, restores, the AI's writes and restores refused | `src/server/writing.rs`, `src/server/mcp_writes.rs` | `tests/write_points.rs`, `tests/mcp.rs` |
 | *Changed by you*: a set's lines together, *Put back the set* | `web/` journal view | `tests/web/change-many.test.js` (grouping), `ui/31-change-many` |
 | Leaving while a set runs | `web/leave.js` | `ui/31-change-many` |
 | Texts in every language (`many.*`, next to `write.*`) | `web/lang/*.js` | the language test |
 
 ## 6. Compatibility
 
-- **Journal**: each point stays a line of its own. A new optional field `group` (the number of the
-  set's first line) on the lines of a set; old lines and files without it load as today, and a
+- **Journal**: each point stays a line of its own. A new optional field `group` on the lines of a
+  set: a number of the run's own, its start time in milliseconds, given when the run starts (not a
+  line's id: ids are given by `log_new` when a line is logged, and the set's first point may be
+  refused or never sent). It stays unique across restarts, since the journal is loaded from its
+  file; old lines and files without it load as today, and a
   modbusio before this one reads files with it (unknown fields are ignored). The CSV and Excel of the
   log get a column *Set* at the end.
 - **API**: new routes `POST /api/write-points` (`{writes: [{key, point, value}], check?}`),
@@ -175,7 +208,7 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
   error?}]}`), `POST /api/write-points/stop`; described in `docs/api.md` (`tests/docs.rs`).
   `/api/write`, `/api/write-many` and `/api/restore` keep their fields; they gain the `409` while a
   set runs. Put back the set uses `/api/restore {ids}` unchanged.
-- **MCP**: no new tool; `write_point` and `write_raw` gain the refusal while a set runs.
+- **MCP**: no new tool; `write_point`, `write_raw` and `restore` gain the refusal while a set runs.
 - **CHANGELOG**: *Change several points at once*, in a device or one point on several devices; the
   log's new column *Set*; single writes wait while a set runs.
 
@@ -200,8 +233,8 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
    (old value, write, read back); at 9600 baud on a serial line that is about half a minute for 100.
    bacnetio allows 200, read from its live-value limit.
 3. **One point on several devices: only devices of the same profile?** *Recommendation:* yes in the
-   first round; the profile is what makes *Comfort set point* the same thing on each device. Other
-   devices among the chosen are named as left out.
+   first round, not the points several profiles share by name; the profile is what makes *Comfort
+   set point* the same thing on each device. Other devices among the chosen are named as left out.
 4. **Rows already holding the new value: left out or written?** *Recommendation:* left out and shown
    so; writing them adds lines to the log that change nothing.
 5. **The page closed during a run: the run goes on?** *Recommendation:* yes, as *put back all* and
@@ -210,3 +243,11 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
    tool later only with a concept of its own and the same per-point permission.
 7. **Single writes while a set runs: refused?** *Recommendation:* yes (`409` with the reason), so
    the log of a set is not interleaved with other writes; reading, watching and recording go on.
+8. **The old value changed between confirmation and sending: skip the point or ask again?**
+   *Recommendation:* skip it (*not sent: value changed since the confirmation*) and go on; the
+   result lists it, and the user can start a new set for it. Asking again in the middle of a run
+   leaves the run waiting on a person; the AI's request asks again because it is one point.
+9. **Points not sent: a journal line or only a result row?** *Recommendation:* a journal line with
+   the reason where the old value was read (refused in `go_on`), as `journaled_many` does today;
+   only a result row where nothing was read or sent (locked or stopped before their turn, the
+   device silent). The journal stays a record of what was exchanged with devices.
