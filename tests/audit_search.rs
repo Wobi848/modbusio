@@ -79,3 +79,27 @@ async fn a_tcp_search_stopped_while_asking_hosts_does_not_say_no_host_is_open() 
         "the meter's port is open; the stop came first: {report}"
     );
 }
+
+#[tokio::test]
+async fn an_exploration_with_a_limit_of_zero_from_a_site_file_still_ends() {
+    let meter = common::meter(false).await;
+    let mut limits = Limits {
+        most_registers: 0,
+        ..Limits::default()
+    };
+    let explored = tokio::time::timeout(
+        Duration::from_secs(5),
+        modbusio::explore::explore(
+            &common::links(),
+            &common::target(Endpoint::Tcp(meter), 1),
+            Area::HoldingRegister,
+            0,
+            4,
+            &mut limits,
+            Duration::from_millis(300),
+        ),
+    )
+    .await
+    .expect("the exploration ends");
+    assert_eq!(explored.cells.len(), 4, "{explored:?}");
+}
