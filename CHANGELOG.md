@@ -84,6 +84,9 @@
 
 ### Added
 
+- A profile point can set how many decimals (0 to 6) its value is shown with, rounded as on paper
+  (in the profile editor, a column of an imported register list, the profile's CSV and Excel);
+  recording, charts, exports of values and writes keep the full number.
 - `simulated_field`, a simulator of what real plants do: a busy device, lost and late answers, the
   four word orders and 64-bit values, a slow device, a register list numbered from 1, connections
   the device closes.
