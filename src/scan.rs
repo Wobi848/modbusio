@@ -315,7 +315,7 @@ pub async fn search_units(
         report.estimate_seconds = Some(line_seconds(timeout, retries, units.len()));
     });
     let asked = units_on_line(&links, &endpoint, &units, timeout, retries, &search).await;
-    if asked != LineEnd::Failed
+    if asked == LineEnd::Asked
         && search
             .report
             .lock()

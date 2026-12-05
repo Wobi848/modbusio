@@ -4,6 +4,9 @@
 
 ### Changed
 
+- A search stopped early no longer says that no unit answered or that no host is open; listening to
+  a serial port for other masters keeps modbusio from sending there meanwhile; a block limit of 0 in
+  a site file no longer makes the register explorer run forever.
 - The Android back key closes what Escape closes, one layer at a time (also the context menu, the
   compare view and a choice of rows), then goes back a page and asks to leave only when no step is
   left; it leaves the AI's write request alone. The search settings forget their question when
