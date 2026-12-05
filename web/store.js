@@ -245,7 +245,8 @@ export function installPointerHold() {
 }
 
 /** For a redraw nobody asked for (something new arrived): not while the pointer is down, as
- * replacing the button under it would lose the click; never held longer than HOLD_MOST_MS. */
+ * replacing the button under it would lose the click; never held longer than HOLD_MOST_MS. Only
+ * the last one waits: hand in only a `draw` that draws the whole page, so it stands for the others. */
 export function drawWhenReleased(draw, now = Date.now()) {
   if (pointer.down && now - pointer.since < HOLD_MOST_MS) {
     pointer.waiting = draw;

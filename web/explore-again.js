@@ -4,7 +4,7 @@
 // requests. Read requests only.
 
 import { api } from "./api.js";
-import { render, state, stopReadingAgain } from "./store.js";
+import { drawWhenReleased, render, state, stopReadingAgain } from "./store.js";
 
 /** How long a changed value stays marked. */
 export const MARKED_MS = 3000;
@@ -86,6 +86,6 @@ async function round(run) {
   }
   const next = pause(explorer.every, answer, elapsed);
   run.clamped = next.clamped ? { took: answer.took_ms, period: elapsed + next.ms } : null;
-  render();
+  drawWhenReleased(render);
   run.timer = setTimeout(() => round(run), next.ms);
 }
