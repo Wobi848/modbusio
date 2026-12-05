@@ -7,6 +7,8 @@
 - Escape closes one layer at a time (also the question in the search settings) and leaves the AI's
   write request and what lies beneath it alone; the data of a chosen device stay on screen when the
   window gets narrower or wider.
+- An open *Own traffic* card shows new exchanges again after modbusio restarted, and a map stopped
+  before its device was removed ends as stopped, not with an error.
 - A write the AI asks for names the device's address (line and unit) beneath its name, so two
   devices of the same name cannot be mistaken; the AI card shows only where the server says AI
   access exists.

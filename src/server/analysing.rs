@@ -20,6 +20,7 @@ use crate::capture::Frame;
 use crate::diagnosis::NoteView;
 use crate::endpoint::{Endpoint, SerialSettings};
 use crate::protocol::rtu;
+use crate::scan::hex;
 
 /// Items of a list the page gets at most per request; it asks again for the rest.
 const MOST_PER_ANSWER: usize = 500;
@@ -296,14 +297,6 @@ fn frame_view(numbered: &Numbered<Seen>) -> Value {
         "role": numbered.item.role,
         "bytes": hex(&numbered.item.bytes),
     })
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .map(|byte| format!("{byte:02X}"))
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 pub(super) fn millis_since_epoch(time: SystemTime) -> u64 {

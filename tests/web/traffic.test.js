@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
-const { outcomeText, shownExchanges, takeTraffic, trafficChanged, trafficCard, NO_TRAFFIC } = await import("../../web/traffic.js");
+const { outcomeText, shownExchanges, serverRestarted, takeTraffic, trafficChanged, trafficCard, NO_TRAFFIC } = await import("../../web/traffic.js");
 const { bytesHtml } = await import("../../web/analyser.js");
 
 const exchange = (number, device, outcome = { kind: "answered" }) => ({
@@ -73,4 +73,13 @@ test("every text of the card exists in every language", async () => {
   for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
     for (const key of keys) assert.ok(file.texts[key], `${language}: ${key}`);
   }
+});
+
+test("a restarted server is noticed by its start time, not by the numbers", () => {
+  const held = { ...NO_TRAFFIC, exchanges: [exchange(500, "a")] };
+  assert.equal(serverRestarted(held, { started_ms: 10 }), false, "nothing held from a server yet");
+  const known = takeTraffic(held, { counters: counters(1), kept: 2000, started_ms: 10, exchanges: [] });
+  assert.equal(known.started, 10);
+  assert.equal(serverRestarted(known, { started_ms: 10 }), false);
+  assert.equal(serverRestarted(known, { started_ms: 99 }), true);
 });

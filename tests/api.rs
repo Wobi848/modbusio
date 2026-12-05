@@ -1903,6 +1903,7 @@ async fn own_traffic_lists_exchanges_filters_by_device_resets_and_saves_for_wire
     assert!(!exchanges[0]["request"].as_str().expect("hex").is_empty());
     assert!(!exchanges[0]["answer"].as_str().expect("hex").is_empty());
     assert_eq!(own["counters"]["requests"], own["counters"]["answers"]);
+    assert!(own["started_ms"].as_u64().expect("start time") > 0);
 
     let (_, other) = call(&app, "GET", "/api/traffic?device=tcp:1.2.3.4:502/9", None).await;
     assert!(other["exchanges"].as_array().expect("list").is_empty());
