@@ -90,8 +90,9 @@ the bus analyser listens on the port.
 sending → `{listened: {trials: [{settings, frames, stray_bytes, units}], active, quiet}, note}`.
 `409` while a search runs or the bus analyser listens on the port.
 
-Searches of a serial line answer `409` too while the bus analyser listens on its port, and reads
-and writes there fail with `not sent`: modbusio sends nothing on a trunk it listens to.
+Searches of a serial line answer `409` too while the bus analyser or `/api/listen` listens on its
+port, and reads and writes there fail with `not sent`: modbusio sends nothing on a trunk it listens
+to.
 
 ## Sites and devices
 
