@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
-import { attempt, render, state, toast } from "./store.js";
+import { attempt, drawWhenReleased, render, state, toast } from "./store.js";
 import { lastExchange, serverRestarted, takeTraffic, trafficChanged } from "./traffic.js";
 
 /** Asks for what came after the last exchange held; draws only when something changed. */
@@ -17,12 +17,12 @@ export async function pollTraffic() {
     answer = await api.traffic();
     if (state.traffic !== held) return;
     state.traffic = takeTraffic({ ...held, exchanges: [] }, answer);
-    render();
+    drawWhenReleased(render);
     return;
   }
   if (!trafficChanged(held, answer)) return;
   state.traffic = takeTraffic(held, answer);
-  render();
+  drawWhenReleased(render);
 }
 
 export function trafficField(element) {

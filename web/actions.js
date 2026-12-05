@@ -7,7 +7,7 @@ import { copyText } from "./clipboard.js";
 import { showWhole } from "./chart.js";
 import { setAccent, setBackground, setTheme } from "./look.js";
 import { codeText, setLanguage, t } from "./i18n.js";
-import { attempt, deviceName, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
+import { attempt, deviceName, drawWhenReleased, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
 import { COLUMN_QUERY } from "./panels.js";
@@ -109,7 +109,7 @@ async function askOtherSettings() {
 export async function pollScan() {
   state.scan = await api.scan();
   if (!state.scan.finished) {
-    render();
+    drawWhenReleased(render);
     setTimeout(() => attempt(pollScan), 400);
     return;
   }
@@ -120,7 +120,7 @@ export async function pollScan() {
     remember();
   }
   await loadSite();
-  render();
+  drawWhenReleased(render);
 }
 
 /** Closes the open menu or dialog; the search settings' question goes with them, so that it is
@@ -150,8 +150,9 @@ function searchGateways(gateways) {
   return startSearch(() => api.scanGateways(body));
 }
 
-/** Reads the chosen device's points and keeps them for the table. */
-export async function readDevice(quiet = false) {
+/** Reads the chosen device's points and keeps them for the table. `draw` shows the answer: live
+ * reading, which nobody asked for just now, waits there for a held pointer. */
+export async function readDevice(quiet = false, draw = render) {
   const device = selectedDevice();
   if (!device?.profile) return;
   if (!quiet) {
@@ -164,7 +165,7 @@ export async function readDevice(quiet = false) {
   if (!quiet) showNotesAgain(state);
   // the time it was read: the same values read again still show they were read
   if (answer) state.readings[device.key] = { ...answer, readAt: new Date() };
-  render();
+  draw();
 }
 
 /** Reads every device that has a profile, one after the other, for the problems across the site. */
@@ -176,10 +177,10 @@ async function readAll() {
     const answer = await attempt(() => api.read(device.key));
     if (answer) state.readings[device.key] = { ...answer, readAt: new Date() };
     state.readingAll.done += 1;
-    render();
+    drawWhenReleased(render);
   }
   state.readingAll = null;
-  render();
+  drawWhenReleased(render);
 }
 
 /** Reads the open device and the one it is compared with, one after the other. */
