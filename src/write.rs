@@ -223,6 +223,7 @@ pub async fn journaled(
         journal,
         path,
         describe,
+        |_| Ok(()),
         now,
     )
     .await?;
@@ -232,7 +233,8 @@ pub async fn journaled(
 /// Does `plans`, next to one another in one area of one device and in this order, as one request
 /// (15 or 16 for more than one item), and logs each as an entry of its own: each can be put back
 /// alone. The old values of all are read in one request and logged, marked pending, before
-/// anything is sent; without them nothing is written.
+/// anything is sent; without them nothing is written. `go_on` is asked with the old values just
+/// before the write: a refusal is logged as the entries' error and nothing is sent.
 #[allow(clippy::too_many_arguments)]
 pub async fn journaled_many(
     links: &Links,
@@ -242,6 +244,7 @@ pub async fn journaled_many(
     journal: &std::sync::Mutex<Journal>,
     path: Option<&std::path::Path>,
     describe: impl Fn(&[u16]) -> String,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String>,
     now: std::time::SystemTime,
 ) -> Result<Vec<Entry>, String> {
     let Some(first) = plans.first() else {
@@ -258,11 +261,14 @@ pub async fn journaled_many(
         .as_secs();
     let read = read_old(links, &target, area, address, values.len() as u16, timeout).await;
     let mut entries = entries_of(plans, read.as_ref().ok(), &describe, time);
-    let before = match read {
+    let before = match read.map_err(|error| error.to_string()).and_then(|before| {
+        go_on(&before)?;
+        Ok(before)
+    }) {
         Ok(before) => before,
         Err(error) => {
             for entry in &mut entries {
-                entry.error = Some(error.to_string());
+                entry.error = Some(error.clone());
             }
             log_new(journal, path, &mut entries)
                 .map_err(|error| format!("the log file could not be saved: {error}"))?;

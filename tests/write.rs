@@ -137,6 +137,7 @@ async fn the_old_values_are_logged_before_sending_and_a_part_taken_stands() {
         &journal,
         Some(&path),
         |registers| format!("{registers:?}"),
+        |_| Ok(()),
         std::time::SystemTime::now(),
     )
     .await

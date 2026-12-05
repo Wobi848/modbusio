@@ -187,7 +187,7 @@ pub async fn write(
             json!({ "checked": true, "text": prepared.plans[0].text }),
         ));
     }
-    let mut entries = carry_out(&state, prepared).await?;
+    let mut entries = carry_out(&state, prepared, |_| Ok(())).await?;
     Ok(Json(json!(entries.remove(0))))
 }
 
@@ -327,14 +327,16 @@ pub async fn write_many(
             json!({ "checked": true, "texts": texts, "registers": registers }),
         ));
     }
-    let entries = carry_out(&state, prepared).await?;
+    let entries = carry_out(&state, prepared, |_| Ok(())).await?;
     Ok(Json(json!({ "entries": entries })))
 }
 
 /// Does a prepared write: the old values read and logged first, the write, the reading back.
+/// `go_on` is asked with the old values right before the write (see [`write::journaled_many`]).
 pub(super) async fn carry_out(
     state: &Shared,
     prepared: Prepared,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
 ) -> Result<Vec<write::Entry>, ApiError> {
     journaled_many(
         state,
@@ -342,6 +344,7 @@ pub(super) async fn carry_out(
         prepared.limits,
         &prepared.key,
         prepared.describe,
+        go_on,
     )
     .await
 }
@@ -354,7 +357,8 @@ async fn journaled(
     key: &str,
     describe: impl Fn(&[u16]) -> String + Send + 'static,
 ) -> Result<write::Entry, ApiError> {
-    let mut entries = journaled_many(state, vec![planned], before, key, describe).await?;
+    let mut entries =
+        journaled_many(state, vec![planned], before, key, describe, |_| Ok(())).await?;
     Ok(entries.remove(0))
 }
 
@@ -367,6 +371,7 @@ async fn journaled_many(
     before: crate::access::Limits,
     key: &str,
     describe: impl Fn(&[u16]) -> String + Send + 'static,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
 ) -> Result<Vec<write::Entry>, ApiError> {
     let state = state.clone();
     let key = key.to_string();
@@ -381,6 +386,7 @@ async fn journaled_many(
             &state.journal,
             path.as_deref(),
             describe,
+            go_on,
             SystemTime::now(),
         )
         .await

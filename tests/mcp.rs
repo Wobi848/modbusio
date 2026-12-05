@@ -609,6 +609,37 @@ async fn locking_while_the_old_value_is_read_again_writes_nothing() {
 }
 
 #[tokio::test]
+async fn locking_while_the_old_value_is_read_last_before_the_write_sends_nothing() {
+    let app = app();
+    let (address, delay) = slowed(common::gateway().await).await;
+    let key = drive_at(&app, address).await;
+    allow_writing(&app).await;
+    let write = json!({ "device": key, "point": "Set frequency", "value": "30", "reason": "test" });
+    let asked = ask_in_background(&app, "write_point", write);
+    let request = waiting_request(&app).await;
+    delay.store(1000, Ordering::SeqCst);
+    answer(&app, &request["id"], true).await;
+    // read again after the Allow (until about 1 s), then once more as the write is logged (until
+    // about 2 s): the user locks writing during that last read
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    post(&app, "/api/session", json!({ "unlocked": false })).await;
+    let (content, is_error) = asked.await.expect("the call");
+    delay.store(0, Ordering::SeqCst);
+    assert!(is_error, "{content}");
+    assert!(
+        content.as_str().expect("reason").contains("not allowed"),
+        "{content}"
+    );
+    assert_eq!(writes_sent(&app).await, 0);
+    let entries = journal_entries(&app).await;
+    assert!(
+        entries.iter().all(|entry| entry["error"].is_string()),
+        "logged as not written: {entries:?}"
+    );
+    assert_eq!(set_frequency(&app, &key).await, "25 Hz");
+}
+
+#[tokio::test]
 async fn a_write_the_device_refuses_is_a_failure_to_the_ai_and_in_the_list() {
     let app = app();
     let key = drive(&app).await;

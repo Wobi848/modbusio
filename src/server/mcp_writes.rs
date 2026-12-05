@@ -16,6 +16,9 @@ use crate::write;
 /// The longest reason taken (decision 7).
 pub const MOST_REASON: usize = 200;
 
+const CHANGED: &str =
+    "the value changed on the device since the request was shown; nothing written. Ask again.";
+
 pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value, Failure> {
     let reason = reason(arguments)?;
     permitted(state)?;
@@ -33,9 +36,7 @@ pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value
         }
     }
     if read_old(state, &prepared).await? != before {
-        return Err(Failure::error(
-            "the value changed on the device since the request was shown; nothing written. Ask again.",
-        ));
+        return Err(Failure::error(CHANGED));
     }
     for group in &mut prepared {
         for plan in &mut group.plans {
@@ -43,11 +44,19 @@ pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value
         }
     }
     let mut entries = Vec::new();
-    for group in prepared {
+    for (group, shown) in prepared.into_iter().zip(before) {
         // the session may have been locked, or a switch turned off, while the user answered or
-        // the old values were read again: checked with no wait before the write
+        // the old values were read again: checked before the write is logged, and once more with
+        // the old values read last, right before it is sent
         permitted(state)?;
-        let done = writing::carry_out(state, group).await?;
+        let still = state.clone();
+        let go_on = move |held: &[u16]| {
+            if held != shown.as_slice() {
+                return Err(CHANGED.to_string());
+            }
+            permitted(&still).map_err(|failure| failure.reason)
+        };
+        let done = writing::carry_out(state, group, go_on).await?;
         let failed = done.iter().any(|entry| entry.error.is_some());
         entries.extend(done);
         if failed {
