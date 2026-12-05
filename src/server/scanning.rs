@@ -276,7 +276,8 @@ pub async fn scan_tcp(
         )
         .await;
         let report = &mut task_search.report.lock().expect("report lock");
-        if report.hosts.is_empty() {
+        // a stop before the hosts were asked says nothing about them
+        if report.hosts.is_empty() && !task_search.stopped() {
             report.notes.push(
                 Note::NoHostOpen {
                     subnet: asked,

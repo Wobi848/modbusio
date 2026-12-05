@@ -51,3 +51,31 @@ async fn a_unit_search_stopped_before_its_end_does_not_say_nothing_answered() {
         "no unit was asked: {report:?}"
     );
 }
+
+#[tokio::test]
+async fn a_tcp_search_stopped_while_asking_hosts_does_not_say_no_host_is_open() {
+    let app = router(Arc::new(AppState::new(None).expect("state")));
+    let meter = common::meter(false).await;
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/scan/tcp",
+        Some(json!({ "addresses": "127.0.0.1", "port": meter.port(), "timeout_ms": 300 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    // the search task has not run yet: this test's runtime has one thread, and nothing above
+    // waited for it
+    call(&app, "POST", "/api/scan/stop", None).await;
+    let report = finished_search(&app).await;
+    let codes: Vec<&Value> = report["notes"]
+        .as_array()
+        .expect("notes")
+        .iter()
+        .map(|note| &note["code"])
+        .collect();
+    assert!(
+        !codes.contains(&&json!("no_host_open")),
+        "the meter's port is open; the stop came first: {report}"
+    );
+}
