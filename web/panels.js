@@ -6,6 +6,8 @@
 
 import { t } from "./i18n.js";
 
+/** From this width the details stand beside the list; below it they cover it (layout.css). */
+export const COLUMN_QUERY = "(min-width: 1200px)";
 const KEY = "modbusio.panels";
 /** What the arrow keys move a border by. */
 const STEP = 16;
