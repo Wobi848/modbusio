@@ -249,6 +249,10 @@ API it uses is described in [api.md](api.md).
 The app in [android/](../android/README.md) runs the same program with the same interface on a phone,
 Modbus TCP only (Android gives a program no serial port).
 
+The back key closes what lies on top, one layer per press, as Escape does; then it goes back a page,
+and with nothing left it asks whether to leave. While an AI program asks to write, it does nothing:
+the request is answered only by its buttons.
+
 ## Protocol
 
 The Modbus framing (PDU, MBAP, RTU with CRC) is modbusio's own, in `crates/modbusio-protocol/`

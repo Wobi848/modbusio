@@ -231,7 +231,13 @@ export const actions = {
     state.sorts[element.dataset.list] = nextSort(state.sorts[element.dataset.list], element.dataset.key);
     render();
   },
-  "close-menu": () => { state.menu = null; state.findingSettings = false; render(); },
+  "close-menu": () => {
+    state.menu = null;
+    state.findingSettings = false;
+    // *Cancel* of the search settings: their question must not be there again next time
+    if (state.asking?.kind === "other-settings") state.asking = null;
+    render();
+  },
   "site-menu": () => { state.menu = state.menu === "sites" ? null : "sites"; render(); },
   "site-open": async (element) => {
     if (await attempt(() => api.openSite(element.dataset.id)) === null) return;

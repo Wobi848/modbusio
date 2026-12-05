@@ -30,7 +30,7 @@ import { watchSearchChoices } from "./adapter-actions.js";
 import { pollTraffic } from "./traffic-actions.js";
 import { loadAiAccess, pollAiAccess } from "./ai-access-actions.js";
 import { aiRequestHtml } from "./ai-access.js";
-import "./keys.js";
+import { backKey } from "./keys.js";
 import "./chart-pointer.js";
 
 state.areas = AREAS;
@@ -99,26 +99,8 @@ window.addEventListener("hashchange", () => {
   if (area !== state.area) go(area);
 });
 
-/**
- * The Android app's back key (android/…/MainActivity.kt): one step back in the page, or the
- * answer that there is none, with the values still written so the app can say so.
- */
-window.modbusioBack = () => {
-  let stepped = true;
-  if (state.printing) state.printing = false;
-  else if (state.importing) state.importing = null;
-  else if (state.menu) state.menu = null;
-  else if (state.asking) state.asking = null;
-  else if (state.leaving) state.leaving = false;
-  else if (state.selectedPoint || state.deviceDetailOpen) {
-    state.selectedPoint = null;
-    state.deviceDetailOpen = false;
-  } else if (state.area === "workspace" && state.selected) state.selected = null;
-  else if (state.area !== "workspace") go("workspace");
-  else stepped = false;
-  if (stepped) render();
-  return JSON.stringify({ stepped, held: state.journal.standing });
-};
+// the Android app's back key calls it (android/…/MainActivity.kt)
+window.modbusioBack = backKey;
 
 window.addEventListener("beforeunload", (event) => {
   // values written and not put back: leaving should be a decision
