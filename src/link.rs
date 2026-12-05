@@ -371,10 +371,14 @@ impl Link {
                     undecided = !waited_out && frame.starts_with(&buffer);
                 }
             }
-            let received = if undecided {
-                rtu::Received::Incomplete
-            } else {
-                rtu::parse_answer(&buffer)
+            let received = match rtu::parse_answer(&buffer) {
+                _ if undecided => rtu::Received::Incomplete,
+                // a damaged frame not of this unit: noise before the answer, such as the 00 or FF
+                // a transceiver puts on the line as it switches; the answer may follow it
+                rtu::Received::BadCrc { .. } if buffer[0] != unit => {
+                    rtu::Received::Garbage("noise".into())
+                }
+                received => received,
             };
             match received {
                 rtu::Received::Incomplete => {}
