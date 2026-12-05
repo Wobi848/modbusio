@@ -18,7 +18,7 @@ tabs. Where none of them is found or can be started, the page opens in the defau
 console says so. `--tab` opens a tab in the default browser instead, `--no-browser` opens nothing
 (`--web-port`, `--data-dir` as below). On Android and macOS the default browser is used. A second
 start with the same data folder opens the running one instead of starting another. The page keeps
-its settings in the browser it runs in (language, theme, widths, *Check for new versions*): a window
+its settings in the browser it runs in (language, theme, widths, *Look for new versions once a day*): a window
 of Edge or Chrome does not see what was set in another browser.
 
 `--web-port` sets the port and `--data-dir` the folder for the write log, profiles, sites and the
@@ -91,7 +91,7 @@ closed (seen before sending) is opened anew before the next request, so a write 
   register that follows the room temperature is found by looking. What you recognise goes into the
   device's profile with one click. *Map the device* asks all four areas over 0–65535 in blocks of
   100, halving only where an address answers, and lists the ranges that exist (the simulated
-  meter: `HR 100–101`, `HR 1000–1063`, `IR 5000–5049`, `coil 0–7`; *none found* for an area
+  meter, among others: `HR 100–101`, `HR 1000–1063`, `IR 5000–5049`, `coil 0–7`; *none found* for an area
   without any), each with *Open in Registers*. Read requests only; on a serial line, RTU over TCP
   or through a gateway the search found it first says about how long it takes and asks; *Stop*
   keeps what was found.
@@ -230,7 +230,7 @@ To try it without a plant, start the simulators on loopback addresses:
   `--one-connection` takes one connection at a time.
 - `cargo run --example simulated_gateway -- 127.0.0.3 5020` a gateway with a heat meter (unit 1,
   floats CDAB, a scale register), a drive (unit 2, gaps, 16 registers per request, refuses 16 for
-  one register, refuses 43/14 but answers Report Server ID) and a room controller (unit 5); other units answer exception 0B. `--rtu` passes
+  one register, refuses 43/14 but answers Report Server ID) and a room controller (unit 5); other units answer exception 0B (with `--rtu` they stay silent). `--rtu` passes
   RTU frames over TCP instead.
 - `cargo run --example simulated_rtu` (Linux) the same three devices on a pseudo-terminal; it prints
   the terminal's name (`/dev/pts/7`), which modbusio opens like a USB RS-485 adapter.

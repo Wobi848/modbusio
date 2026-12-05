@@ -46,13 +46,11 @@
 - A write the AI asks for names the device's address (line and unit) beneath its name, so two
   devices of the same name cannot be mistaken; the AI card shows only where the server says AI
   access exists.
-- A click on a row of the bus analyser is no longer lost when the list is redrawn with new traffic
-  at that moment: the redraw waits until the button is let go (at most 5 s).
 - modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
   tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
-  `docs/manual.md`. What the page keeps in the browser (language, theme, column widths, *Check for
-  new versions* turned off) belongs to that browser: if the default browser was another one, set it
-  again in the window once, or start with `--tab`.
+  `docs/manual.md`. What the page keeps in the browser (language, theme, column widths, *Look for
+  new versions once a day* turned off) belongs to that browser: if the default browser was another
+  one, set it again in the window once, or start with `--tab`.
 - The network search stays fast and ends: gateways show *units not searched*, and *Search units
   behind gateways* (all or the chosen ones) asks the units behind them in the background, with
   progress and *Stop* in the status bar. *Narrow the search → Only these addresses* takes addresses,
@@ -64,34 +62,34 @@
 - The right column shows only while something is chosen. A device's own data (name, profile, Ask who
   it is, Report server ID, Remove …) open there with a click on the device in the navigation, with
   *More → Device data* or from the context menu, at the width you dragged last time.
-- Rows are chosen as in a file manager: click, Ctrl+click, Shift+click, Shift+arrows, Ctrl+A, Esc, or
-  tick boxes with *More → Choose several* on a phone. With several chosen the details offer *Watch*,
-  *Record* and *Copy rows* for the points shown, in *Registers* also *Add selected to profile …*. The
-  switches in the point list and dragging over them are gone; a row says *watched* or *recorded*.
-  Right-click (or Shift+F10) opens a menu of what can be done there; Ctrl+F, F5, Ctrl+C and F2 work as
-  in a desktop program, F2 behind the unlock and the confirmation as ever.
-- Three panes: a navigation pane (the site, its search, the devices by their wire with fault marks, the
-  areas, *Settings* and *Help* at its foot), the list and the details. The tree column is gone. Each
-  page has a title bar of one line with its facts, *Read again* or the next step, and *More …*, which
-  holds *Export*, *Live*, *Print …*, *Compare with* and *Add device …*. *Workspace* is now *Devices*.
-  The point list is quiet: bold only for a fault or a value you changed, with *All*, *Faults*,
-  *Changed by you* and *Areas ▾* (coils, discrete inputs, input and holding registers) with counts. A
-  device in the navigation counts its problems, no longer only its failed points.
-
+- Rows are chosen as in a file manager: click, Ctrl+click, Shift+click, Shift+arrows, Ctrl+A, Esc,
+  or tick boxes with *More → Choose several* on a phone. With several chosen the details offer
+  *Watch*, *Record* and *Copy rows* for the points shown, in *Registers* also *Add selected to
+  profile …*. The switches in the point list and dragging over them are gone; a row says *watched*
+  or *recorded*. Right-click (or Shift+F10) opens a menu of what can be done there; Ctrl+F, F5,
+  Ctrl+C and F2 work as in a desktop program, F2 behind the unlock and the confirmation as ever.
+- Three panes: a navigation pane (the site, its search, the devices by their wire with fault marks,
+  the areas, *Settings* and *Help* at its foot), the list and the details. The tree column is gone.
+  Each page has a title bar of one line with its facts, *Read again* or the next step, and *More …*,
+  which holds *Export*, *Live*, *Print …*, *Compare with* and *Add device …*. *Workspace* is now
+  *Devices*. The point list is quiet: bold only for a fault or a value you changed, with *All*,
+  *Faults*, *Changed by you* and *Areas ▾* (coils, discrete inputs, input and holding registers)
+  with counts. A device in the navigation counts its problems, no longer only its failed points.
 - Notes above the device, point and register lists are one line: what happened and what to do; the
-  technical text behind *Details*. *Hide* moves them into the status bar (*2 notes*), from where they
-  open again; hidden stays hidden while Live reads, and a note not seen before shows itself. Points
-  that could not be read and an exploration that stopped are notes of the same kind. Section heads in
-  sentence case; an empty *Recording*, *Watch list* or *Registers* offers the next step as a button.
+  technical text behind *Details*. *Hide* moves them into the status bar (*2 notes*), from where
+  they open again; hidden stays hidden while Live reads, and a note not seen before shows itself.
+  Points that could not be read and an exploration that stopped are notes of the same kind. Section
+  heads in sentence case; an empty *Recording*, *Watch list* or *Registers* offers the next step as
+  a button.
 - The search settings are shorter: fields most searches leave empty sit in the groups *Narrow the
   search*, *Slow devices* and, on a serial line, *Check the line*; a group opens by itself when
   something is set in it and names it in its title. The explanations show with *Show explanations*
   (kept in this browser); the warning that another master on a serial line would collide always
   shows. *Cancel* and *Search* stay visible, also on a phone.
-- A point's details read in the order of the work: the value, then *Change value …*, *Watch* and *Record*
-  in one row, then how it is read (type, word order, scale, raw registers, the readings in the other
-  word orders, *Show in Registers*), the details, and the technical details folded. The address shows
-  in both conventions and is copied with a click.
+- A point's details read in the order of the work: the value, then *Change value …*, *Watch* and
+  *Record* in one row, then how it is read (type, word order, scale, raw registers, the readings in
+  the other word orders, *Show in Registers*), the details, and the technical details folded. The
+  address shows in both conventions and is copied with a click.
 
 ### Added
 
@@ -105,15 +103,15 @@
   `10.0.0.20-40`, `10.0.1.0/24, 10.0.2.0/24`), as *Only these addresses* does in the page.
 - *AI access* (*Settings → AI access*, off by default): an AI program on this computer (Claude
   Desktop, Claude Code and others) uses modbusio's functions over MCP (`modbusio mcp`, or
-  `http://127.0.0.1:<port>/mcp`): search, read devices and registers, map a device, the bus analyser,
-  the notes. It may ask to write only with *AI may write* on and writing unlocked; each write waits
-  for *Allow* in the page with the old and new value and the AI's reason, is logged *by AI* and can
-  be put back. Not on Android.
-- Several raw holding registers or coils chosen next to one another in *Registers* are written in one
-  request (function 16 or 15), behind the unlock, with a confirmation listing each address with its
-  old and new value; each address is a line of its own in *Changed by you*. A write still under way
-  when modbusio stopped is read back at the next start; where the device cannot be read it stands
-  marked *maybe written* and can be put back.
+  `http://127.0.0.1:<port>/mcp`): search, read devices and registers, map a device, the bus
+  analyser, the notes. It may ask to write only with *AI may write* on and writing unlocked; each
+  write waits for *Allow* in the page with the old and new value and the AI's reason, is logged *by
+  AI* and can be put back. Not on Android.
+- Several raw holding registers or coils chosen next to one another in *Registers* are written in
+  one request (function 16 or 15), behind the unlock, with a confirmation listing each address with
+  its old and new value; each address is a line of its own in *Changed by you*. A write still under
+  way when modbusio stopped is read back at the next start; where the device cannot be read it
+  stands marked *maybe written* and can be put back.
 - *Direction by RTS* for serial adapters that do not switch between sending and receiving by
   themselves: *Search settings → Serial line → Adapter*, or *More …* of the line, with the delays
   before and after sending; off by default. It is kept per serial port, so turning it on changes no
@@ -128,12 +126,12 @@
   read, each result in words (refused, no answer, an exception, answered in 23 ms). A connection
   that is open already is used, not cut. No ICMP ping.
 - *Leave the site* in the site field: asks first while values you wrote are not put back.
-- Report Server ID (0x11): asked in the search where a device refuses 43/14, and with *Report server ID*
-  in a device's details: the server ID, the run indicator and the additional data as hex and text.
-  Read only.
-- Registers: *Read every* reads the addresses found again every 0.5 to 10 s (*Read again*), marks a value
-  that changed and counts its changes; on a serial line it pauses after each round at least as long as
-  the round took. Read requests only.
+- Report Server ID (0x11): asked in the search where a device refuses 43/14, and with *Report server
+  ID* in a device's details: the server ID, the run indicator and the additional data as hex and
+  text. Read only.
+- Registers: *Read every* reads the addresses found again every 0.5 to 10 s (*Read again*), marks a
+  value that changed and counts its changes; on a serial line it pauses after each round at least as
+  long as the round took. Read requests only.
 
 ## v0.1.0 (15.11.2026)
 
