@@ -37,6 +37,11 @@ The integration and browser tests talk real TCP on loopback addresses and open p
 On Linux they can run in a network namespace of their own:
 `unshare -Urn bash -c 'ip link set lo up; cargo test'`.
 
+## Translations
+
+French, Italian and Spanish are drafts that wait for a review by someone from the trade. How to
+prepare the review sheet, what to look for and what happens after: `docs/translation-review.md`.
+
 ## Pull requests
 
 One topic per pull request, on its own branch. Say what changes for the user and how it was
