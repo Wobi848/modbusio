@@ -200,7 +200,7 @@ export default {
     "ai.refused": "Rifiutato: nulla scritto.", "leave.byAi": "{n} di questi sono stati chiesti dall’IA.", "leave.byAiOne": "Uno di questi è stato chiesto dall’IA.", "log.byAi": "dall’IA",
     "log.aiReason": "Motivo dell’IA: {reason}", "xlsx.by": "Da", "xlsx.reason": "Motivo",
     "tr.title": "Traffico proprio", "tr.lead": "Ogni richiesta inviata da modbusio e la sua risposta, come byte. Le ultime {n} restano solo in memoria.",
-    "tr.requests": "Richieste", "tr.answers": "Risposte", "tr.exceptions": "Eccezioni", "tr.timeouts": "Timeout", "tr.damaged": "Risposte danneggiate", "tr.reset": "Azzera", "tr.resetDone": "Traffico proprio e contatori cancellati.",
+    "tr.requests": "Richieste", "tr.answers": "Risposte", "tr.exceptions": "Eccezioni", "tr.timeouts": "Timeout", "tr.damaged": "Risposte danneggiate", "tr.reset": "Azzera", "tr.resetDone": "Traffico proprio e contatori cancellati.", "tr.cancelled": "Annullato",
     "tr.device": "Dispositivo", "tr.allDevices": "Tutti i dispositivi", "tr.save": "Salva per Wireshark", "tr.none": "Ancora nulla inviato.", "tr.shown": "Sono mostrate le {shown} più recenti su {n}.", "tr.after": "risposta dopo {ms} ms", "tr.noAnswerBytes": "Nessun byte di risposta.", "tr.transactionPart": "Transazione", "tr.protocolPart": "Protocollo", "tr.lengthPart": "Lunghezza",
     "tab.analyser": "Analisi del bus",
     "chip.analyser": "In ascolto su {port}",

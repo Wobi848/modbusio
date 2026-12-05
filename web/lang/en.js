@@ -193,7 +193,7 @@ export default {
     "ai.refused": "Refused: nothing written.", "leave.byAi": "{n} of them were asked for by the AI.", "leave.byAiOne": "One of them was asked for by the AI.", "log.byAi": "by AI",
     "log.aiReason": "The AI's reason: {reason}", "xlsx.by": "By", "xlsx.reason": "Reason",
     "tr.title": "Own traffic", "tr.lead": "Every request modbusio sends and the answer to it, as bytes. The last {n} are kept in memory only.",
-    "tr.requests": "Requests", "tr.answers": "Answers", "tr.exceptions": "Exceptions", "tr.timeouts": "Timeouts", "tr.damaged": "Damaged answers", "tr.reset": "Reset", "tr.resetDone": "Own traffic and counters cleared.",
+    "tr.requests": "Requests", "tr.answers": "Answers", "tr.exceptions": "Exceptions", "tr.timeouts": "Timeouts", "tr.damaged": "Damaged answers", "tr.reset": "Reset", "tr.resetDone": "Own traffic and counters cleared.", "tr.cancelled": "Cancelled",
     "tr.device": "Device", "tr.allDevices": "All devices", "tr.save": "Save for Wireshark", "tr.none": "Nothing sent yet.", "tr.shown": "The newest {shown} of {n} are shown.", "tr.after": "answer after {ms} ms", "tr.noAnswerBytes": "No answer bytes.", "tr.transactionPart": "Transaction", "tr.protocolPart": "Protocol", "tr.lengthPart": "Length",
     "tab.analyser": "Bus analyser",
     "chip.analyser": "Listening on {port}",

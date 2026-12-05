@@ -4,10 +4,10 @@
 //! exchange ended, so the reading path is not slowed.
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::capture::{Direction, Frame};
+use crate::capture::{Capture, Direction, Frame};
 use crate::endpoint::Target;
 
 /// Exchanges kept at most; the oldest go first.
@@ -23,6 +23,9 @@ pub enum Outcome {
     Damaged,
     /// Anything else, as the code of the link error (`LinkError::code`).
     Failed(String),
+    /// The caller dropped the exchange after the request went out (page closed, search stopped,
+    /// a timeout around the link). The bytes are on the line, so the exchange is kept.
+    Cancelled,
 }
 
 #[derive(Clone, Debug)]
@@ -41,6 +44,8 @@ pub struct Exchange {
     pub answer_time: Option<SystemTime>,
     pub answer_after: Option<Duration>,
     pub outcome: Outcome,
+    /// When the exchange was dropped; only for [`Outcome::Cancelled`].
+    pub cancelled_time: Option<SystemTime>,
 }
 
 impl Exchange {
@@ -103,7 +108,11 @@ impl Traffic {
     }
 
     pub fn push(&self, mut exchange: Exchange) {
-        let mut inner = self.inner.lock().expect("traffic lock");
+        // also called from a Drop: a poisoned lock must not panic there
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.next_number += 1;
         exchange.number = inner.next_number;
         let counters = &mut inner.counters;
@@ -113,7 +122,7 @@ impl Traffic {
             Outcome::Exception(_) => counters.exceptions += 1,
             Outcome::Timeout => counters.timeouts += 1,
             Outcome::Damaged => counters.damaged += 1,
-            Outcome::Failed(_) => {}
+            Outcome::Failed(_) | Outcome::Cancelled => {}
         }
         if inner.exchanges.len() >= KEPT {
             inner.exchanges.pop_front();
@@ -156,9 +165,15 @@ impl Traffic {
 }
 
 /// What one exchange has seen so far; a [`Link`](crate::link::Link) holds one and hands the
-/// finished exchange to [`Traffic::push`].
-#[derive(Default)]
+/// finished exchange to [`Traffic::push`]. Clones share the state, so a [`Cancellation`] can
+/// still find the exchange when its future is dropped.
+#[derive(Clone, Default)]
 pub struct Pending {
+    state: Arc<Mutex<PendingState>>,
+}
+
+#[derive(Default)]
+struct PendingState {
     request: Vec<u8>,
     sent: Option<(SystemTime, Instant)>,
     answer: Vec<u8>,
@@ -166,47 +181,80 @@ pub struct Pending {
 }
 
 impl Pending {
-    pub fn begin(&mut self) {
-        *self = Pending::default();
+    fn state(&self) -> std::sync::MutexGuard<'_, PendingState> {
+        // Drop calls this, possibly while unwinding: a poisoned lock must not panic again
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn sent(&mut self, bytes: &[u8]) {
-        self.request = bytes.to_vec();
-        self.sent = Some((SystemTime::now(), Instant::now()));
+    pub fn begin(&self) {
+        *self.state() = PendingState::default();
     }
 
-    pub fn answered(&mut self, bytes: &[u8]) {
-        let Some((_, started)) = self.sent else {
+    pub fn sent(&self, bytes: &[u8]) {
+        let mut state = self.state();
+        state.request = bytes.to_vec();
+        state.sent = Some((SystemTime::now(), Instant::now()));
+    }
+
+    pub fn answered(&self, bytes: &[u8]) {
+        let mut state = self.state();
+        let Some((_, started)) = state.sent else {
             return;
         };
-        self.answer = bytes.to_vec();
-        self.answered = Some((SystemTime::now(), started.elapsed()));
+        state.answer = bytes.to_vec();
+        state.answered = Some((SystemTime::now(), started.elapsed()));
     }
 
-    /// The exchange, or `None` when nothing was sent.
+    /// The exchange, or `None` when nothing was sent or it was handed out before.
     pub fn finish(
-        &mut self,
+        &self,
         target: Target,
         function: u8,
         addresses: Option<(std::net::SocketAddr, std::net::SocketAddr)>,
         outcome: Outcome,
     ) -> Option<Exchange> {
-        let (request_time, _) = self.sent?;
+        let mut state = self.state();
+        let (request_time, _) = state.sent.take()?;
         let rtu = target.endpoint.is_serial_line();
-        let answered = self.answered;
+        let answered = state.answered;
+        let cancelled_time = (outcome == Outcome::Cancelled).then(SystemTime::now);
         Some(Exchange {
             number: 0,
             target,
             function,
             rtu,
             addresses,
-            request: std::mem::take(&mut self.request),
+            request: std::mem::take(&mut state.request),
             request_time,
-            answer: std::mem::take(&mut self.answer),
+            answer: std::mem::take(&mut state.answer),
             answer_time: answered.map(|(time, _)| time),
             answer_after: answered.map(|(_, after)| after),
             outcome,
+            cancelled_time,
         })
+    }
+}
+
+/// Lives as long as an exchange under way. When its future is dropped before the exchange was
+/// handed to the traffic, the request that went out is kept as [`Outcome::Cancelled`]; after a
+/// normal end `finish` has already taken it and the drop does nothing.
+pub struct Cancellation {
+    pub pending: Pending,
+    pub traffic: Arc<Capture>,
+    pub target: Target,
+    pub function: u8,
+    pub addresses: Option<(std::net::SocketAddr, std::net::SocketAddr)>,
+}
+
+impl Drop for Cancellation {
+    fn drop(&mut self) {
+        let target = self.target.clone();
+        let exchange =
+            self.pending
+                .finish(target, self.function, self.addresses, Outcome::Cancelled);
+        if let Some(exchange) = exchange {
+            self.traffic.traffic.push(exchange);
+        }
     }
 }
 
@@ -231,6 +279,7 @@ mod tests {
             answer_time: None,
             answer_after: None,
             outcome,
+            cancelled_time: None,
         }
     }
 

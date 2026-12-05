@@ -64,6 +64,7 @@ fn outcome_json(outcome: &Outcome) -> Value {
         Outcome::Timeout => json!({ "kind": "timeout" }),
         Outcome::Damaged => json!({ "kind": "damaged" }),
         Outcome::Failed(code) => json!({ "kind": "failed", "code": code }),
+        Outcome::Cancelled => json!({ "kind": "cancelled" }),
     }
 }
 
@@ -79,6 +80,7 @@ fn exchange_json(exchange: &Exchange) -> Value {
         "answer": hex(&exchange.answer),
         "answer_us": exchange.answer_after.map(|after| after.as_micros() as u64),
         "outcome": outcome_json(&exchange.outcome),
+        "cancelled_ms": exchange.cancelled_time.map(super::analysing::millis_since_epoch),
     })
 }
 
