@@ -5,7 +5,9 @@
 
 mod common;
 
+use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::Router;
@@ -13,6 +15,7 @@ use axum::http::StatusCode;
 use common::call;
 use modbusio::server::{AppState, router};
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 const SWITCHED_OFF: &str = "AI access is off; switch it on in modbusio under Settings → AI access.";
 /// Modbus functions that write: 5, 6, 15, 16.
@@ -71,7 +74,11 @@ async fn switch(app: &Router, body: Value) -> (StatusCode, Value) {
 
 /// The drive behind the simulated gateway on the site, with a profile of one writable point.
 async fn drive(app: &Router) -> String {
-    let address = common::gateway().await;
+    drive_at(app, common::gateway().await).await
+}
+
+/// The drive as unit 2 of the gateway at `address`.
+async fn drive_at(app: &Router, address: SocketAddr) -> String {
     let key = format!("tcp:{address}/2");
     let (status, _) = post(
         app,
@@ -150,6 +157,48 @@ fn ask_in_background(
 ) -> tokio::task::JoinHandle<(Value, bool)> {
     let app = app.clone();
     tokio::spawn(async move { tool(&app, name, arguments).await })
+}
+
+/// A connection to `target` whose answers are held back by the milliseconds the returned number
+/// says, 0 at first: a device that answers slowly from a moment on.
+async fn slowed(target: SocketAddr) -> (SocketAddr, Arc<AtomicU64>) {
+    let (listener, address) = common::listener().await;
+    let delay = Arc::new(AtomicU64::new(0));
+    let slow = delay.clone();
+    tokio::spawn(async move {
+        while let Ok((client, _)) = listener.accept().await {
+            let upstream = tokio::net::TcpStream::connect(target)
+                .await
+                .expect("the simulator");
+            let (mut client_read, mut client_write) = client.into_split();
+            let (mut upstream_read, mut upstream_write) = upstream.into_split();
+            tokio::spawn(async move {
+                let _ = tokio::io::copy(&mut client_read, &mut upstream_write).await;
+            });
+            let slow = slow.clone();
+            tokio::spawn(async move {
+                let mut buffer = [0u8; 512];
+                while let Ok(read @ 1..) = upstream_read.read(&mut buffer).await {
+                    let wait = Duration::from_millis(slow.load(Ordering::SeqCst));
+                    tokio::time::sleep(wait).await;
+                    if client_write.write_all(&buffer[..read]).await.is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    (address, delay)
+}
+
+async fn call_results(app: &Router) -> Vec<String> {
+    let (_, ai) = call(app, "GET", "/api/ai-access", None).await;
+    ai["calls"]
+        .as_array()
+        .expect("calls")
+        .iter()
+        .map(|call| call["result"].as_str().expect("result").to_string())
+        .collect()
 }
 
 async fn answer(app: &Router, id: &Value, allow: bool) -> (StatusCode, Value) {
@@ -530,4 +579,136 @@ async fn a_value_changed_while_the_user_decided_is_not_written() {
         1,
         "only the write by hand"
     );
+}
+
+#[tokio::test]
+async fn locking_while_the_old_value_is_read_again_writes_nothing() {
+    let app = app();
+    let (address, delay) = slowed(common::gateway().await).await;
+    let key = drive_at(&app, address).await;
+    allow_writing(&app).await;
+    let write = json!({ "device": key, "point": "Set frequency", "value": "30", "reason": "test" });
+    let asked = ask_in_background(&app, "write_point", write);
+    let request = waiting_request(&app).await;
+    delay.store(1000, Ordering::SeqCst);
+    let (status, _) = answer(&app, &request["id"], true).await;
+    assert_eq!(status, StatusCode::OK);
+    // the old value is being read again, slowly: the user locks writing meanwhile
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    post(&app, "/api/session", json!({ "unlocked": false })).await;
+    let (content, is_error) = asked.await.expect("the call");
+    assert!(is_error, "{content}");
+    assert!(
+        content.as_str().expect("reason").contains("not allowed"),
+        "{content}"
+    );
+    delay.store(0, Ordering::SeqCst);
+    assert_eq!(writes_sent(&app).await, 0);
+    assert_eq!(journal_entries(&app).await, Vec::<Value>::new());
+    assert_eq!(set_frequency(&app, &key).await, "25 Hz");
+}
+
+#[tokio::test]
+async fn a_write_the_device_refuses_is_a_failure_to_the_ai_and_in_the_list() {
+    let app = app();
+    let key = drive(&app).await;
+    allow_writing(&app).await;
+    // the drive refuses writes to its read-only registers 100 to 103 with exception 03
+    let raw = json!({ "device": key, "area": "holding_register", "address": 100, "values": ["1"], "reason": "test" });
+    let asked = ask_in_background(&app, "write_raw", raw);
+    let request = waiting_request(&app).await;
+    answer(&app, &request["id"], true).await;
+    let (content, is_error) = asked.await.expect("the call");
+    assert!(is_error, "{content}");
+    assert!(
+        content
+            .as_str()
+            .expect("reason")
+            .starts_with("not written: "),
+        "{content}"
+    );
+    assert_eq!(call_results(&app).await, ["error"]);
+    let entries = journal_entries(&app).await;
+    assert_eq!(entries.len(), 1);
+    assert!(entries[0]["error"].is_string(), "{}", entries[0]);
+}
+
+#[tokio::test]
+async fn a_restore_by_the_ai_names_writes_of_one_device_only() {
+    let app = app();
+    let mut keys = Vec::new();
+    for _ in 0..2 {
+        let key = format!("tcp:{}/2", common::gateway().await);
+        post(&app, "/api/devices/add", json!({ "key": key })).await;
+        keys.push(key);
+    }
+    allow_writing(&app).await;
+    for key in &keys {
+        let by_hand = json!({ "key": key, "raw": { "area": "holding_register", "address": 1, "type": "u16" }, "confirm_raw": true, "value": "2600" });
+        let (status, answer) = post(&app, "/api/write", by_hand).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+    let refusal = refused(&app, "restore", json!({ "all": true, "reason": "test" })).await;
+    assert!(refusal.contains("one device per call"), "{refusal}");
+    let ids: Vec<Value> = journal_entries(&app)
+        .await
+        .iter()
+        .map(|entry| entry["id"].clone())
+        .collect();
+    let refusal = refused(&app, "restore", json!({ "ids": ids, "reason": "test" })).await;
+    assert!(refusal.contains("one device per call"), "{refusal}");
+    let (_, ai) = call(&app, "GET", "/api/ai-access", None).await;
+    assert_eq!(ai["requests"], json!([]), "none reached the page");
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["standing"], 2);
+}
+
+#[tokio::test]
+async fn switching_ai_access_off_refuses_a_waiting_request() {
+    let app = app();
+    let key = drive(&app).await;
+    allow_writing(&app).await;
+    let write = json!({ "device": key, "point": "Set frequency", "value": "30", "reason": "test" });
+    let asked = ask_in_background(&app, "write_point", write);
+    let request = waiting_request(&app).await;
+    switch(&app, json!({ "on": false })).await;
+    let (status, _) = answer(&app, &request["id"], true).await;
+    assert_ne!(status, StatusCode::OK, "nothing left to allow");
+    let (content, is_error) = asked.await.expect("the call");
+    assert!(is_error);
+    assert_eq!(content, "the user switched off AI access");
+    assert_eq!(writes_sent(&app).await, 0);
+    assert_eq!(set_frequency(&app, &key).await, "25 Hz");
+}
+
+#[tokio::test]
+async fn a_request_not_answered_expires_after_60_seconds_and_nothing_is_sent() {
+    let app = app();
+    let key = drive(&app).await;
+    allow_writing(&app).await;
+    let write = json!({ "device": key, "point": "Set frequency", "value": "30", "reason": "test" });
+    let asked = ask_in_background(&app, "write_point", write);
+    waiting_request(&app).await;
+    // the old value is read and the request waits: from here on the clock is the test's
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(59)).await;
+    let (_, ai) = call(&app, "GET", "/api/ai-access", None).await;
+    assert_eq!(
+        ai["requests"].as_array().map(Vec::len),
+        Some(1),
+        "still waits"
+    );
+    tokio::time::advance(Duration::from_secs(2)).await;
+    let (content, is_error) = asked.await.expect("the call");
+    tokio::time::resume();
+    assert!(is_error);
+    assert_eq!(
+        content,
+        "expired: the user did not answer within 60 seconds; nothing written"
+    );
+    assert_eq!(call_results(&app).await, ["expired"]);
+    let (_, ai) = call(&app, "GET", "/api/ai-access", None).await;
+    assert_eq!(ai["requests"], json!([]), "it left the page");
+    assert_eq!(writes_sent(&app).await, 0);
+    assert_eq!(set_frequency(&app, &key).await, "25 Hz");
 }

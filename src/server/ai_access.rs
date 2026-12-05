@@ -204,6 +204,12 @@ pub async fn switch(
             .end_writing("the user switched off \"AI may write\"");
     } else if request.may_write == Some(true) {
         state.ai.may_write.store(true, Ordering::SeqCst);
+        // writing locked since the check above: the lock may have ended the permission before it
+        // was stored, so it is ended again here
+        if !state.unlocked() {
+            state.ai.end_writing("writing was locked");
+            super::writing::require_unlocked(&state)?;
+        }
     }
     Ok(Json(state.ai.view()))
 }

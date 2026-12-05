@@ -32,23 +32,44 @@ pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value
             });
         }
     }
-    // the session may have been locked, or the switch turned off, while the user answered
-    permitted(state)?;
     if read_old(state, &prepared).await? != before {
         return Err(Failure::error(
             "the value changed on the device since the request was shown; nothing written. Ask again.",
         ));
     }
-    let mut entries = Vec::new();
     for group in &mut prepared {
         for plan in &mut group.plans {
             plan.ai_reason = Some(reason.clone());
         }
     }
+    let mut entries = Vec::new();
     for group in prepared {
-        entries.extend(writing::carry_out(state, group).await?);
+        // the session may have been locked, or a switch turned off, while the user answered or
+        // the old values were read again: checked with no wait before the write
+        permitted(state)?;
+        let done = writing::carry_out(state, group).await?;
+        let failed = done.iter().any(|entry| entry.error.is_some());
+        entries.extend(done);
+        if failed {
+            // later groups put back older writes: not without the one before them
+            return Err(not_written(&entries));
+        }
     }
     Ok(json!({ "entries": entries }))
+}
+
+/// A write the device refused, or whose old value could not be read, is a failure to the AI, with
+/// what was logged.
+fn not_written(entries: &[crate::write::Entry]) -> Failure {
+    let errors: Vec<&str> = entries
+        .iter()
+        .filter_map(|entry| entry.error.as_deref())
+        .collect();
+    Failure::error(format!(
+        "not written: {}. The log: {}",
+        errors.join("; "),
+        json!({ "entries": entries })
+    ))
 }
 
 /// Refuses unless AI access and *AI may write* are on and writing is unlocked, in words the AI
@@ -128,9 +149,24 @@ fn prepare(state: &Shared, tool: Tool, arguments: &Value) -> Result<Vec<Prepared
                         describe: Box::new(registers_text),
                     })
                 })
-                .collect::<Result<_, Failure>>()?
+                .collect::<Result<Vec<_>, Failure>>()
+                .and_then(one_device)?
         }
     })
+}
+
+/// One request names one device (decision 4): a restore of writes on several devices is refused.
+fn one_device(groups: Vec<Prepared>) -> Result<Vec<Prepared>, Failure> {
+    let mut keys: Vec<&str> = groups.iter().map(|group| group.key.as_str()).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    if keys.len() > 1 {
+        return Err(Failure::error(format!(
+            "restore puts back the writes of one device per call; these are on {}: name the ids of one device",
+            keys.join(", ")
+        )));
+    }
+    Ok(groups)
 }
 
 /// The registers each group would replace, read now; a refusal of the device ends the request.

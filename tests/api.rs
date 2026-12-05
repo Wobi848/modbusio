@@ -115,8 +115,24 @@ async fn foreign_pages_are_refused() {
         .header(header::ORIGIN, "http://evil.example")
         .body(Body::empty())
         .expect("request");
-    let response = app.oneshot(request).await.expect("answer");
+    let response = app.clone().oneshot(request).await.expect("answer");
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    // the AI's endpoint and the answer to its requests are guarded as every route
+    for (path, body) in [
+        ("/mcp", r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#),
+        ("/api/ai-requests/answer", r#"{"id":"x","allow":true}"#),
+    ] {
+        let request = Request::builder()
+            .method("POST")
+            .uri(path)
+            .header(header::HOST, "127.0.0.1:8082")
+            .header(header::ORIGIN, "http://evil.example")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("answer");
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+    }
 }
 
 #[tokio::test]
