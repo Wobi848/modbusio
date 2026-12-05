@@ -17,6 +17,7 @@ use crate::export::journal_table;
 use crate::links::ANSWER_TIMEOUT;
 use crate::profile::{self, Point};
 use crate::protocol::Area;
+use crate::protocol::pdu::{MOST_WRITE_BITS, MOST_WRITE_REGISTERS};
 use crate::values::{DataType, WordOrder};
 use crate::write::{self, Planned};
 
@@ -155,11 +156,144 @@ pub async fn write(
         values,
         restores: None,
     };
-    let entry = journaled(&state, planned, device.limits, &request.key, |registers| {
-        profile::evaluate(&point, order, registers, 0).text
-    })
+    let entry = journaled(
+        &state,
+        planned,
+        device.limits,
+        &request.key,
+        move |registers| profile::evaluate(&point, order, registers, 0).text,
+    )
     .await?;
     Ok(Json(json!(entry)))
+}
+
+#[derive(Deserialize)]
+pub struct WriteManyRequest {
+    key: String,
+    area: Area,
+    /// Where the first value goes; each next one follows the registers of the one before.
+    address: u16,
+    /// What each value is: `u16` (`bool` for coils) when left out, one value per address.
+    #[serde(rename = "type")]
+    kind: Option<DataType>,
+    #[serde(default)]
+    order: WordOrder,
+    /// The new values as the user typed them, in the order of their addresses.
+    values: Vec<String>,
+    #[serde(default)]
+    confirm_raw: bool,
+    /// Only check the values, as the confirmation is asked: nothing is read or written.
+    #[serde(default)]
+    check: bool,
+}
+
+/// The most items one write may carry (Modbus Application Protocol 1.1b3, 6.11 and 6.12).
+fn most_written(area: Area) -> (u16, &'static str) {
+    if area.is_bits() {
+        (MOST_WRITE_BITS, "6.11")
+    } else {
+        (MOST_WRITE_REGISTERS, "6.12")
+    }
+}
+
+/// Each value of a write of several as a point of its own, at its address.
+fn points_to_write_many(request: &WriteManyRequest) -> Result<Vec<Point>, ApiError> {
+    if !request.confirm_raw {
+        return Err(ApiError::bad_request(
+            "a write without a profile point needs confirm_raw",
+        ));
+    }
+    let area = request.area;
+    if !area.writable() {
+        return Err(ApiError::bad_request(format!("{area} cannot be written")));
+    }
+    if request.values.is_empty() {
+        return Err(ApiError::bad_request("give the values to write"));
+    }
+    let bits = area.is_bits();
+    let kind = request
+        .kind
+        .unwrap_or(if bits { DataType::Bool } else { DataType::U16 });
+    if bits && kind != DataType::Bool {
+        return Err(ApiError::bad_request("coils take on or off, not a type"));
+    }
+    let words = usize::from(kind.registers());
+    let count = request.values.len() * words;
+    let (most, section) = most_written(area);
+    if count > usize::from(most) {
+        return Err(ApiError::bad_request(format!(
+            "at most {most} {area} in one write (Modbus Application Protocol 1.1b3, {section})"
+        )));
+    }
+    if usize::from(request.address) + count > 0x1_0000 {
+        return Err(ApiError::bad_request("the write runs past address 65535"));
+    }
+    (0..request.values.len())
+        .map(|index| {
+            // below 65536, checked above
+            let address = request.address + (index * words) as u16;
+            let mut point = Point::new(&format!("{} {address}", area.short()), area, address, kind);
+            point.order = Some(request.order);
+            point.writable = true;
+            point.check().map_err(ApiError::bad_request)?;
+            Ok(point)
+        })
+        .collect()
+}
+
+/// Several raw registers or coils next to one another written in one request (concept
+/// docs/concept-bacnetio-sync-2.md, F.4); each address logged as a write of its own.
+pub async fn write_many(
+    State(state): State<Shared>,
+    Json(request): Json<WriteManyRequest>,
+) -> Result<Json<Value>, ApiError> {
+    require_unlocked(&state)?;
+    let (device, target) = state.device(&request.key)?;
+    if target.unit == 0 {
+        return Err(ApiError::bad_request(write::BROADCAST));
+    }
+    let points = points_to_write_many(&request)?;
+    let order = request.order;
+    let registers = points
+        .iter()
+        .zip(&request.values)
+        .map(|(point, value)| profile::registers_for(point, order, value, 0))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(ApiError::bad_request)?;
+    let texts: Vec<String> = points
+        .iter()
+        .zip(&registers)
+        .map(|(point, values)| profile::evaluate(point, order, values, 0).text)
+        .collect();
+    if request.check {
+        return Ok(Json(
+            json!({ "checked": true, "texts": texts, "registers": registers.concat() }),
+        ));
+    }
+    let plans = points
+        .iter()
+        .zip(registers)
+        .zip(texts)
+        .map(|((point, values), text)| Planned {
+            target: target.clone(),
+            point: None,
+            area: point.area,
+            address: point.address,
+            values,
+            text,
+            restores: None,
+        })
+        .collect();
+    let first = points[0].clone();
+    let entries = journaled_many(
+        &state,
+        plans,
+        device.limits,
+        &request.key,
+        move |registers| profile::evaluate(&first, order, registers, 0).text,
+    )
+    .await?;
+    Ok(Json(json!({ "entries": entries })))
 }
 
 /// Does a planned write, logs it, keeps what was learnt about the device.
@@ -168,24 +302,44 @@ async fn journaled(
     planned: Planned,
     before: crate::access::Limits,
     key: &str,
-    describe: impl Fn(&[u16]) -> String,
+    describe: impl Fn(&[u16]) -> String + Send + 'static,
 ) -> Result<write::Entry, ApiError> {
-    let mut limits = before;
-    let path = state.journal_path();
-    let entry = write::journaled(
-        &state.links,
-        planned,
-        &mut limits,
-        ANSWER_TIMEOUT,
-        &state.journal,
-        path.as_deref(),
-        describe,
-        SystemTime::now(),
-    )
+    let mut entries = journaled_many(state, vec![planned], before, key, describe).await?;
+    Ok(entries.remove(0))
+}
+
+/// Does planned writes next to one another as one request, logs each, keeps what was learnt.
+/// Runs as a task of its own: a page closed or a connection lost drops the request, and the write
+/// must still be completed in the log.
+async fn journaled_many(
+    state: &Shared,
+    plans: Vec<Planned>,
+    before: crate::access::Limits,
+    key: &str,
+    describe: impl Fn(&[u16]) -> String + Send + 'static,
+) -> Result<Vec<write::Entry>, ApiError> {
+    let state = state.clone();
+    let key = key.to_string();
+    tokio::spawn(async move {
+        let mut limits = before;
+        let path = state.journal_path();
+        let entries = write::journaled_many(
+            &state.links,
+            plans,
+            &mut limits,
+            ANSWER_TIMEOUT,
+            &state.journal,
+            path.as_deref(),
+            describe,
+            SystemTime::now(),
+        )
+        .await
+        .map_err(ApiError::internal)?;
+        state.keep_limits(&key, before, limits)?;
+        Ok(entries)
+    })
     .await
-    .map_err(ApiError::internal)?;
-    state.keep_limits(key, before, limits)?;
-    Ok(entry)
+    .map_err(ApiError::internal)?
 }
 
 pub async fn journal(State(state): State<Shared>) -> Json<Value> {
@@ -227,11 +381,13 @@ pub async fn restore(
                 )));
             }
         }
-        // the newest first, as an undo: a write over part of an earlier one has to go before it
-        standing
+        let chosen = standing
             .into_iter()
-            .rev()
             .filter(|entry| request.all || request.ids.contains(&entry.id))
+            .collect();
+        journal
+            .restore_order(chosen)
+            .into_iter()
             .map(|entry| Ok((entry.id, journal.restoring(entry)?)))
             .collect::<Result<_, String>>()
             .map_err(ApiError::internal)?

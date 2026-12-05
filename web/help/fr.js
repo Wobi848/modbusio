@@ -106,6 +106,7 @@ export default {
       "La première écriture d’une session demande le déverrouillage : {btn:unlock.allow}.",
       "Saisissez la valeur et appuyez sur {btn:write.next}. modbusio montre l’ancienne et la nouvelle valeur.",
       "Confirmez avec {btn:write.do}. La valeur relue figure près du point.",
+      "Dans {btn:tab.explorer}, des registres de maintien ou bobines voisins choisis : {btn:ex.write} les écrit en une requête, une valeur par adresse ou une valeur typée sur ses registres ; chaque adresse est une ligne dans {btn:tab.changed}.",
       "{btn:tab.changed} liste chaque valeur écrite, avec la valeur d’avant, pour la remettre.",
     ],
     causes: [

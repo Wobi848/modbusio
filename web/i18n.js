@@ -53,6 +53,8 @@ const ERROR_PATTERNS = [
   [/^only pages served by this modbusio may use it$/, "foreignPage"],
   [/^(.+) has no unit ID after a \/$/, "noUnit"],
   [/^(.+) is not an IP address with an optional port$/, "notAddress"],
+  [/^at most (\d+) holding registers in one write .*$/, "mostWriteRegisters"],
+  [/^at most (\d+) coils in one write .*$/, "mostWriteCoils"],
   [/^unit 0 is the broadcast: .*$/, "broadcast"],
 ];
 

@@ -106,6 +106,7 @@ export default {
       "La primera escritura de una sesión pide desbloquear: {btn:unlock.allow}.",
       "Introduce el valor y pulsa {btn:write.next}. modbusio muestra el valor anterior y el nuevo.",
       "Confirma con {btn:write.do}. El valor releído queda junto al punto.",
+      "En {btn:tab.explorer}, registros de retención o bobinas contiguos elegidos: {btn:ex.write} los escribe en una petición, un valor por dirección o un valor tipado sobre sus registros; cada dirección es una línea en {btn:tab.changed}.",
       "{btn:tab.changed} lista cada valor escrito, con el anterior, para restaurarlo.",
     ],
     causes: [

@@ -816,6 +816,123 @@ async fn a_site_file_is_checked_whole_before_anything_of_it_is_kept() {
 }
 
 #[tokio::test]
+async fn several_raw_values_are_written_at_once_and_put_back_each_alone() {
+    let app = app();
+    let key = drive_on_site(&app).await;
+    // the two ramps, 300 each
+    let many = |address: u16, values: Value| json!({ "key": key, "area": "holding_register", "address": address, "values": values, "confirm_raw": true });
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(2, json!(["7", "9"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "locked: {refused}");
+    call(
+        &app,
+        "POST",
+        "/api/session",
+        Some(json!({ "unlocked": true })),
+    )
+    .await;
+    let mut unconfirmed = many(2, json!(["7", "9"]));
+    unconfirmed["confirm_raw"] = json!(false);
+    let (status, _) = call(&app, "POST", "/api/write-many", Some(unconfirmed)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, refused) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(0, json!(vec!["1"; 124]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        refused["error"],
+        "at most 123 holding registers in one write (Modbus Application Protocol 1.1b3, 6.12)"
+    );
+    let coils = json!({ "key": key, "area": "coil", "address": 0, "values": vec!["on"; 1969], "confirm_raw": true });
+    let (status, refused) = call(&app, "POST", "/api/write-many", Some(coils)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    // a check, as the confirmation is asked: one typed value over two registers
+    let mut typed = many(2, json!(["458761"]));
+    typed["type"] = json!("u32");
+    typed["check"] = json!(true);
+    let (status, checked) = call(&app, "POST", "/api/write-many", Some(typed)).await;
+    assert_eq!(status, StatusCode::OK, "{checked}");
+    assert_eq!(
+        checked,
+        json!({ "checked": true, "texts": ["458761"], "registers": [7, 9] })
+    );
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["entries"], json!([]), "a check is not logged");
+
+    let (status, written) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(2, json!(["7", "9"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let entries = written["entries"].as_array().expect("entries");
+    let each: Vec<(&Value, &Value, &Value)> = entries
+        .iter()
+        .map(|entry| (&entry["address"], &entry["before"], &entry["after"]))
+        .collect();
+    assert_eq!(
+        each,
+        [
+            (&json!(2), &json!([300]), &json!([7])),
+            (&json!(3), &json!([300]), &json!([9]))
+        ]
+    );
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    assert_eq!(journal["standing"], 2, "a line per address");
+    // one address put back alone, the other stays
+    let first = entries[0]["id"].clone();
+    let (status, restored) = call(
+        &app,
+        "POST",
+        "/api/restore",
+        Some(json!({ "ids": [first] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    let ramps = json!({ "key": key, "area": "holding_register", "start": 2, "count": 2 });
+    let held = |explored: &Value| -> Vec<Value> {
+        explored["rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|row| row["value"].clone())
+            .collect()
+    };
+    let (_, explored) = call(&app, "POST", "/api/explore", Some(ramps.clone())).await;
+    assert_eq!(held(&explored), [json!(300), json!(9)], "{explored}");
+    call(&app, "POST", "/api/restore", Some(json!({ "all": true }))).await;
+    let (_, explored) = call(&app, "POST", "/api/explore", Some(ramps)).await;
+    assert_eq!(held(&explored), [json!(300), json!(300)], "{explored}");
+
+    // into a gap: the old values cannot be read, so nothing is written
+    let (status, gap) = call(
+        &app,
+        "POST",
+        "/api/write-many",
+        Some(many(3, json!(["1", "2"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{gap}");
+    assert!(gap["entries"][0]["error"].is_string(), "{gap}");
+    assert_eq!(gap["entries"][0]["before"], Value::Null);
+    let coils = json!({ "key": key, "area": "coil", "address": 0, "values": ["on", "on"], "confirm_raw": true });
+    let (status, written) = call(&app, "POST", "/api/write-many", Some(coils)).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert_eq!(written["entries"][1]["after"], json!([1]), "{written}");
+}
+
+#[tokio::test]
 async fn writes_over_one_another_are_put_back_newest_first() {
     let app = app();
     let key = drive_on_site(&app).await;
@@ -1380,6 +1497,8 @@ async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry(
         before_text: None,
         restores: None,
         error: None,
+        pending: false,
+        uncertain: false,
     });
     let (_, before) = call(&app, "GET", "/api/site", None).await;
     assert_eq!(before["rts"], json!({}));
@@ -1580,6 +1699,177 @@ async fn a_map_ends_when_its_device_is_taken_off_the_site() {
     assert!(report["done"].as_u64() < report["total"].as_u64());
     let (status, _) = call(&app, "POST", "/api/map", Some(json!({ "key": key }))).await;
     assert_eq!(status, StatusCode::OK, "the next map can start");
+}
+
+/// A TCP device with holding registers 0–15 at 0, answering reads (3) at once and a write of
+/// several (16) only after `delay`; other functions are refused (exception 01).
+async fn device_slow_to_write(delay: Duration) -> std::net::SocketAddr {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let (listener, address) = common::listener().await;
+    let registers = Arc::new(std::sync::Mutex::new(vec![0u16; 16]));
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let registers = registers.clone();
+            tokio::spawn(async move {
+                let mut buffer = [0u8; 260];
+                while let Ok(length @ 12..) = stream.read(&mut buffer).await {
+                    let request = &buffer[..length];
+                    let start = usize::from(u16::from_be_bytes([request[8], request[9]]));
+                    let count = usize::from(u16::from_be_bytes([request[10], request[11]]));
+                    let mut body = vec![request[6], request[7]];
+                    match request[7] {
+                        0x03 if start + count <= 16 => {
+                            let held =
+                                registers.lock().expect("registers")[start..start + count].to_vec();
+                            body.push(u8::try_from(2 * count).expect("short"));
+                            body.extend(held.iter().flat_map(|value| value.to_be_bytes()));
+                        }
+                        0x10 if start + count <= 16 => {
+                            tokio::time::sleep(delay).await;
+                            let mut held = registers.lock().expect("registers");
+                            for index in 0..count {
+                                let at = 13 + 2 * index;
+                                held[start + index] =
+                                    u16::from_be_bytes([request[at], request[at + 1]]);
+                            }
+                            body.extend_from_slice(&request[8..12]);
+                        }
+                        function => body = vec![request[6], function | 0x80, 1],
+                    }
+                    let mut answer = request[..4].to_vec();
+                    answer.extend(u16::try_from(body.len()).expect("short").to_be_bytes());
+                    answer.extend(body);
+                    if stream.write_all(&answer).await.is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    address
+}
+
+#[tokio::test]
+async fn a_write_whose_request_is_dropped_is_still_completed_in_the_log() {
+    let app = app();
+    let address = device_slow_to_write(Duration::from_millis(300)).await;
+    let key = format!("tcp:{address}/1");
+    call(
+        &app,
+        "POST",
+        "/api/devices/add",
+        Some(json!({ "key": key })),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/api/session",
+        Some(json!({ "unlocked": true })),
+    )
+    .await;
+    let request = json!({
+        "key": key, "area": "holding_register", "address": 2, "values": ["7", "9"],
+        "confirm_raw": true
+    });
+    // the page is closed while the device has not answered the write yet
+    let dropped = tokio::time::timeout(
+        Duration::from_millis(150),
+        call(&app, "POST", "/api/write-many", Some(request)),
+    )
+    .await;
+    assert!(dropped.is_err(), "the device answers after 300 ms");
+    let mut journal = Value::Null;
+    for _ in 0..40 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        journal = call(&app, "GET", "/api/journal", None).await.1;
+        if journal["standing"] == 2 {
+            break;
+        }
+    }
+    let entries: Vec<(Value, Value, Value)> = journal["entries"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|entry| {
+            (
+                entry["after"].clone(),
+                entry["pending"].clone(),
+                entry["error"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        entries,
+        [
+            (json!([7]), Value::Null, Value::Null),
+            (json!([9]), Value::Null, Value::Null)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn writes_left_pending_by_a_stop_are_read_back_or_stand_as_maybe_written() {
+    let folder = std::env::temp_dir().join(format!("modbusio-left-over-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let drive = format!("tcp:{}/2", common::gateway().await);
+    // nothing listens on port 9 (discard): the device cannot be read
+    let gone = "tcp:127.0.0.1:9/1";
+    let left = |id: u64, device: &str, address: u16, before: u16, written: u16| {
+        json!({
+            "id": id, "time": 1, "device": device, "area": "holding_register", "address": address,
+            "before": [before], "written": [written], "text": written.to_string(),
+            "before_text": before.to_string(), "pending": true
+        })
+        .to_string()
+    };
+    // the drive holds 300 at 2 and 3: the first write was not taken, the second was
+    let lines = [
+        left(1, &drive, 2, 300, 7),
+        left(2, &drive, 3, 12, 300),
+        left(3, gone, 4, 55, 66),
+    ];
+    std::fs::create_dir_all(&folder).expect("folder");
+    std::fs::write(
+        folder.join(modbusio::storage::JOURNAL),
+        lines.join("\n") + "\n",
+    )
+    .expect("log");
+    let state = Arc::new(AppState::new(Some(folder.clone())).expect("state"));
+    state.settle_left_over().await;
+    let app = router(state);
+    let (_, journal) = call(&app, "GET", "/api/journal", None).await;
+    let entries = journal["entries"].as_array().expect("entries");
+    let seen: Vec<(Value, Value, bool, Value, Value)> = entries
+        .iter()
+        .map(|entry| {
+            (
+                entry["after"].clone(),
+                entry["pending"].clone(),
+                entry["error"].is_string(),
+                entry["uncertain"].clone(),
+                entry["standing"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (json!([300]), Value::Null, true, Value::Null, json!(false)),
+            (json!([300]), Value::Null, false, Value::Null, json!(true)),
+            (Value::Null, Value::Null, false, json!(true), json!(true)),
+        ]
+    );
+    // the one not read stands with its old value, to be put back behind the unlock as any other
+    assert_eq!(entries[2]["original"], json!([55]));
+    let restore = json!({ "ids": [3] });
+    let (status, _) = call(&app, "POST", "/api/restore", Some(restore.clone())).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    // settled in the file as well: a restart finds nothing left pending
+    let (stored, _) =
+        modbusio::storage::load_entries(&folder.join(modbusio::storage::JOURNAL)).expect("read");
+    assert!(stored.iter().all(|entry| !entry.pending));
+    let _ = std::fs::remove_dir_all(folder);
 }
 
 #[tokio::test]

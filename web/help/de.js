@@ -106,6 +106,7 @@ export default {
       "Das erste Schreiben einer Sitzung fragt nach der Freigabe: {btn:unlock.allow}.",
       "Den Wert eingeben und {btn:write.next} drücken. modbusio zeigt den alten und den neuen Wert.",
       "Mit {btn:write.do} bestätigen. Der zurückgelesene Wert steht beim Datenpunkt.",
+      "In {btn:tab.explorer} nebeneinander gewählte Holding-Register oder Coils: {btn:ex.write} schreibt sie in einer Anfrage, ein Wert pro Adresse oder ein typisierter Wert über seine Register; jede Adresse ist eine Zeile in {btn:tab.changed}.",
       "{btn:tab.changed} listet jeden geschriebenen Wert mit dem Wert davor, um ihn zurückzusetzen.",
     ],
     causes: [

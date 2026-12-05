@@ -74,6 +74,14 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 
 .ask.add-device, .ask.add-point { margin: 8px 12px; }
 
+/* Write … with several registers chosen: a field per value, and the confirmation's list of each
+   address with its old and new value, scrolled when long */
+.detail.many > .ask { margin: 8px 12px; }
+.write-many-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 50vh; overflow-y: auto; }
+.write-many-list { display: grid; gap: 2px; max-height: 40vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 13px; }
+.write-many-list li { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.write-many-list li > :first-child { min-width: 6em; }
+
 /* Map the device: the question, the progress and the ranges of each area, above the explorer's table */
 .map-ask, .device-map { margin: 8px 20px; }
 .device-map { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }

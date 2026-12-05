@@ -126,6 +126,10 @@ document.addEventListener("keydown", (event) => {
     attempt(() => actions[state.asking?.kind === "raw-write" ? "raw-write-check" : "write-check"]());
     return;
   }
+  if (event.key === "Enter" && event.target.dataset?.writeMany !== undefined) {
+    attempt(() => actions["raw-write-many-check"]());
+    return;
+  }
   // the browser would print the list with modbusio around it: the print view is made for paper
   if ((event.ctrlKey || event.metaKey) && event.key === "p" && printable(state) && !state.printing) {
     event.preventDefault();

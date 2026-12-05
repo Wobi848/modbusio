@@ -99,6 +99,7 @@ pub fn router(state: Shared) -> Router {
             get(writing::session).post(writing::set_session),
         )
         .route("/api/write", post(writing::write))
+        .route("/api/write-many", post(writing::write_many))
         .route("/api/journal", get(writing::journal))
         .route("/api/restore", post(writing::restore))
         .route("/api/journal.csv", get(writing::journal_csv))
@@ -181,7 +182,13 @@ pub async fn serve(
     if let Some(open) = open {
         window::open_page(open, &url);
     }
-    axum::serve(listener, router(Arc::new(state)))
+    let state = Arc::new(state);
+    // in the background: reading back may wait for devices that do not answer
+    tokio::spawn({
+        let state = state.clone();
+        async move { state.settle_left_over().await }
+    });
+    axum::serve(listener, router(state))
         .await
         .context("the web server stopped")
 }
