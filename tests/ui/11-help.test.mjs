@@ -42,7 +42,7 @@ export default {
 
     // every guide opens, and each button leads to its place
     const guides = await page.$$eval("button[data-act=help-guide]", (buttons) => buttons.map((button) => button.dataset.guide));
-    assert.equal(guides.length, 11);
+    assert.equal(guides.length, 12);
     for (const guide of guides) {
       await page.click(`button[data-guide=${guide}]`);
       assert.ok((await page.textContent("#help-guide")).length > 40, guide);

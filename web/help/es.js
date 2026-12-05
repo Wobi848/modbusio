@@ -157,6 +157,20 @@ export default {
       "Wireshark no decodifica las tramas RTU: ajusta DLT_USER 147 a mbrtu, como dice la página de ajustes.",
     ],
   },
+  ai: {
+    title: "Acceso IA",
+    intro: "Un programa de IA en este ordenador puede buscar, leer y explorar a través de modbusio, y pedir escribir.",
+    steps: [
+      "En {btn:tab.settings}, pulsar {btn:ai.allow}. La tarjeta muestra cómo conectar su programa de IA; {btn:ai.copy} toma el comando.",
+      "{btn:ai.did} lista las últimas 20 llamadas. Lo que la IA lee va a su proveedor.",
+      "Para escribir, desbloquear la escritura y marcar {btn:ai.mayWrite}. Cada escritura que pide la IA abre una ventana con el valor actual, el nuevo y el motivo de la IA: {btn:ai.askAllow} o {btn:ai.askRefuse}.",
+      "Las escrituras de la IA aparecen en {btn:tab.changed}, marcadas {btn:log.byAi}, con {btn:log.restore}.",
+    ],
+    causes: [
+      "Cada llamada responde que el acceso IA está desactivado: activarlo en los ajustes.",
+      "La IA no puede escribir: {btn:ai.mayWrite} termina cuando se bloquea la escritura o se cierra modbusio; marcarlo de nuevo.",
+    ],
+  },
   keys: {
     title: "Teclas",
     intro: "Todo se alcanza con el teclado.",

@@ -157,6 +157,20 @@ export default {
       "Wireshark dekodiert RTU-Frames nicht: DLT_USER 147 auf mbrtu setzen, wie es auf der Seite Einstellungen steht.",
     ],
   },
+  ai: {
+    title: "KI-Zugriff",
+    intro: "Ein KI-Programm auf diesem Computer kann über modbusio suchen, lesen und erkunden und Schreiben anfragen.",
+    steps: [
+      "Unter {btn:tab.settings} {btn:ai.allow} drücken. Die Karte zeigt, wie das KI-Programm verbunden wird; {btn:ai.copy} übernimmt den Befehl.",
+      "{btn:ai.did} listet die letzten 20 Aufrufe. Was die KI liest, geht an ihren Anbieter.",
+      "Zum Schreiben {btn:unlock.allow} drücken und {btn:ai.mayWrite} ankreuzen. Jeder Schreibwunsch der KI öffnet ein Fenster mit dem jetzigen Wert, dem neuen und dem Grund der KI: {btn:ai.askAllow} oder {btn:ai.askRefuse}.",
+      "Schreibaufträge der KI stehen unter {btn:tab.changed}, markiert {btn:log.byAi}, mit {btn:log.restore}.",
+    ],
+    causes: [
+      "Jeder Aufruf antwortet, dass KI-Zugriff aus ist: in den Einstellungen einschalten.",
+      "Die KI kann nicht schreiben: {btn:ai.mayWrite} endet, wenn Schreiben gesperrt oder modbusio geschlossen wird; erneut ankreuzen.",
+    ],
+  },
   keys: {
     title: "Tasten",
     intro: "Alles ist mit der Tastatur erreichbar.",

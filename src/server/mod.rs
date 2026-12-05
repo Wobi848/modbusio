@@ -1,6 +1,8 @@
 //! The local web server: the interface from `web/` and the JSON API it talks to (docs/api.md).
 //! Listens on 127.0.0.1 only, because the API can write to the plant.
 
+mod ai_access;
+mod ai_requests;
 mod analyser_details;
 mod analysing;
 mod capturing;
@@ -8,6 +10,9 @@ mod devices;
 mod exports;
 mod guard;
 mod mapping;
+mod mcp;
+mod mcp_tools;
+mod mcp_writes;
 mod profiles;
 mod recording;
 mod running;
@@ -33,6 +38,7 @@ use rust_embed::RustEmbed;
 use serde_json::json;
 use tokio::net::TcpListener;
 
+pub use running::{already_running, is_modbusio};
 pub use state::{AppState, Shared};
 pub use window::Open;
 
@@ -132,6 +138,12 @@ pub fn router(state: Shared) -> Router {
         .route("/api/traffic", get(capturing::own))
         .route("/api/traffic/reset", post(capturing::own_reset))
         .route("/api/traffic.pcapng", get(capturing::own_file))
+        .route(
+            "/api/ai-access",
+            get(ai_access::state).post(ai_access::switch),
+        )
+        .route("/api/ai-requests/answer", post(ai_requests::answer))
+        .route("/mcp", post(mcp::endpoint))
         .route("/api/devices.csv", get(exports::devices_csv))
         .route("/api/points.csv", get(exports::points_csv))
         .route("/api/points.xlsx", get(exports::points_xlsx))
@@ -207,6 +219,8 @@ async fn info(
         // the commit built from (build.rs); the version alone stays for comparing with releases
         "commit": env!("MODBUSIO_COMMIT"),
         "serial": cfg!(not(target_os = "android")),
+        // no AI program on a phone talks to a local MCP server (docs/concept-ai.md)
+        "ai_access": cfg!(not(target_os = "android")),
         "data_dir": state.data_dir.as_ref().map(|dir| dir.display().to_string()),
         "problems": *state.load_problems.lock().expect("problems lock"),
     }))

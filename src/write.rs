@@ -50,6 +50,13 @@ pub struct Entry {
     /// the device took the write is not known. It stands, so that the old value can be put back.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub uncertain: bool,
+    /// Who asked for the write: `ai` when an AI program asked and the user allowed it
+    /// (docs/concept-ai.md); none for the user's own writes and old lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// The AI's reason for the write in its own words, not checked by modbusio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 impl Entry {
@@ -125,7 +132,7 @@ pub async fn write(
 }
 
 /// The values a write would replace, read before anything is sent; nothing is read from unit 0.
-async fn read_old(
+pub async fn read_old(
     links: &Links,
     target: &Target,
     area: Area,
@@ -188,7 +195,12 @@ pub struct Planned {
     /// The new value in words.
     pub text: String,
     pub restores: Option<u64>,
+    /// Asked for by an AI program, with its reason (docs/concept-ai.md).
+    pub ai_reason: Option<String>,
 }
+
+/// The mark of a write an AI program asked for, in [`Entry::by`].
+pub const BY_AI: &str = "ai";
 
 /// Does `planned` and logs it, refused or not: in `journal`, and in the file at `path` where
 /// there is a data folder. `describe` puts the old registers in words.
@@ -211,6 +223,7 @@ pub async fn journaled(
         journal,
         path,
         describe,
+        |_| Ok(()),
         now,
     )
     .await?;
@@ -220,7 +233,8 @@ pub async fn journaled(
 /// Does `plans`, next to one another in one area of one device and in this order, as one request
 /// (15 or 16 for more than one item), and logs each as an entry of its own: each can be put back
 /// alone. The old values of all are read in one request and logged, marked pending, before
-/// anything is sent; without them nothing is written.
+/// anything is sent; without them nothing is written. `go_on` is asked with the old values just
+/// before the write: a refusal is logged as the entries' error and nothing is sent.
 #[allow(clippy::too_many_arguments)]
 pub async fn journaled_many(
     links: &Links,
@@ -230,6 +244,7 @@ pub async fn journaled_many(
     journal: &std::sync::Mutex<Journal>,
     path: Option<&std::path::Path>,
     describe: impl Fn(&[u16]) -> String,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String>,
     now: std::time::SystemTime,
 ) -> Result<Vec<Entry>, String> {
     let Some(first) = plans.first() else {
@@ -246,11 +261,14 @@ pub async fn journaled_many(
         .as_secs();
     let read = read_old(links, &target, area, address, values.len() as u16, timeout).await;
     let mut entries = entries_of(plans, read.as_ref().ok(), &describe, time);
-    let before = match read {
+    let before = match read.map_err(|error| error.to_string()).and_then(|before| {
+        go_on(&before)?;
+        Ok(before)
+    }) {
         Ok(before) => before,
         Err(error) => {
             for entry in &mut entries {
-                entry.error = Some(error.to_string());
+                entry.error = Some(error.clone());
             }
             log_new(journal, path, &mut entries)
                 .map_err(|error| format!("the log file could not be saved: {error}"))?;
@@ -304,6 +322,8 @@ fn entries_of(
                 error: None,
                 pending: false,
                 uncertain: false,
+                by: planned.ai_reason.as_ref().map(|_| BY_AI.to_string()),
+                reason: planned.ai_reason,
             }
         })
         .collect()
@@ -552,6 +572,7 @@ impl Journal {
             }),
             values: original,
             restores: Some(entry.id),
+            ai_reason: None,
         }))
     }
 }
@@ -577,6 +598,8 @@ mod tests {
             error: None,
             pending: false,
             uncertain: false,
+            by: None,
+            reason: None,
         }
     }
 

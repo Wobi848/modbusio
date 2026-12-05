@@ -20,6 +20,7 @@ import { refreshFoldTitles } from "./shell.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { hideNotes, showNotesAgain } from "./notes.js";
 import { leaveActions } from "./leave.js";
+import { answerAiRequest, switchAiAccess, switchAiMayWrite } from "./ai-access-actions.js";
 import { mapActions } from "./map-actions.js";
 import { pointActions } from "./point-actions.js";
 import { writeManyActions, writeManyField } from "./write-many-actions.js";
@@ -290,8 +291,10 @@ export const actions = {
     const session = await attempt(() => api.setSession(true));
     if (session) state.unlocked = session.unlocked;
     if (["write", "raw-write", "raw-write-many"].includes(state.asking?.kind)) state.asking.step = "value";
+    if (state.asking?.kind === "ai-unlock") state.asking = null;
     render();
   },
+  "ai-unlock-ask": () => { state.asking = { kind: "ai-unlock" }; render(); },
   lock: async () => {
     const session = await attempt(() => api.setSession(false));
     if (session) state.unlocked = session.unlocked;
@@ -462,6 +465,8 @@ export const actions = {
   "open-device-detail": () => { state.deviceDetailOpen = true; state.selectedPoint = null; state.menu = null; render(); },
   "toggle-live": () => { state.live = !state.live; render(); },
   "toggle-fold": (element) => { state.pointFolds[element.dataset.fold] = !state.pointFolds[element.dataset.fold]; render(); },
+  "ai-switch": (element) => switchAiAccess(element.dataset.on === "true"),
+  "ai-answer": (element) => answerAiRequest(element.dataset.id, element.dataset.allow === "true"),
   "copy-text": (element) => copyText(element.dataset.copy, t("pt.copied", { text: element.dataset.copy })),
   "toggle-watch": () => { setWatched(state.selected, state.selectedPoint, !isWatched(state.selected, state.selectedPoint)); render(); },
   "toggle-record": async () => {
@@ -633,5 +638,6 @@ export async function onChange(element) {
   if (element.id === "view-select") { state.pointView = element.value; render(); return; }
   if (element.id === "language") { setLanguage(element.value); render(); return; }
   if (element.id === "update-check") { setUpdateCheck(element.checked); return; }
+  if (element.id === "ai-may-write") { switchAiMayWrite(element.checked); return; }
   await profileActions.onChange(element);
 }

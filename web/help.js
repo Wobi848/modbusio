@@ -25,6 +25,7 @@ export const GUIDES = [
   { id: "analyser", group: "line", target: "analyser", serial: true },
   { id: "othersettings", group: "line", target: "search", serial: true },
   { id: "exports", group: "more", target: "settings" },
+  { id: "ai", group: "more", target: "settings" },
   { id: "keys", group: "more" },
 ];
 

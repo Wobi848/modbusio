@@ -1,0 +1,61 @@
+// Switching AI access, keeping what the AI does fresh while it is on, and answering the writes it
+// asks for. Copied from bacnetio (web/ai-access-actions.js), adapted: the poll runs in the page's
+// tick (app.js) instead of a loop of its own, the second switch, and the answers.
+
+import { api } from "./api.js";
+import { secondsLeft } from "./ai-access.js";
+import { t } from "./i18n.js";
+import { render, state, toast } from "./store.js";
+
+/** Counts the switches, so an answer asked for before one does not undo it. */
+let switches = 0;
+
+export async function loadAiAccess() {
+  try {
+    state.ai = await api.aiAccess();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+/** Once a tick while AI access is on: drawn anew only when something moved, since a click that
+ * falls into a redraw is lost; the countdown of a request changes in place. True when the AI
+ * wrote since, so that the caller loads *Changed by you* anew. */
+export async function pollAiAccess() {
+  if (!state.ai?.on) return false;
+  const asked = switches;
+  const ai = await api.aiAccess();
+  if (asked !== switches) return false;
+  const changed = JSON.stringify(ai) !== JSON.stringify(state.ai);
+  const written = ai.calls.length !== state.ai.calls.length && ai.calls.at(-1)?.result === "written";
+  state.ai = ai;
+  if (changed) render();
+  const countdown = document.querySelector("[data-ai-expires]");
+  if (countdown && ai.requests[0]) countdown.textContent = t("ai.askExpires", { s: secondsLeft(ai.requests[0], Date.now()) });
+  return written;
+}
+
+async function changeAiAccess(change) {
+  switches += 1;
+  try {
+    state.ai = await api.setAiAccess(change);
+  } catch (error) {
+    toast(error.message, true);
+  }
+  render();
+}
+
+export const switchAiAccess = (on) => changeAiAccess({ on });
+export const switchAiMayWrite = (mayWrite) => changeAiAccess({ may_write: mayWrite });
+
+/** The user's Allow or Refuse; the request leaves the page at once, the AI hears the answer. */
+export async function answerAiRequest(id, allow) {
+  try {
+    await api.answerAiRequest(id, allow);
+    toast(t(allow ? "ai.allowed" : "ai.refused"));
+  } catch (error) {
+    toast(error.message, true);
+  }
+  if (state.ai) state.ai.requests = state.ai.requests.filter((request) => request.id !== id);
+  render();
+}

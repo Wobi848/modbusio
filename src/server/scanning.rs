@@ -96,6 +96,11 @@ fn running(search: &Option<Arc<Search>>) -> bool {
         .is_some_and(|search| !search.report.lock().expect("report lock").finished)
 }
 
+/// Whether a search runs now.
+pub(super) fn running_now(state: &Shared) -> bool {
+    running(&state.search.lock().expect("search lock"))
+}
+
 /// A new search, unless one runs; refused while one does.
 pub(super) fn begin(state: &Shared) -> Result<Arc<Search>, ApiError> {
     let mut current = state.search.lock().expect("search lock");

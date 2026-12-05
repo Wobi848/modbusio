@@ -7,40 +7,10 @@ use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use common::call;
 use modbusio::server::{AppState, router};
 use serde_json::{Value, json};
 use tower::ServiceExt;
-
-async fn call(
-    app: &axum::Router,
-    method: &str,
-    path: &str,
-    body: Option<Value>,
-) -> (StatusCode, Value) {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(path)
-        .header(header::HOST, "127.0.0.1:8082");
-    let body = match body {
-        Some(body) => {
-            request = request.header(header::CONTENT_TYPE, "application/json");
-            Body::from(body.to_string())
-        }
-        None => Body::empty(),
-    };
-    let response = app
-        .clone()
-        .oneshot(request.body(body).expect("request"))
-        .await
-        .expect("answer");
-    let status = response.status();
-    let bytes = axum::body::to_bytes(response.into_body(), 16 * 1024 * 1024)
-        .await
-        .expect("body");
-    let value =
-        serde_json::from_slice(&bytes).unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes)));
-    (status, value)
-}
 
 fn app() -> axum::Router {
     router(Arc::new(AppState::new(None).expect("state")))
@@ -123,6 +93,7 @@ async fn info_names_the_program() {
     let (status, info) = call(&app(), "GET", "/api/info", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(info["program"], "modbusio");
+    assert_eq!(info["ai_access"], true, "AI access is offered off Android");
     // built from a git checkout: the version stays a release number, the commit stands beside it
     assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
     let commit = info["commit"].as_str().expect("commit");
@@ -145,8 +116,24 @@ async fn foreign_pages_are_refused() {
         .header(header::ORIGIN, "http://evil.example")
         .body(Body::empty())
         .expect("request");
-    let response = app.oneshot(request).await.expect("answer");
+    let response = app.clone().oneshot(request).await.expect("answer");
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    // the AI's endpoint and the answer to its requests are guarded as every route
+    for (path, body) in [
+        ("/mcp", r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#),
+        ("/api/ai-requests/answer", r#"{"id":"x","allow":true}"#),
+    ] {
+        let request = Request::builder()
+            .method("POST")
+            .uri(path)
+            .header(header::HOST, "127.0.0.1:8082")
+            .header(header::ORIGIN, "http://evil.example")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("answer");
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+    }
 }
 
 #[tokio::test]
@@ -1499,6 +1486,8 @@ async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry(
         error: None,
         pending: false,
         uncertain: false,
+        by: None,
+        reason: None,
     });
     let (_, before) = call(&app, "GET", "/api/site", None).await;
     assert_eq!(before["rts"], json!({}));

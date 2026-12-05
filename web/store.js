@@ -25,6 +25,8 @@ export const state = {
   profiles: [],
   adapters: [],
   serialPorts: [],
+  /** AI access: `{ on, may_write, reading, calls, requests }` as GET /api/ai-access gives it (ai-access.js). */
+  ai: null,
   /** The search's report from the server; `running` while it goes on. */
   scan: { finished: true, devices: [], hosts: [], notes: [] },
   /** The notes hidden in the status bar, with the page they were on (notes.js); not kept over a reload. */

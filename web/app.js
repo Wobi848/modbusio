@@ -28,6 +28,8 @@ import { installPanels } from "./panels.js";
 import { installColumns } from "./columns.js";
 import { watchSearchChoices } from "./adapter-actions.js";
 import { pollTraffic } from "./traffic-actions.js";
+import { loadAiAccess, pollAiAccess } from "./ai-access-actions.js";
+import { aiRequestHtml } from "./ai-access.js";
 import "./keys.js";
 import "./chart-pointer.js";
 
@@ -41,7 +43,7 @@ registerFrame({
   side: sideHtml,
   nextbar: nextbarHtml,
   status: statusHtml,
-  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current) + contextMenuHtml(current),
+  dialog: (current) => dialogHtml(current) + importHtml(current) + leaveHtml(current) + aiRequestHtml(current) + contextMenuHtml(current),
 });
 
 document.addEventListener("click", (event) => {
@@ -156,6 +158,10 @@ async function tick() {
     }
     if (state.area === "analyser" || state.analyser.heard?.running) await pollAnalyser();
     if (state.area === "settings") await pollTraffic();
+    if (await pollAiAccess()) {
+      await loadJournal();
+      render();
+    }
     if (state.capture.running && ticks % 2 === 0) {
       state.capture = await api.capture();
       render();
@@ -184,6 +190,7 @@ async function start() {
   if (!state.areas.includes(state.area) && !OTHER_AREAS.includes(state.area)) state.area = "workspace";
   await attempt(loadSite);
   await attempt(loadJournal);
+  await loadAiAccess();
   const [session, recording, capture, scan] = await Promise.all([attempt(api.session), attempt(api.recording), attempt(api.capture), attempt(api.scan)]);
   state.unlocked = session?.unlocked ?? false;
   if (recording) state.recording = recording;

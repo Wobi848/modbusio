@@ -27,7 +27,7 @@ rust_xlsxwriter = "0.102.0"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "signal"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "io-std", "signal"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = "1"
 
@@ -36,7 +36,7 @@ tokio-serial = "5"
 
 [dev-dependencies]
 # the test's own clock for the recording, which samples every 5 s at the fastest
-tokio = { version = "1.54.1", features = ["test-util"] }
+tokio = { version = "1.54.1", features = ["test-util", "process"] }
 tokio-modbus = { version = "0.17", default-features = false, features = ["tcp-server", "rtu-server", "rtu-over-tcp-server"] }
 tower = { version = "0.5", features = ["util"] }
 # the simulated line reads what modbusio set on its pseudo-terminal (examples/sim)

@@ -26,6 +26,8 @@ write log, profiles and sites.
 - **Writing** only behind the session unlock, with the old value logged and *Put back*.
 - **Watch list**, **recording**, **bus analyser**, **capture for Wireshark**, **sites** and
   **exports** (CSV, Excel).
+- **AI access** (off by default): an AI program on this computer works through modbusio over MCP;
+  it writes only what the user allows, each write on its own.
 - The same functions as commands: `modbusio scan`, `read`, `explore`, `write`, `analyse` and more.
 - Simulators in `examples/` to try it without a plant.
 

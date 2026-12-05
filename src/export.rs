@@ -144,6 +144,9 @@ pub fn journal_table(entries: &[Entry], offset_minutes: i32) -> Table {
             "Read back",
             "Restores",
             "Error",
+            // after the existing ones, so that what reads the file keeps its columns
+            "By",
+            "Reason",
         ],
     );
     table.rows = entries
@@ -176,6 +179,8 @@ pub fn journal_table(entries: &[Entry], offset_minutes: i32) -> Table {
                 registers(&entry.after),
                 entry.restores.map(|id| id.to_string()).unwrap_or_default(),
                 entry.error.clone().unwrap_or_default(),
+                entry.by.clone().unwrap_or_default(),
+                entry.reason.clone().unwrap_or_default(),
             ]
         })
         .collect();

@@ -32,10 +32,14 @@ pub struct Session {
 
 pub async fn set_session(State(state): State<Shared>, Json(request): Json<Session>) -> Json<Value> {
     state.unlocked.store(request.unlocked, Ordering::SeqCst);
+    if !request.unlocked {
+        // the AI's permission to write ends with the session (docs/concept-ai.md)
+        state.ai.end_writing("writing was locked");
+    }
     Json(json!({ "unlocked": request.unlocked }))
 }
 
-fn require_unlocked(state: &Shared) -> Result<(), ApiError> {
+pub(super) fn require_unlocked(state: &Shared) -> Result<(), ApiError> {
     if state.unlocked() {
         Ok(())
     } else {
@@ -125,16 +129,26 @@ fn point_to_write(state: &Shared, request: &WriteRequest) -> Result<(Point, Word
     }
 }
 
-pub async fn write(
-    State(state): State<Shared>,
-    Json(request): Json<WriteRequest>,
-) -> Result<Json<Value>, ApiError> {
-    require_unlocked(&state)?;
+/// A write checked and planned, not sent yet: what the confirmation of the page and the request
+/// of an AI program (ai_requests.rs) show, and what [`carry_out`] then does.
+pub(super) struct Prepared {
+    pub key: String,
+    pub limits: crate::access::Limits,
+    pub plans: Vec<Planned>,
+    /// The old registers in words.
+    pub describe: Describe,
+}
+
+pub(super) type Describe = Box<dyn Fn(&[u16]) -> String + Send + Sync>;
+
+/// Checks a write of one point or one raw place at the server and plans it; nothing is read or
+/// written. Refused for unit 0, the broadcast, and for what the profile does not offer.
+pub(super) fn prepare_write(state: &Shared, request: &WriteRequest) -> Result<Prepared, ApiError> {
     let (device, target) = state.device(&request.key)?;
     if target.unit == 0 {
         return Err(ApiError::bad_request(write::BROADCAST));
     }
-    let (point, order) = point_to_write(&state, &request)?;
+    let (point, order) = point_to_write(state, request)?;
     if point.scale_register.is_some() {
         return Err(ApiError::conflict(format!(
             "{} has a scale register; writing such points is not offered",
@@ -144,9 +158,6 @@ pub async fn write(
     let values =
         profile::registers_for(&point, order, &request.value, 0).map_err(ApiError::bad_request)?;
     let text = profile::evaluate(&point, order, &values, 0).text;
-    if request.check {
-        return Ok(Json(json!({ "checked": true, "text": text })));
-    }
     let planned = Planned {
         target,
         point: request.point.clone(),
@@ -155,16 +166,29 @@ pub async fn write(
         text,
         values,
         restores: None,
+        ai_reason: None,
     };
-    let entry = journaled(
-        &state,
-        planned,
-        device.limits,
-        &request.key,
-        move |registers| profile::evaluate(&point, order, registers, 0).text,
-    )
-    .await?;
-    Ok(Json(json!(entry)))
+    Ok(Prepared {
+        key: request.key.clone(),
+        limits: device.limits,
+        plans: vec![planned],
+        describe: Box::new(move |registers| profile::evaluate(&point, order, registers, 0).text),
+    })
+}
+
+pub async fn write(
+    State(state): State<Shared>,
+    Json(request): Json<WriteRequest>,
+) -> Result<Json<Value>, ApiError> {
+    require_unlocked(&state)?;
+    let prepared = prepare_write(&state, &request)?;
+    if request.check {
+        return Ok(Json(
+            json!({ "checked": true, "text": prepared.plans[0].text }),
+        ));
+    }
+    let mut entries = carry_out(&state, prepared, |_| Ok(())).await?;
+    Ok(Json(json!(entries.remove(0))))
 }
 
 #[derive(Deserialize)]
@@ -241,6 +265,45 @@ fn points_to_write_many(request: &WriteManyRequest) -> Result<Vec<Point>, ApiErr
         .collect()
 }
 
+/// Checks a write of several raw registers or coils at the server and plans it, each address as
+/// a write of its own; nothing is read or written.
+pub(super) fn prepare_write_many(
+    state: &Shared,
+    request: &WriteManyRequest,
+) -> Result<Prepared, ApiError> {
+    let (device, target) = state.device(&request.key)?;
+    if target.unit == 0 {
+        return Err(ApiError::bad_request(write::BROADCAST));
+    }
+    let points = points_to_write_many(request)?;
+    let order = request.order;
+    let plans = points
+        .iter()
+        .zip(&request.values)
+        .map(|(point, value)| {
+            let values = profile::registers_for(point, order, value, 0)?;
+            Ok(Planned {
+                target: target.clone(),
+                point: None,
+                area: point.area,
+                address: point.address,
+                text: profile::evaluate(point, order, &values, 0).text,
+                values,
+                restores: None,
+                ai_reason: None,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()
+        .map_err(ApiError::bad_request)?;
+    let first = points[0].clone();
+    Ok(Prepared {
+        key: request.key.clone(),
+        limits: device.limits,
+        plans,
+        describe: Box::new(move |registers| profile::evaluate(&first, order, registers, 0).text),
+    })
+}
+
 /// Several raw registers or coils next to one another written in one request (concept
 /// docs/concept-bacnetio-sync-2.md, F.4); each address logged as a write of its own.
 pub async fn write_many(
@@ -248,52 +311,42 @@ pub async fn write_many(
     Json(request): Json<WriteManyRequest>,
 ) -> Result<Json<Value>, ApiError> {
     require_unlocked(&state)?;
-    let (device, target) = state.device(&request.key)?;
-    if target.unit == 0 {
-        return Err(ApiError::bad_request(write::BROADCAST));
-    }
-    let points = points_to_write_many(&request)?;
-    let order = request.order;
-    let registers = points
-        .iter()
-        .zip(&request.values)
-        .map(|(point, value)| profile::registers_for(point, order, value, 0))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(ApiError::bad_request)?;
-    let texts: Vec<String> = points
-        .iter()
-        .zip(&registers)
-        .map(|(point, values)| profile::evaluate(point, order, values, 0).text)
-        .collect();
+    let prepared = prepare_write_many(&state, &request)?;
     if request.check {
+        let texts: Vec<&str> = prepared
+            .plans
+            .iter()
+            .map(|plan| plan.text.as_str())
+            .collect();
+        let registers: Vec<u16> = prepared
+            .plans
+            .iter()
+            .flat_map(|plan| plan.values.iter().copied())
+            .collect();
         return Ok(Json(
-            json!({ "checked": true, "texts": texts, "registers": registers.concat() }),
+            json!({ "checked": true, "texts": texts, "registers": registers }),
         ));
     }
-    let plans = points
-        .iter()
-        .zip(registers)
-        .zip(texts)
-        .map(|((point, values), text)| Planned {
-            target: target.clone(),
-            point: None,
-            area: point.area,
-            address: point.address,
-            values,
-            text,
-            restores: None,
-        })
-        .collect();
-    let first = points[0].clone();
-    let entries = journaled_many(
-        &state,
-        plans,
-        device.limits,
-        &request.key,
-        move |registers| profile::evaluate(&first, order, registers, 0).text,
-    )
-    .await?;
+    let entries = carry_out(&state, prepared, |_| Ok(())).await?;
     Ok(Json(json!({ "entries": entries })))
+}
+
+/// Does a prepared write: the old values read and logged first, the write, the reading back.
+/// `go_on` is asked with the old values right before the write (see [`write::journaled_many`]).
+pub(super) async fn carry_out(
+    state: &Shared,
+    prepared: Prepared,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
+) -> Result<Vec<write::Entry>, ApiError> {
+    journaled_many(
+        state,
+        prepared.plans,
+        prepared.limits,
+        &prepared.key,
+        prepared.describe,
+        go_on,
+    )
+    .await
 }
 
 /// Does a planned write, logs it, keeps what was learnt about the device.
@@ -304,7 +357,8 @@ async fn journaled(
     key: &str,
     describe: impl Fn(&[u16]) -> String + Send + 'static,
 ) -> Result<write::Entry, ApiError> {
-    let mut entries = journaled_many(state, vec![planned], before, key, describe).await?;
+    let mut entries =
+        journaled_many(state, vec![planned], before, key, describe, |_| Ok(())).await?;
     Ok(entries.remove(0))
 }
 
@@ -317,6 +371,7 @@ async fn journaled_many(
     before: crate::access::Limits,
     key: &str,
     describe: impl Fn(&[u16]) -> String + Send + 'static,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
 ) -> Result<Vec<write::Entry>, ApiError> {
     let state = state.clone();
     let key = key.to_string();
@@ -331,6 +386,7 @@ async fn journaled_many(
             &state.journal,
             path.as_deref(),
             describe,
+            go_on,
             SystemTime::now(),
         )
         .await
@@ -364,34 +420,46 @@ pub async fn restore(
     Json(request): Json<Restore>,
 ) -> Result<Json<Value>, ApiError> {
     require_unlocked(&state)?;
-    let plans: Vec<(u64, Option<Planned>)> = {
-        let journal = state.journal();
-        let standing = journal.changed();
-        if !request.all {
-            if request.ids.is_empty() {
-                return Err(ApiError::bad_request("name the writes to put back, or all"));
-            }
-            if let Some(id) = request
-                .ids
-                .iter()
-                .find(|id| !standing.iter().any(|entry| entry.id == **id))
-            {
-                return Err(ApiError::not_found(format!(
-                    "write {id} is not among those still standing"
-                )));
-            }
+    let plans = restoring(&state, &request)?;
+    Ok(Json(json!({ "results": put_back(&state, plans).await })))
+}
+
+/// What putting back the chosen standing writes writes, newest first; `None` where the old value
+/// is not known.
+pub(super) fn restoring(
+    state: &Shared,
+    request: &Restore,
+) -> Result<Vec<(u64, Option<Planned>)>, ApiError> {
+    let journal = state.journal();
+    let standing = journal.changed();
+    if !request.all {
+        if request.ids.is_empty() {
+            return Err(ApiError::bad_request("name the writes to put back, or all"));
         }
-        let chosen = standing
-            .into_iter()
-            .filter(|entry| request.all || request.ids.contains(&entry.id))
-            .collect();
-        journal
-            .restore_order(chosen)
-            .into_iter()
-            .map(|entry| Ok((entry.id, journal.restoring(entry)?)))
-            .collect::<Result<_, String>>()
-            .map_err(ApiError::internal)?
-    };
+        if let Some(id) = request
+            .ids
+            .iter()
+            .find(|id| !standing.iter().any(|entry| entry.id == **id))
+        {
+            return Err(ApiError::not_found(format!(
+                "write {id} is not among those still standing"
+            )));
+        }
+    }
+    let chosen = standing
+        .into_iter()
+        .filter(|entry| request.all || request.ids.contains(&entry.id))
+        .collect();
+    journal
+        .restore_order(chosen)
+        .into_iter()
+        .map(|entry| Ok((entry.id, journal.restoring(entry)?)))
+        .collect::<Result<_, String>>()
+        .map_err(ApiError::internal)
+}
+
+/// Writes the old values back, each as a write of its own; the result of each.
+pub(super) async fn put_back(state: &Shared, plans: Vec<(u64, Option<Planned>)>) -> Vec<Value> {
     let mut results = Vec::new();
     for (id, planned) in plans {
         let Some(planned) = planned else {
@@ -403,13 +471,13 @@ pub async fn restore(
             .device(&key)
             .map(|(device, _)| device.limits)
             .unwrap_or_default();
-        let restored = journaled(&state, planned, limits, &key, registers_text).await;
+        let restored = journaled(state, planned, limits, &key, registers_text).await;
         match restored {
             Ok(done) => results.push(json!({ "id": id, "entry": done })),
             Err(error) => results.push(json!({ "id": id, "error": error.message() })),
         }
     }
-    Ok(Json(json!({ "results": results })))
+    results
 }
 
 pub async fn journal_csv(State(state): State<Shared>, Query(zone): Query<Zone>) -> Response {

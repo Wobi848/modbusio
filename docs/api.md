@@ -31,8 +31,9 @@ translates them by code and shows `text` where it has none.
 
 ## General
 
-`GET /api/info` → `{program: "modbusio", version, serial, data_dir, problems}`. `serial` is false on
-Android; `problems` lists files that could not be read at the start.
+`GET /api/info` → `{program: "modbusio", version, serial, ai_access, data_dir, problems}`. `serial`
+and `ai_access` (whether *Settings → AI access* is offered) are false on Android; `problems` lists
+files that could not be read at the start.
 
 ## Searching
 
@@ -400,6 +401,66 @@ counters count everything.
 `POST /api/traffic/reset` → the same, emptied: the list and the counters.
 `GET /api/traffic.pcapng?device=KEY` → request and answer frames kept, for Wireshark (as the
 capture below); `409` when there are none.
+
+## AI access
+
+Copied from bacnetio (`docs/api.md`, *AI access*), adapted: modbusio's AI may also ask to write.
+The concept is [concept-ai.md](concept-ai.md).
+
+`GET /api/ai-access` → `{on, may_write, reading, calls, requests}`. `on` is the switch *AI access*,
+off by default and kept in `ai-access.json` in the data folder; `may_write` the switch *AI may
+write*, never kept: it ends when writing is locked and when modbusio restarts. `reading` is the call
+under way (the latest if several), `null` while the AI does nothing; `calls` the calls of this
+session, oldest first, the latest 500, each `{time, tool, device, result}`: `time` in seconds since
+1970, `device` the key the call named or `null`, `result` `answered`, `error`, `refused`, `expired`
+or `written`. `requests` are the writes the AI asks for, waiting for the user, each `{id, tool,
+places, reason, read_ms, expires_ms}`: `places` each `{device, point, area, address, before,
+before_text, written, text}` with the value read when the request appeared, `reason` the AI's own
+words (at most 200 characters, not checked), the times in milliseconds since 1970; a request waits
+60 seconds.
+
+`POST /api/ai-access` `{on?, may_write?}` switches either → the same as `GET`. Switching AI access
+off also ends *AI may write*. `may_write: true` is `409` while AI access is off or writing is
+locked. Ending *AI may write* in any way refuses every request still waiting.
+
+`POST /api/ai-requests/answer` `{id, allow}` answers a request: `allow: true` lets the tool write,
+`false` refuses it (the AI hears *the user refused*). `409` for `allow: true` while writing is
+locked or the AI may not write, `404` for a request that no longer waits (answered, expired, or its
+call ended). The answer writes nothing itself: the tool that asked checks the permission and the
+unlock again, reads the old value again (a changed value ends the request, nothing written) and
+writes as `/api/write` and `/api/write-many` do; each value is logged with `by: "ai"` and
+`reason` in the journal entry, which old entries do not have.
+
+`POST /mcp` is the MCP endpoint (Model Context Protocol, JSON-RPC 2.0 over Streamable HTTP, protocol
+versions `2025-06-18`, `2025-03-26`, `2024-11-05`), behind the same Host/Origin guard. Each answer
+is one `application/json` body; a notification gets `202` with none. Methods: `initialize`,
+`ping`, `tools/list`, `tools/call`. While AI access is off every tool call answers with
+`isError: true` and how to switch it on. A tool's answer is one text: compact JSON, or with
+`isError: true` the reason in words.
+
+| Tool | Arguments | Through |
+| --- | --- | --- |
+| `status` | | version, site, what runs, unlock, `ai_may_write`, requests waiting |
+| `search` | `kind` (`tcp`, `units`, `gateways`) and that kind's `subnet`, `addresses`, `port`, `line`, `from`, `to`, `gateways`, `timeout_ms`, `retries` | `/api/scan/*`, waits for the end (at most 2 minutes) |
+| `devices` | | `/api/site` |
+| `read_device` | `device`, `points?` | `/api/devices/read` |
+| `explore_registers` | `device`, `area`, `start`, `count` | `/api/explore` |
+| `map_device` | `device` | `/api/map`, waits for the end |
+| `analyser_units` | `unit?` | `/api/analyser`, `/api/analyser/unit` |
+| `analyser_register` | `unit`, `area`, `address` | `/api/analyser/register` |
+| `notes` | | the notes of search, map and analyser |
+| `profiles` | `id?` | `/api/profiles`, `/api/profiles/get` |
+| `journal` | | `/api/journal`, the latest 100 |
+| `write_point` | `device`, `point`, `value`, `reason` | `/api/write` after the user's *Allow* |
+| `write_raw` | `device`, `area` (`holding_register`, `coil`), `address`, `values`, `type?`, `order?`, `reason` | `/api/write-many` after the user's *Allow* |
+| `restore` | `ids` or `all`, `reason`; writes of one device only | `/api/restore` after the user's *Allow* |
+
+An argument a tool does not name is refused. The writing tools are refused unless AI access and *AI
+may write* are on and writing is unlocked, checked when the call comes and again right before each
+write, after *Allow* and after the old value was read again; each shows a request (above) and waits
+for the answer, at most 60 seconds. One call names one device: a `restore` of writes on several
+devices is refused. A write the device refuses, or whose old value cannot be read, answers with
+`isError: true`, `not written:` and the journal entries, and is `error` in `calls`.
 
 ## Exports
 

@@ -15,6 +15,7 @@ pub mod link;
 pub mod links;
 pub mod listen;
 pub mod map;
+pub mod mcp_bridge;
 pub mod other_settings;
 pub mod pcap;
 pub mod pcap_read;

@@ -10,7 +10,7 @@ export const HEADS = {
   Name: "col.name", Line: "col.line", "Unit ID": "xlsx.unitId", Profile: "col.profile", Vendor: "col.vendor", Product: "dev.product",
   Version: "dev.revision", Key: "xlsx.key", Group: "pt.group", Area: "ex.area", Address: "col.address", Value: "col.value",
   Unit: "pt.unit", Raw: "xlsx.raw", Error: "xlsx.error", Number: "xlsx.number", Time: "log.time", Device: "col.device", Point: "an.point",
-  Before: "xlsx.before", Written: "an.writesShort", "Read back": "xlsx.readBack", Restores: "xlsx.restores",
+  Before: "xlsx.before", Written: "an.writesShort", "Read back": "xlsx.readBack", Restores: "xlsx.restores", By: "xlsx.by", Reason: "xlsx.reason",
   Requests: "an.requests", Answers: "an.answers", "No answer": "an.noAnswers", Damaged: "xlsx.damaged", Exceptions: "an.exceptions",
   Writes: "xlsx.writes", "Answer ms min": "xlsx.answerMin", "Answer ms median": "xlsx.answerMedian", "Answer ms 95 %": "xlsx.answer95",
   "Answer ms max": "xlsx.answerMax", "Cycle s median": "xlsx.cycleMedian", Function: "an.functionPart", Count: "xlsx.count",

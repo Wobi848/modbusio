@@ -1,7 +1,7 @@
 # Concept: an AI that works with modbusio, and writes only when the user allows it
 
-Status: **approved** on 4 December 2026 with every recommendation of the last section (the
-maintainer: "ok nach deinen empfehlungen"); to be built as step 11 (`guardian/mcp-access`).
+Status: **approved and built** (approved on 4 December 2026 with every recommendation of the last
+section, the maintainer: "ok nach deinen empfehlungen"; built as step 11, `guardian/mcp-access`).
 Step 11 of [concept-bacnetio-sync-2.md](concept-bacnetio-sync-2.md) (part E, decision 4). Copied and adapted
 from bacnetio's `docs/concept-ai.md` and `src/mcp_bridge.rs`; where modbusio differs, the text says
 so.
@@ -131,8 +131,11 @@ do, and nothing is sent unless the user allows each one.** The rules:
 
 1. **Two switches and the unlock.** The server refuses a writing tool unless *AI access* is on, *AI
    may write* is on, and the session is unlocked (`state.unlocked()`), all checked at the server on
-   every call. The permission ends with the session: locking writing, the timeout of the session and a
-   restart all switch it off, and a request waiting for *Allow* is refused with them.
+   every call. The permission ends with the session: locking writing, switching AI access off and a
+   restart all switch it off (modbusio's unlock has no timeout), and a request waiting for *Allow* is
+   refused with them. These gates hold against an AI that speaks only MCP; a local program with
+   shell access can call modbusio's local API as the user's browser can, as for any program the
+   user runs.
 2. **Each write is a request in the browser.** The AI's call returns only after the user answered,
    and meanwhile the page shows a request (a window of its own, with the status bar chip *AI asks
    to write*, and a note in a page that is not open on the right device):
@@ -211,23 +214,43 @@ its test when built:
 | MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default | `/mcp` | `tests/mcp.rs` |
 | Reading tools against the simulators | `/mcp` | `tests/mcp.rs` |
 | Stdio bridge to the running modbusio | `modbusio mcp` | `tests/mcp_bridge.rs` |
-| Switches *AI access*, *AI may write*, kept or not kept | *Settings → AI access* | `tests/api.rs`, `ui/20-ai-access` |
-| The list *What the AI did* | *Settings → AI access* | `tests/mcp.rs`, `ui/20-ai-access` |
+| Switches *AI access*, *AI may write*, kept or not kept | *Settings → AI access* | `tests/mcp.rs`, `tests/web/ai-access.test.js`, `ui/26-ai-access` |
+| The list *What the AI did* | *Settings → AI access* | `tests/mcp.rs`, `ui/26-ai-access` |
 | Writing refused without the permission, without unlock, without *Allow* | `/mcp` | `tests/mcp.rs` |
-| A request with old value, new value and reason; *Allow*, *Refuse*, expiry | page | `tests/mcp.rs`, `tests/web/ai-request.test.js`, `ui/20-ai-access` |
-| A change by the AI marked *by AI*, restorable, in the leaving check | *Changed by you* | `tests/write.rs`, `ui/03-write`, `ui/20-ai-access` |
+| A request with old value, new value and reason; *Allow*, *Refuse*, expiry | page | `tests/mcp.rs`, `tests/web/ai-access.test.js`, `ui/26-ai-access` |
+| A change by the AI marked *by AI*, restorable, in the leaving check | *Changed by you* | `tests/mcp.rs`, `ui/26-ai-access` |
 
 ## Compatibility
 
 - New files: `ai-access.json` in the data folder (only the first switch). Sites, profiles, the
   write log and recordings keep loading; a log line gets an optional field *by* and *reason*, old
-  lines have none and are shown as before. The journal's CSV and Excel get one column at the end.
+  lines have none and are shown as before. The journal's CSV and Excel get two columns at the end, *By* and *Reason*.
 - `docs/api.md`: `/mcp`, `GET` and `POST /api/ai-access`, the requests to answer (`GET
   /api/ai-requests`, `POST /api/ai-requests/answer`). `tests/docs.rs` demands them.
-- Not on Android for now (no AI program on the phone talks to a local MCP server).
+- Not on Android for now (no AI program on the phone talks to a local MCP server): `/api/info`
+  says `ai_access: false` there and the card is not shown.
 - `CHANGELOG.md`: Added, *AI access*, including that writing by the AI needs a second switch, the
-  unlock and the user's *Allow* for each write. `docs/manual.md`: a section *AI access*.
+  unlock and the user's *Allow* for each write. `docs/manual.md`: a point *AI access* in *The interface*.
 - Texts in every language (`web/lang/`, skill `new-text`).
+
+## As built
+
+Where the build differs from the text above:
+
+- The requests waiting for *Allow* come with `GET /api/ai-access` (field `requests`), which the
+  page polls anyway; there is no separate `GET /api/ai-requests`. `POST /api/ai-requests/answer`
+  answers them.
+- modbusio's unlock has no timeout of its own: the session, and with it *AI may write*, ends when
+  writing is locked, when AI access is switched off, and when modbusio restarts.
+- The request window opens on every page as soon as the page sees it (within a second), with the
+  status bar chip *AI asks to write*; there is no extra note in the pages.
+- The browser test is `tests/ui/26-ai-access.test.mjs` (`ui/20` was taken meanwhile).
+- The permission and the unlock are checked again right before each write, after the old value was
+  read the second time: a lock during that read writes nothing.
+- A write the device refuses, or whose old value cannot be read, is a failure to the AI (with the
+  journal entries) and *failed* in *What the AI did*; a restore stops at the first such write.
+- A `restore` by the AI names writes of one device (decision 4); writes on several devices are
+  refused with a note to name the ids of one device.
 
 ## Order of building
 
@@ -250,7 +273,7 @@ Each step leaves everything working; waits for approval.
 1. **May the AI write at all?** The maintainer said yes, when the user allows it. *Recommendation:*
    as written above: two switches, the unlock, *Allow* per write, nothing unattended.
 2. **Does *AI may write* stay on after a restart?** *Recommendation:* no, it ends with the session
-   (lock, timeout, restart), as the unlock does.
+   (lock, AI access off, restart), as the unlock does.
 3. **How long does a request wait?** *Recommendation:* 60 seconds, then *expired*; the AI may ask
    again. Longer risks that the user allows what the AI has forgotten.
 4. **May one *Allow* cover several writes** (a list of values the AI asks for at once, for

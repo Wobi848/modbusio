@@ -51,6 +51,9 @@ pub struct AppState {
     pub analyser: Mutex<Option<super::analysing::Listening>>,
     /// What listening to a serial port heard last, by port.
     pub listened: Mutex<HashMap<String, crate::listen::Listened>>,
+    /// Whether an AI program may work through `/mcp` and ask to write, and what it did
+    /// (docs/concept-ai.md).
+    pub ai: super::ai_access::AiAccess,
     /// Problems with files at the start, shown once in the interface.
     pub load_problems: Mutex<Vec<String>>,
 }
@@ -68,6 +71,7 @@ impl AppState {
             links: Arc::new(Links::new(capture.clone())),
             capture,
             site: Mutex::new(new_site("Site", &[])),
+            ai: super::ai_access::AiAccess::load(data_dir.as_deref()),
             data_dir,
             ..AppState::default()
         };

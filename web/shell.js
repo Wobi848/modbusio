@@ -6,6 +6,7 @@ import { h } from "./html.js";
 import { ICON, RECORD_ICON, WATCH_ICON } from "./icons.js";
 import { noteText, t } from "./i18n.js";
 import { hiddenNotesHtml } from "./notes.js";
+import { aiChipHtml } from "./ai-access.js";
 import { askHtml } from "./asking.js";
 import { resizeHandle } from "./panels.js";
 import { treeHtml } from "./tree.js";
@@ -140,7 +141,7 @@ export function statusHtml(state) {
   const unlocked = state.unlocked ? `<button type="button" class="chip warn" data-act="lock">${t("chip.unlocked")}</button>` : "";
   return `<span class="state"><span class="dot ${busy ? "busy" : "on"}"></span>${h(activity(state))}</span>
     ${!state.scan.finished ? `<button type="button" class="quiet" data-act="stop-search">${t("stop")}</button>` : ""}
-    <span class="chips">${hiddenNotesHtml(state)}${unlocked}${changed}${recording}${analyser}${capture}</span>`;
+    <span class="chips">${hiddenNotesHtml(state)}${aiChipHtml(state)}${unlocked}${changed}${recording}${analyser}${capture}</span>`;
 }
 
 const field = (state, id, label, input, hint = "") => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>${hint ? hintHtml(state, hint) : ""}`;
