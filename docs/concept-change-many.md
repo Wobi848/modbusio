@@ -102,7 +102,8 @@ The rules of every write (`concept.md` section 7, AGENTS.md *Real plants*), for 
 set:
 
 - **Unlock checked by the server.** `POST /api/write-points` is refused with `409` while writing is
-  locked. The page shows the unlock question before the confirmation.
+  locked, `check: true` included: checking leads straight to the confirmation, so the page asks to
+  unlock before it checks, and the confirmation follows.
 - **Confirmation in the page** listing every device and point with its old value read just now and
   its new value, and the count on the button.
 - **Old value read and logged first**, per point, right before its write (the value of the
@@ -140,8 +141,10 @@ set:
   - **Journal for points not sent**: a point whose old value was read and then refused in
   `go_on` (changed, already holds it, locked between the read and the send) gets a journal line
   with the reason as its error, as `journaled_many` logs a refusal today: the log shows what was
-  read from the device. Points never touched (locked or stopped before their turn, the device not
-  answering) get a result row only, no journal line: nothing was read or sent (question 9).
+  read from the device. A point whose old value could not be read (no answer, an exception) gets a
+  journal line with the error, as `journaled_many` logs a failed read today. Points never touched
+  (locked or stopped before their turn, the rest of a device that did not answer: *not tried*) get
+  a result row only, no journal line: nothing was read or sent (question 9).
   - **A refusal** (an exception, also 06 *busy* from a gateway's unit) is that point's result; the
   run goes on with the next point. A busy answer to the read of the old value is asked once more
   after 100 ms, as every read; a busy answer to the write is not repeated.
@@ -250,4 +253,5 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
 9. **Points not sent: a journal line or only a result row?** *Recommendation:* a journal line with
    the reason where the old value was read (refused in `go_on`), as `journaled_many` does today;
    only a result row where nothing was read or sent (locked or stopped before their turn, the
-   device silent). The journal stays a record of what was exchanged with devices.
+   rest of a device that did not answer). A failed read of the old value is a journal line with the
+   error. The journal stays a record of what was exchanged with devices.

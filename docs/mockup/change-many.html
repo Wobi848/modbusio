@@ -131,7 +131,7 @@ function chosenDetail() {
   return `<aside class="detail open"><div class="dhead"><b>${n} Geräte gewählt</b><span class="sub">Gateway 10.0.4.20, Units 1–10</span></div>
     <div class="actions act-row"><button type="button" data-go="form"${n && !tooMany ? "" : " disabled"}>Einen Punkt dieser Geräte ändern …</button>
     <button type="button" class="quiet">Beobachten</button><button type="button" class="quiet">Zeilen kopieren</button></div>
-    <p class="hint">Auch per Rechtsklick und F2. Angeboten werden die Punkte, die das Profil jedes gewählten Geräts als schreibbar führt; höchstens 100 auf einmal.</p></aside>`;
+    <p class="hint">Auch per Rechtsklick und F2. Es machen nur Geräte mit dem Profil des ersten gewählten mit (die übrigen werden als ausgelassen genannt); angeboten werden die Punkte, die dieses Profil als schreibbar führt; höchstens 100 auf einmal.</p></aside>`;
 }
 
 function manyRows(mode) {
@@ -173,7 +173,7 @@ function confirmHtml() {
   // the unlock question comes before the confirmation, as for every write
   if (state.locked && !state.unlocked) return `<section class="listwrap many-panel">${head}${unlockAsk()}</section>`;
   const ask = `<div class="ask"><b>${n} Punkte auf ${n} Geräten schreiben?</b><span>modbusio liest jeden alten Wert unmittelbar vor dem Schreiben noch einmal und vergleicht ihn mit dem hier gezeigten (geändert: nicht gesendet), protokolliert ihn, liest danach zurück und führt den Satz unter «Von dir geändert», um ihn als Ganzes zurückzuschreiben.</span>
-      <span>Die Geräte hängen an einer seriellen Linie hinter dem Gateway 10.0.4.20: modbusio weiss nicht, ob dort ein anderer Master aktiv ist.</span>
+      ${/* shown only when devices on a serial line are in the set; this mockup's set always is */""}<span>Die Geräte hängen an einer seriellen Linie hinter dem Gateway 10.0.4.20: modbusio weiss nicht, ob dort ein anderer Master aktiv ist.</span>
       <div class="actions"><button type="button" data-act="write">${n} Punkte schreiben</button><button type="button" class="quiet" data-go="form">Zurück</button></div></div>`;
   return `<section class="listwrap many-panel">${head}${manyTable("confirm")}${ask}</section>`;
 }
