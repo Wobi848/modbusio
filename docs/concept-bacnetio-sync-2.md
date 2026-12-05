@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`), F.5 (`guardian/rts-direction`), F.4 (`guardian/raw-write-many`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`), F.5 (`guardian/rts-direction`), F.4 (`guardian/raw-write-many`), F0 (`guardian/benchmark`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -275,6 +275,41 @@ What modbusio adds:
 Reading speed depends on the device and the line; it is measured, not claimed: a benchmark against
 the simulators (step F0) reads the same block with both tools and records the time per request,
 on TCP and on a pseudo-terminal at 9600 and 19200.
+
+**F0, the benchmark** (`tests/bench.rs`, run by hand, `#[ignore]`d so CI skips it):
+
+```text
+cargo test --release --test bench -- --ignored --nocapture --test-threads=1
+```
+
+It starts the simulators of `examples/sim` in the test, reads one block of 100 holding registers
+300 times through modbusio's own link (`Links::exchange`, the connection already open) and prints
+mean and 95th percentile per request: on TCP and on a pseudo-terminal at 9600 and 19200 baud.
+RTU over TCP is not measured: it is the TCP path with RTU framing, and adds nothing a loopback
+could show. The benchmark runs on Unix only (a pseudo-terminal).
+
+*Measured* on 5 December 2026, Intel Core i7-12700H (20 threads), Linux 6.12, rustc 1.99, release
+build, three runs, simulator and client in one process. Per request, modbusio alone:
+
+| Line | mean | 95th percentile |
+| --- | --- | --- |
+| TCP, loopback | 15 to 32 µs | 17 to 42 µs |
+| pseudo-terminal, 9600 | 5.34 to 5.39 ms | 5.78 to 5.87 ms |
+| pseudo-terminal, 19200 | 3.25 to 3.31 ms | 3.71 to 3.73 ms |
+
+What these figures are and are not: a pseudo-terminal carries no wire time, so they are the
+program's own work, on RTU plus the 3.5-character silence modbusio keeps before each request
+(about 4 ms at 9600, 2 ms at 19200). On a real line the 213 bytes of answer and request need, at
+11 bits a character, 244 ms at 9600 and 122 ms at 19200 (computed from the baud rate, not
+measured); there the line dominates and no program can be faster than it. Real devices and real
+adapters were not measured.
+
+*Comparison with libmodbus (QModMaster's library): not made.* libmodbus is not installed on the
+machine of the measurement and nothing was installed; the benchmark says so and measures modbusio
+alone. Where libmodbus exists (`libmodbus-dev` with `pkg-config`, and a C compiler), the same
+command builds `tests/bench/libmodbus_read.c` and reads the same block from a second simulator
+of the same kind, and prints libmodbus' mean beside modbusio's. That path has not been run yet.
+Only after it has run may this section say which tool is faster.
 
 ### Not taken
 
