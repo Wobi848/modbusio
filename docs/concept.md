@@ -123,7 +123,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | A register into the device's profile, a new profile where it has none | *Registers*, *Add to profile …* | `ui/02-explore`, `tests/web/ui.test.js` |
 | Profiles: list, edit points, save, delete, CSV and Excel; closing with changes not saved asks first | *Profiles* | `api.rs`, `export.rs` (export imports back), `ui/02-explore` (closing), `tests/web/ui.test.js` |
 | Import a vendor's list (CSV, Excel), convention and columns recognised, preview from the device | *Profiles*, device details, *Import register list …* | `profile_import.rs`, `api.rs` (import), `ui/04-import` |
-| Write a point behind the unlock (checked by the server), value, confirmation | point details, action row, *Change value …* | `api.rs` (writing), `ui/03-write` |
+| Write a point behind the unlock (checked by the server), value, confirmation sent once | point details, action row, *Change value …* | `api.rs` (writing), `tests/web/write-point.test.js`, `ui/03-write` |
 | Write a raw register after its own confirmation | *Registers*, *Write …* | `api.rs` (raw write) |
 | Write several raw registers or coils at once (16, 15), each address logged, a write left pending read back at the start | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (write-many, dropped request, left pending), `web/write-many`, `ui/25-write-many` |
 | AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |

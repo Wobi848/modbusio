@@ -4,6 +4,9 @@
 
 ### Changed
 
+- A double click on a write's confirmation, on *Put back* or on the AI's *Allow* sends it once;
+  closing the question while the value is checked no longer fails. Several raw values written at
+  once take a decimal comma (21,5), as a point's value already did.
 - *Put back* all stops at the first write that fails, in the interface and with `modbusio restore
   all`; the rest stay standing, marked as not tried. Locking writing while several are put back
   stops those not sent yet. An AI's restore with nothing standing is refused instead of showing an
