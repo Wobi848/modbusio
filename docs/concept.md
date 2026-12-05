@@ -264,6 +264,10 @@ For a device without a profile, or to check a profile against the device:
 - Read again: the addresses found, every 0.5 to 10 s as chosen, changes marked and counted
   (`docs/concept-bacnetio-sync-2.md` part F.1).
 - Anything found becomes a point of the device's profile with one click (name, type, unit, scale).
+- *Open (5 December 2026):* a block lost without an answer (timeout, damaged frame) lowers the
+  learnt block limit for good, as a device that ignores a request too large would; on a lossy VPN
+  the blocks shrink and never grow again. Only more requests follow, no wrong values. A fix would
+  lower the limit only when the smaller half is answered and the whole is not.
 
 ## 6. Profiles (register maps)
 

@@ -490,7 +490,7 @@ async fn an_idle_connection_is_closed_so_the_plants_master_gets_in_again() {
 }
 
 #[tokio::test]
-async fn a_connection_the_device_closed_is_opened_anew_for_a_read_only() {
+async fn a_write_is_never_sent_twice_when_the_device_closes_the_connection() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::io::AsyncWriteExt;

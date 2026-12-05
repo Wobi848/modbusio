@@ -243,9 +243,10 @@ impl Link {
         self.last_activity
     }
 
-    /// Whether the device has closed this TCP connection since the last exchange, so that a
-    /// request sent now would be lost. Bytes waiting are kept for the next exchange. A byte
-    /// stream carrying RTU frames is not looked at.
+    /// Whether the device has closed this TCP connection since the last exchange, as far as the
+    /// system has seen it yet, so that a request sent now would be lost. A close that arrives
+    /// later is not seen: then a read is asked once more, a write is not. Bytes waiting are kept
+    /// for the next exchange. A byte stream carrying RTU frames is not looked at.
     pub fn closed_by_peer(&mut self) -> bool {
         let Io::Tcp { stream, received } = &mut self.io else {
             return false;
