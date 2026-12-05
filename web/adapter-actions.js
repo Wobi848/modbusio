@@ -3,7 +3,7 @@
 // in shows without opening the settings again.
 
 import { api } from "./api.js";
-import { render, state } from "./store.js";
+import { drawWhenReleased, render, state } from "./store.js";
 
 const POLL_MS = 5000;
 
@@ -25,7 +25,7 @@ async function refresh() {
   // an open list of choices would close under the pointer; the next round catches up
   if (["search-interface", "search-port-serial"].includes(document.activeElement?.id)) return;
   try {
-    if (await loadSearchChoices()) render();
+    if (await loadSearchChoices()) drawWhenReleased(render);
   } catch {
     // modbusio was closed; the next round tries again
   }

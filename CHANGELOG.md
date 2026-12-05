@@ -7,6 +7,10 @@
 - *Own traffic* keeps a request that was sent but then cancelled (a page closed while reading, a
   search stopped) as *cancelled*, counted in the requests and in the Wireshark file without an
   answer.
+- A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
+  search and map progress) when it redraws while the mouse button or a finger is down.
+- A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
+  search and map progress) when it redraws while the mouse button or a finger is down.
 - Escape closes one layer at a time (also the question in the search settings) and leaves the AI's
   write request and what lies beneath it alone; the data of a chosen device stay on screen when the
   window gets narrower or wider.

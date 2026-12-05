@@ -223,36 +223,44 @@ export function render() {
 }
 
 /** While the mouse button or a finger is down: since when, and what to draw once it is let go. */
-let pointer = { down: false, since: 0, waiting: null };
+let pointer = { down: false, since: 0, waiting: new Set() };
 
 /** The longest a press holds the drawing back: a release the page never hears of (a menu of the
  * system, a dialog taking the focus) must not freeze a live view. */
 export const HOLD_MOST_MS = 5000;
 
+/** Draws what waited, each once (the same `render` handed in by several views draws once). */
+function drawWaiting() {
+  const waiting = [...pointer.waiting];
+  pointer = { down: false, since: 0, waiting: new Set() };
+  for (const draw of waiting) draw();
+}
+
 /** Follows the pointer for drawWhenReleased(); once, when the page starts. */
 export function installPointerHold() {
-  const release = () => {
-    const { waiting } = pointer;
-    pointer = { down: false, since: 0, waiting: null };
-    // after the click, which follows the release at once
-    if (waiting) setTimeout(waiting);
-  };
+  // after the click, which follows the release at once
+  const release = () => setTimeout(drawWaiting);
   document.addEventListener("pointerdown", (event) => {
-    if (event.button === 0) pointer = { down: true, since: Date.now(), waiting: null };
+    // what waits from a press whose release went unheard is kept, never dropped
+    if (event.button === 0) pointer = { down: true, since: Date.now(), waiting: pointer.waiting };
   }, true);
-  for (const type of ["pointerup", "pointercancel", "dragend"]) document.addEventListener(type, release, true);
-  window.addEventListener("blur", release);
+  for (const type of ["pointerup", "pointercancel", "dragend"]) {
+    document.addEventListener(type, () => { pointer.down = false; release(); }, true);
+  }
+  window.addEventListener("blur", () => { pointer.down = false; release(); });
 }
 
 /** For a redraw nobody asked for (something new arrived): not while the pointer is down, as
- * replacing the button under it would lose the click; never held longer than HOLD_MOST_MS. */
+ * replacing the button under it would lose the click; never held longer than HOLD_MOST_MS. Every
+ * draw handed in waits, none replaces another: a view that draws nothing at that moment must not
+ * hide what another one (an AI's request to write) has to show. */
 export function drawWhenReleased(draw, now = Date.now()) {
   if (pointer.down && now - pointer.since < HOLD_MOST_MS) {
-    pointer.waiting = draw;
+    pointer.waiting.add(draw);
     return;
   }
-  pointer = { down: false, since: 0, waiting: null };
-  draw();
+  pointer.waiting.add(draw);
+  drawWaiting();
 }
 
 let toastTimer = null;

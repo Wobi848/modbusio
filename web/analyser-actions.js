@@ -38,8 +38,10 @@ export async function pollAnalyser() {
   state.analyser.heard = takeHeard(held, answer);
   await loadDetails();
   const started = wasRunning !== Boolean(answer.running);
+  // nothing to draw elsewhere: no redraw is asked for there
+  if (!started && state.area !== "analyser") return;
   // asked again when drawing: the press that held it back may have opened a choice list
-  drawWhenReleased(() => { if (started || (state.area === "analyser" && !choosing())) render(); });
+  drawWhenReleased(() => { if (started || !choosing()) render(); });
 }
 
 /** The unit in focus (the registers' unit, or the one chosen) with its registers and answer times,
