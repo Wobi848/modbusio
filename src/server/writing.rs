@@ -39,13 +39,13 @@ pub async fn set_session(State(state): State<Shared>, Json(request): Json<Sessio
     Json(json!({ "unlocked": request.unlocked }))
 }
 
+const LOCKED: &str = "writing is locked: unlock it for this session first";
+
 pub(super) fn require_unlocked(state: &Shared) -> Result<(), ApiError> {
     if state.unlocked() {
         Ok(())
     } else {
-        Err(ApiError::conflict(
-            "writing is locked: unlock it for this session first",
-        ))
+        Err(ApiError::conflict(LOCKED))
     }
 }
 
@@ -375,6 +375,15 @@ async fn journaled_many(
 ) -> Result<Vec<write::Entry>, ApiError> {
     let state = state.clone();
     let key = key.to_string();
+    // locked while earlier writes of the same request were under way: nothing more is sent
+    let still = state.clone();
+    let go_on = move |held: &[u16]| {
+        go_on(held)?;
+        if !still.unlocked() {
+            return Err(LOCKED.to_string());
+        }
+        Ok(())
+    };
     tokio::spawn(async move {
         let mut limits = before;
         let path = state.journal_path();

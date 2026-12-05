@@ -260,7 +260,8 @@ same.
 ## Writing
 
 `GET /api/session` → `{unlocked}`. `POST /api/session` `{unlocked}` unlocks or locks writing for
-this session. Every write and restore is refused with `409` while locked.
+this session. Every write and restore is refused with `409` while locked. Locked while a request
+writes (putting several back), the writes not sent yet are logged with `error` and not sent.
 
 `POST /api/write` `{key, point, value}` writes a point of the device's profile that is marked
 writable; `{key, raw: {area, address, type, order?, factor?}, confirm_raw: true, value}` writes
