@@ -393,13 +393,15 @@ last 2000 exchanges in memory, and counters since the last reset.
 `GET /api/traffic?device=KEY&after=N` → `{counters: {requests, answers, exceptions, timeouts,
 damaged}, kept, started_ms, exchanges}`. `answers` are valid answers; an exception counts as an exception
 only; `damaged` are answers that came back wrong (CRC, wrong speed or parity). `exchanges`, oldest
-first, each `{number, at_ms, device, unit, function, rtu, request, answer, answer_us, outcome}`:
+first, each `{number, at_ms, device, unit, function, rtu, request, answer, answer_us, outcome,
+cancelled_ms}`:
 `request` and `answer` are the frames as hex (`""` when no answer came; Modbus TCP frames start
 with the MBAP header, RTU frames end with the CRC), `answer_us` the time to the answer in
 microseconds (`null` without one), `outcome` is `{kind: "answered"}`, `{kind: "exception", code}`,
 `{kind: "timeout"}`, `{kind: "damaged"}`, `{kind: "failed", code}` (the link error's code) or
 `{kind: "cancelled"}` (the request went out, then its caller gave up: page closed, search stopped,
-a timeout around the link; `answer` is empty and `cancelled_ms` is when, in milliseconds since
+a timeout around the link; `answer` is what had come back by then, usually nothing, and
+`cancelled_ms` is when, in milliseconds since
 1970, `null` for every other outcome; counted in `requests` only). Only
 the device `KEY` (as `tcp:10.0.0.5:502/1`) and only what came after number `N` when given; the
 counters count everything. `started_ms` is when the server started, in milliseconds since 1970: the numbers begin again

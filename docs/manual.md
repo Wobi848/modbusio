@@ -123,7 +123,8 @@ session unlock as the button; it never writes by itself).
   is; RTU frames use the user link type 147: in Wireshark map *DLT_USER* User 0 (147) to `mbrtu`.
 - **Own traffic** (*Settings*): every request modbusio sends and its answer as bytes side by side, with
   the parts of the frame named, time, answer time and the exception or timeout in words; bytes that
-  came at a wrong speed or parity are shown too; counters (requests, answers, exceptions, timeouts,
+  came at a wrong speed or parity are shown too; a request whose caller gave up after it went out
+  (a page closed, a search stopped) shows as *Cancelled* and counts as a request only; counters (requests, answers, exceptions, timeouts,
   damaged answers) with *Reset*; filter by device; *Save for Wireshark*. The last 2000 exchanges are
   kept in memory.
 - **Sites**: several kept, named, opened again, saved to and read from a file with their profiles.
