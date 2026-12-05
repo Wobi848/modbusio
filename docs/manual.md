@@ -154,6 +154,7 @@ modbusio interfaces                          list network adapters (* = used by 
 modbusio ports                               list serial ports, USB adapters first
 modbusio scan                                search the adapter's subnet on port 502
 modbusio scan --subnet 192.168.10.0/24       search a plant's subnet, e.g. behind a VPN
+modbusio scan --addresses "10.0.0.21, 10.0.0.20-40, 10.0.1.0/24"   only these addresses, as the page's Narrow the search
 modbusio scan --gateway 192.168.10.50 --to 32          the units behind a gateway
 modbusio scan --gateway 192.168.10.50:4001 --rtu       … passing RTU over TCP
 modbusio scan --serial /dev/ttyUSB0 --baud 19200 --frame 8N1

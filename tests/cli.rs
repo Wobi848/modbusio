@@ -47,3 +47,56 @@ async fn reading_nothing_ends_with_an_error() {
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stdout).contains("cannot connect"));
 }
+
+#[tokio::test]
+async fn scanning_only_the_given_addresses() {
+    let gateway = common::gateway().await;
+    let port = gateway.port();
+    let found = modbusio(words(&format!(
+        "scan --addresses 127.0.0.1,127.0.0.3-4 --port {port}"
+    )))
+    .await;
+    assert!(found.status.success(), "{found:?}");
+    let out = String::from_utf8_lossy(&found.stdout);
+    assert!(out.contains("Asking 3 addresses"), "{out}");
+    assert!(out.contains("127.0.0.1"), "{out}");
+
+    let silent = modbusio(words(&format!(
+        "scan --addresses 127.0.0.3-4 --port {port}"
+    )))
+    .await;
+    let out = String::from_utf8_lossy(&silent.stdout);
+    assert!(out.contains("No address in 127.0.0.3-4 has port"), "{out}");
+}
+
+#[tokio::test]
+async fn scanning_refuses_bad_addresses_with_the_pages_texts() {
+    let cases = [
+        (
+            "--addresses 10.0.0.x",
+            "is not an address like 10.0.0.21 or a range like 10.0.0.20-40",
+        ),
+        (
+            "--addresses 10.0.0.40-20",
+            "the first address is above the last",
+        ),
+        (
+            "--addresses 10.0.0.0/8",
+            "is too large to ask address by address (up to /22)",
+        ),
+        (
+            "--addresses 10.0.0.0-10.0.16.0",
+            "at most 4096 addresses in one search",
+        ),
+        (
+            "--addresses 10.0.0.1 --subnet 10.0.0.0/24",
+            "cannot be used with",
+        ),
+    ];
+    for (args, text) in cases {
+        let run = modbusio(words(&format!("scan {args}"))).await;
+        assert!(!run.status.success(), "{args}");
+        let err = String::from_utf8_lossy(&run.stderr);
+        assert!(err.contains(text), "{args}: {err}");
+    }
+}

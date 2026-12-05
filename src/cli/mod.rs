@@ -35,6 +35,15 @@ pub enum Command {
         /// Ask every address of this subnet, e.g. 192.168.10.0/24 (default: the adapter's)
         #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse)]
         subnet: Option<Subnet>,
+        /// Ask only these addresses: 10.0.0.21, ranges 10.0.0.20-40 and subnets, separated by
+        /// commas (up to 4096 addresses)
+        #[arg(
+            long,
+            value_name = "LIST",
+            value_parser = AddressList::parse,
+            conflicts_with_all = ["subnet", "interface", "gateway", "serial"]
+        )]
+        addresses: Option<AddressList>,
         /// IP address of the network adapter whose subnet to ask
         #[arg(long)]
         interface: Option<Ipv4Addr>,
@@ -202,6 +211,23 @@ fn parse_type(text: &str) -> Result<DataType, String> {
     DataType::parse(text).ok_or_else(|| format!("{text} is not a type like u16, s32 or f32"))
 }
 
+/// The addresses of `--addresses`, kept with the text they were given as for the notes.
+#[derive(Clone)]
+pub struct AddressList {
+    hosts: Vec<Ipv4Addr>,
+    text: String,
+}
+
+impl AddressList {
+    fn parse(text: &str) -> Result<AddressList, String> {
+        let hosts = interfaces::parse_addresses(text)?;
+        Ok(AddressList {
+            hosts,
+            text: text.trim().to_string(),
+        })
+    }
+}
+
 fn parse_order(text: &str) -> Result<WordOrder, String> {
     WordOrder::parse(text).ok_or_else(|| format!("{text} is not ABCD, CDAB, BADC or DCBA"))
 }
@@ -214,6 +240,7 @@ pub async fn run(command: Command, data_dir: Option<PathBuf>, web_port: u16) -> 
         Command::Ports => ports(),
         Command::Scan {
             subnet,
+            addresses,
             interface,
             port,
             gateway,
@@ -261,7 +288,7 @@ pub async fn run(command: Command, data_dir: Option<PathBuf>, web_port: u16) -> 
                 print_report(&search);
                 Ok(())
             } else {
-                scan_tcp(links, subnet, interface, port, timeout).await
+                scan_tcp(links, (subnet, addresses), interface, port, timeout).await
             }
         }
         Command::Listen { port, seconds } => listen_to(&port, seconds).await,
@@ -345,29 +372,35 @@ fn ports() -> anyhow::Result<()> {
 
 async fn scan_tcp(
     links: Arc<Links>,
-    subnet: Option<Subnet>,
+    (subnet, addresses): (Option<Subnet>, Option<AddressList>),
     interface: Option<Ipv4Addr>,
     port: u16,
     timeout: Duration,
 ) -> anyhow::Result<()> {
-    let (subnet, own) = match subnet {
-        Some(subnet) => (subnet, None),
-        None => {
-            let adapter = interfaces::choose(interface, false)?;
-            println!(
-                "Adapter {} {}/{}",
-                adapter.name, adapter.ip, adapter.prefix_len
-            );
-            (adapter.subnet(), Some(adapter.ip))
+    let (hosts, asked) = match (addresses, subnet) {
+        (Some(list), _) => (list.hosts, list.text),
+        (None, subnet) => {
+            let (subnet, own) = match subnet {
+                Some(subnet) => (subnet, None),
+                None => {
+                    let adapter = interfaces::choose(interface, false)?;
+                    println!(
+                        "Adapter {} {}/{}",
+                        adapter.name, adapter.ip, adapter.prefix_len
+                    );
+                    (adapter.subnet(), Some(adapter.ip))
+                }
+            };
+            let hosts = subnet.hosts(own).ok_or_else(|| {
+                anyhow!(
+                    "{}/{} is too large to ask address by address (up to /22)",
+                    subnet.address,
+                    subnet.prefix_len
+                )
+            })?;
+            (hosts, format!("{}/{}", subnet.address, subnet.prefix_len))
         }
     };
-    let hosts = subnet.hosts(own).ok_or_else(|| {
-        anyhow!(
-            "{}/{} is too large to ask address by address (up to /22)",
-            subnet.address,
-            subnet.prefix_len
-        )
-    })?;
     println!("Asking {} addresses on port {port} …", hosts.len());
     let search = Arc::new(Search::default());
     let connect = timeout.max(Duration::from_millis(300));
@@ -385,7 +418,7 @@ async fn scan_tcp(
         println!(
             "{}",
             modbusio::diagnosis::Note::NoHostOpen {
-                subnet: format!("{}/{}", subnet.address, subnet.prefix_len),
+                subnet: asked,
                 port
             }
         );
