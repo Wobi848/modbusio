@@ -4,6 +4,9 @@
 
 ### Changed
 
+- A write the AI asks for names the device's address (line and unit) beneath its name, so two
+  devices of the same name cannot be mistaken; the AI card shows only where the server says AI
+  access exists.
 - modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
   tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
   `docs/manual.md`.
