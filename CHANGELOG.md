@@ -4,6 +4,8 @@
 
 ### Changed
 
+- An open *Own traffic* card shows new exchanges again after modbusio restarted, and a map stopped
+  before its device was removed ends as stopped, not with an error.
 - A write the AI asks for names the device's address (line and unit) beneath its name, so two
   devices of the same name cannot be mistaken; the AI card shows only where the server says AI
   access exists.

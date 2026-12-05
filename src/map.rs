@@ -129,8 +129,12 @@ impl Mapping {
         self.update(|report| report.finished = true);
     }
 
-    /// Ends the map from outside, for `failure`, after the request under way.
+    /// Ends the map from outside, for `failure`, after the request under way. A map the user
+    /// stopped before stays stopped by the user: the failure comes second and is not reported.
     pub fn end(&self, failure: Failure) {
+        if self.stopped() {
+            return;
+        }
         self.update(|report| report.stopped = Some(failure));
         self.stop.store(true, Ordering::SeqCst);
     }
@@ -424,4 +428,34 @@ fn halves(first: u16, last: u16) -> Vec<(u16, u16)> {
     }
     let middle = first + (last - first) / 2;
     vec![(middle + 1, last), (first, middle)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_map_stopped_by_the_user_is_not_reported_as_failed_when_its_device_is_removed_after() {
+        let mapping = Mapping::new("tcp:127.0.0.1:502/1");
+        mapping.stop.store(true, Ordering::SeqCst);
+        mapping.end(Failure {
+            code: "device_removed".to_string(),
+            text: "the device was taken off the site".to_string(),
+        });
+        assert!(mapping.report().stopped.is_none());
+    }
+
+    #[test]
+    fn a_running_map_ended_from_outside_reports_why() {
+        let mapping = Mapping::new("tcp:127.0.0.1:502/1");
+        mapping.end(Failure {
+            code: "device_removed".to_string(),
+            text: String::new(),
+        });
+        assert_eq!(
+            mapping.report().stopped.map(|failure| failure.code),
+            Some("device_removed".to_string())
+        );
+        assert!(mapping.stopped());
+    }
 }

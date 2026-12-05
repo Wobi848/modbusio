@@ -78,12 +78,30 @@ struct Inner {
     next_number: u64,
 }
 
-#[derive(Default)]
 pub struct Traffic {
     inner: Mutex<Inner>,
+    /// When this server started, in milliseconds since the epoch: a page that sees it change
+    /// knows the numbers began again.
+    started_ms: u64,
+}
+
+impl Default for Traffic {
+    fn default() -> Self {
+        let started_ms = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |since| since.as_millis() as u64);
+        Self {
+            inner: Mutex::default(),
+            started_ms,
+        }
+    }
 }
 
 impl Traffic {
+    pub fn started_ms(&self) -> u64 {
+        self.started_ms
+    }
+
     pub fn push(&self, mut exchange: Exchange) {
         let mut inner = self.inner.lock().expect("traffic lock");
         inner.next_number += 1;

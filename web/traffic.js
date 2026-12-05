@@ -10,14 +10,18 @@ import { clockTime } from "./analyser-registers.js";
 /** Rows drawn at most: the newest; the server keeps more (its `kept`). */
 const SHOWN = 100;
 
-export const NO_TRAFFIC = { counters: null, exchanges: [], kept: 2000, device: "" };
+export const NO_TRAFFIC = { counters: null, exchanges: [], kept: 2000, device: "", started: null };
 
 /** The held traffic with what the server answered after it: counters as they are, new exchanges
  * added, the oldest dropped beyond what the server keeps. */
 export function takeTraffic(held, answer) {
   const exchanges = [...held.exchanges, ...answer.exchanges].slice(-answer.kept);
-  return { ...held, counters: answer.counters, kept: answer.kept, exchanges };
+  return { ...held, counters: answer.counters, kept: answer.kept, started: answer.started_ms, exchanges };
 }
+
+/** Whether the server started again since the held exchanges: its numbers begin anew, so what is
+ * held no longer belongs to it. */
+export const serverRestarted = (held, answer) => held.started !== null && held.started !== answer.started_ms;
 
 /** Whether the answer changes what the page shows. */
 export function trafficChanged(held, answer) {

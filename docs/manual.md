@@ -64,7 +64,8 @@ session unlock as the button; it never writes by itself).
   *Listen first* hears without sending whether another master is active and at which settings;
   *Find speed and frame* tries the usual ones; the search asks units 1–247 one by one. Devices found
   join the open site with what they say about themselves (43/14 Read Device Identification; a
-  device that refuses it is asked Report Server ID, 0x11). *Find devices at other settings* asks every unit at every
+  device that refuses it with exception 01 or 02 is asked Report Server ID, 0x11; one that does not answer
+  43/14 at all is not asked 0x11). *Find devices at other settings* asks every unit at every
   usual setting, after listening first and only while the plant's master is stopped, and names the
   devices set to another speed, parity or stop bits than the trunk.
 - **Devices**: the site's wires and devices in the navigation pane (a wire folds, marks devices set
