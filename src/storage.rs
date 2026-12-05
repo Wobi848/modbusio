@@ -156,6 +156,8 @@ mod tests {
             error: None,
             pending: false,
             uncertain: false,
+            by: None,
+            reason: None,
         };
         append_entry(&path, &entry).expect("written");
         OpenOptions::new()
@@ -190,6 +192,8 @@ mod tests {
             error: None,
             pending,
             uncertain: false,
+            by: None,
+            reason: None,
         };
         for entry in [line(1, true), line(2, true), line(1, false)] {
             append_entry(&path, &entry).expect("written");
@@ -220,6 +224,8 @@ mod tests {
             error: None,
             pending,
             uncertain: false,
+            by: None,
+            reason: None,
         };
         let lines = [line(1, true), line(5, true), line(5, false), line(1, false)];
         for entry in &lines {

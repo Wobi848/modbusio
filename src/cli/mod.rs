@@ -145,6 +145,9 @@ pub enum Command {
         /// Number of the write, or `all`
         which: String,
     },
+    /// For an AI program (MCP over stdio): passes its messages to the running modbusio, and
+    /// starts one without a window if none runs; AI access must be on in its settings
+    Mcp,
 }
 
 /// One place on a device: device, area, address, type.
@@ -203,7 +206,8 @@ fn parse_order(text: &str) -> Result<WordOrder, String> {
     WordOrder::parse(text).ok_or_else(|| format!("{text} is not ABCD, CDAB, BADC or DCBA"))
 }
 
-pub async fn run(command: Command, data_dir: Option<PathBuf>) -> anyhow::Result<()> {
+/// Runs `command`; `web_port` is where `mcp` looks for the running modbusio.
+pub async fn run(command: Command, data_dir: Option<PathBuf>, web_port: u16) -> anyhow::Result<()> {
     let links = Arc::new(Links::new(Arc::new(Capture::default())));
     match command {
         Command::Interfaces => interfaces_list(),
@@ -286,6 +290,10 @@ pub async fn run(command: Command, data_dir: Option<PathBuf>) -> anyhow::Result<
         Command::Write { place, value } => write_value(&links, &place, &value, data_dir).await,
         Command::Changed => changed(data_dir),
         Command::Restore { which } => restore(&links, &which, data_dir).await,
+        Command::Mcp => {
+            let input = tokio::io::BufReader::new(tokio::io::stdin());
+            modbusio::mcp_bridge::run(web_port, data_dir, input, tokio::io::stdout()).await
+        }
     }
 }
 
@@ -704,6 +712,7 @@ async fn write_value(
         values: registers,
         text: value.to_string(),
         restores: None,
+        ai_reason: None,
     };
     let describe = |registers: &[u16]| profile::evaluate(&point, place.order, registers, 0).text;
     let mut limits = Limits::default();

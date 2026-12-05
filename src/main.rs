@@ -17,7 +17,7 @@ struct Cli {
     #[command(subcommand)]
     command: Option<cli::Command>,
     /// Port of the local web server
-    #[arg(long, default_value_t = server::DEFAULT_PORT)]
+    #[arg(long, default_value_t = server::DEFAULT_PORT, global = true)]
     web_port: u16,
     /// Do not open the browser
     #[arg(long)]
@@ -59,7 +59,7 @@ async fn main() -> anyhow::Result<()> {
         }
         return served;
     };
-    cli::run(command, data_dir).await
+    cli::run(command, data_dir, cli.web_port).await
 }
 
 /// A double-clicked program on Windows closes its window at once; keep the error readable.

@@ -50,6 +50,13 @@ pub struct Entry {
     /// the device took the write is not known. It stands, so that the old value can be put back.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub uncertain: bool,
+    /// Who asked for the write: `ai` when an AI program asked and the user allowed it
+    /// (docs/concept-ai.md); none for the user's own writes and old lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// The AI's reason for the write in its own words, not checked by modbusio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 impl Entry {
@@ -125,7 +132,7 @@ pub async fn write(
 }
 
 /// The values a write would replace, read before anything is sent; nothing is read from unit 0.
-async fn read_old(
+pub async fn read_old(
     links: &Links,
     target: &Target,
     area: Area,
@@ -188,7 +195,12 @@ pub struct Planned {
     /// The new value in words.
     pub text: String,
     pub restores: Option<u64>,
+    /// Asked for by an AI program, with its reason (docs/concept-ai.md).
+    pub ai_reason: Option<String>,
 }
+
+/// The mark of a write an AI program asked for, in [`Entry::by`].
+pub const BY_AI: &str = "ai";
 
 /// Does `planned` and logs it, refused or not: in `journal`, and in the file at `path` where
 /// there is a data folder. `describe` puts the old registers in words.
@@ -304,6 +316,8 @@ fn entries_of(
                 error: None,
                 pending: false,
                 uncertain: false,
+                by: planned.ai_reason.as_ref().map(|_| BY_AI.to_string()),
+                reason: planned.ai_reason,
             }
         })
         .collect()
@@ -552,6 +566,7 @@ impl Journal {
             }),
             values: original,
             restores: Some(entry.id),
+            ai_reason: None,
         }))
     }
 }
@@ -577,6 +592,8 @@ mod tests {
             error: None,
             pending: false,
             uncertain: false,
+            by: None,
+            reason: None,
         }
     }
 

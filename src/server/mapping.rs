@@ -142,14 +142,19 @@ fn begin(state: &Shared, key: &str) -> Result<Arc<Mapping>, ApiError> {
 }
 
 pub async fn report(State(state): State<Shared>) -> Json<Report> {
+    Json(report_now(&state))
+}
+
+/// The running or last map; finished and empty when there was none.
+pub(super) fn report_now(state: &Shared) -> Report {
     let mapping = state.map.lock().expect("map lock").clone();
-    Json(mapping.map_or_else(
+    mapping.map_or_else(
         || Report {
             finished: true,
             ..Report::default()
         },
         |mapping| mapping.report(),
-    ))
+    )
 }
 
 pub async fn stop(State(state): State<Shared>) -> Json<Value> {

@@ -7,40 +7,10 @@ use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use common::call;
 use modbusio::server::{AppState, router};
 use serde_json::{Value, json};
 use tower::ServiceExt;
-
-async fn call(
-    app: &axum::Router,
-    method: &str,
-    path: &str,
-    body: Option<Value>,
-) -> (StatusCode, Value) {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(path)
-        .header(header::HOST, "127.0.0.1:8082");
-    let body = match body {
-        Some(body) => {
-            request = request.header(header::CONTENT_TYPE, "application/json");
-            Body::from(body.to_string())
-        }
-        None => Body::empty(),
-    };
-    let response = app
-        .clone()
-        .oneshot(request.body(body).expect("request"))
-        .await
-        .expect("answer");
-    let status = response.status();
-    let bytes = axum::body::to_bytes(response.into_body(), 16 * 1024 * 1024)
-        .await
-        .expect("body");
-    let value =
-        serde_json::from_slice(&bytes).unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes)));
-    (status, value)
-}
 
 fn app() -> axum::Router {
     router(Arc::new(AppState::new(None).expect("state")))
@@ -1499,6 +1469,8 @@ async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry(
         error: None,
         pending: false,
         uncertain: false,
+        by: None,
+        reason: None,
     });
     let (_, before) = call(&app, "GET", "/api/site", None).await;
     assert_eq!(before["rts"], json!({}));
