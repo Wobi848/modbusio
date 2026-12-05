@@ -114,7 +114,13 @@ async fn a_settings_search_is_refused_on_a_port_modbusio_listens_to() {
         let app = app.clone();
         let port = port.clone();
         tokio::spawn(async move {
-            call(&app, "POST", "/api/listen", Some(json!({ "port": port, "seconds": 0.2 }))).await
+            call(
+                &app,
+                "POST",
+                "/api/listen",
+                Some(json!({ "port": port, "seconds": 0.2 })),
+            )
+            .await
         })
     };
     tokio::time::sleep(Duration::from_millis(200)).await;
