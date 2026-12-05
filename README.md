@@ -115,6 +115,7 @@ Simulated devices in `examples/`, started with `cargo run --example <name>`:
 | `simulated_gateway` | a gateway with a heat meter, a drive and a room controller (`--rtu` for RTU over TCP) |
 | `simulated_rtu` | the same three devices on a pseudo-terminal (Linux), like a USB RS-485 adapter |
 | `simulated_trunk` | a whole trunk with its own master, for the bus analyser (Linux) |
+| `simulated_field` | what real plants do: a busy device, lost and late answers, all four word orders, a slow device, a list numbered from 1, closed connections |
 
 How to start them: [docs/manual.md](docs/manual.md#simulators).
 
