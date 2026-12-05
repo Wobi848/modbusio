@@ -17,7 +17,9 @@ Chromium (Linux), started with `--app`, in the user's normal profile, so it has 
 tabs. Where none of them is found or can be started, the page opens in the default browser, and the
 console says so. `--tab` opens a tab in the default browser instead, `--no-browser` opens nothing
 (`--web-port`, `--data-dir` as below). On Android and macOS the default browser is used. A second
-start with the same data folder opens the running one instead of starting another.
+start with the same data folder opens the running one instead of starting another. The page keeps
+its settings in the browser it runs in (language, theme, widths, *Check for new versions*): a window
+of Edge or Chrome does not see what was set in another browser.
 
 `--web-port` sets the port and `--data-dir` the folder for the write log, profiles, sites and the
 recording backup.

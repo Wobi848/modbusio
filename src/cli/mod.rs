@@ -495,8 +495,8 @@ fn print_report(search: &Search) {
                 device.vendor.clone().unwrap_or_default(),
                 device.product.clone().unwrap_or_default(),
                 device.revision.clone().unwrap_or_default(),
-                device.server_id.clone().unwrap_or_default(),
                 device.key.clone(),
+                device.server_id.clone().unwrap_or_default(),
             ]
         })
         .collect::<Vec<_>>();
@@ -509,8 +509,9 @@ fn print_report(search: &Search) {
                 "Vendor",
                 "Product",
                 "Version",
-                "Server ID",
                 "Key for read/write",
+                // last, after the columns of version 0.1.0, which scripts may read by position
+                "Server ID",
             ],
             &rows,
         );
