@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A noise byte before an RTU answer no longer turns it into a CRC error, and the delays of
+  *Direction by RTS* no longer shorten the wait for the answer.
 - A double click on a write's confirmation, on *Put back* or on the AI's *Allow* sends it once;
   closing the question while the value is checked no longer fails. Several raw values written at
   once take a decimal comma (21,5), as a point's value already did.

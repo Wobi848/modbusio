@@ -264,6 +264,12 @@ TCP see the bytes. The simulators and tests use
 [tokio-modbus](https://github.com/slowtec/tokio-modbus) (MIT/Apache-2.0) as the other side, an
 implementation independent of modbusio's.
 
+The wait for an RTU answer starts once the request has left (Serial Line 1.02, 2.4.1), so the
+delays of *Direction by RTS* take nothing from it. What is left on the line from before is dropped
+before each request, and a noise byte in front of an answer is skipped. RTU has no transaction
+number: an answer that comes only after the next request was sent cannot be told from the right
+one. On a line where answers come late, raise the timeout rather than read faster.
+
 ## Contributing
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md); security problems please as described in
