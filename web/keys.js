@@ -90,6 +90,9 @@ function keepInDialog(event) {
 
 /** Closes what lies on top; false when nothing was open. */
 function closeTopmost(typing) {
+  // the AI's request to write lies over everything and is answered only by its buttons: Esc
+  // must neither answer it nor close, unseen, what lies beneath it
+  if (state.ai?.requests?.length) return false;
   if (state.leaving) state.leaving = false;
   else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;
