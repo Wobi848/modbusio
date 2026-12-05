@@ -12,6 +12,7 @@ import { deviceName, readingText, registerView } from "./store.js";
 import { areaShort } from "./workspace.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { trafficCard } from "./traffic.js";
+import { aiCardHtml } from "./ai-access.js";
 
 const deviceOf = (state, key) => state.site.devices.find((device) => device.key === key);
 const timeText = (seconds) => new Date(seconds * 1000).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "medium" });
@@ -79,8 +80,9 @@ function entryRow(state, entry) {
       : entry.restores ? `<span class="chip">${t("log.restores", { n: entry.restores })}</span>`
         : entry.standing ? `<span class="chip warn">${t("log.standing")}</span>` : "";
   const restore = entry.standing ? `<button type="button" class="quiet" data-act="ask-restore" data-id="${entry.id}">${t("log.restore")}</button>` : "";
+  const byAi = entry.by === "ai" ? `<span class="chip accent" title="${h(t("log.aiReason", { reason: entry.reason ?? "" }))}">${t("log.byAi")}</span>` : "";
   return `<div class="row mlog"><span class="mono num">${entry.id}</span><span class="cut">${timeText(entry.time)}</span><span class="cut where">${h(device ? deviceName(device) : entry.device)} · ${place}</span>
-    <span class="cut">${h(localNumber(entry.before_text ?? "–"))} → <b>${h(localNumber(entry.text))}</b></span><span class="chips">${outcome}${restore}</span></div>`;
+    <span class="cut">${h(localNumber(entry.before_text ?? "–"))} → <b>${h(localNumber(entry.text))}</b></span><span class="chips">${byAi}${outcome}${restore}</span></div>`;
 }
 
 /** What putting `entry` back writes and where, in words: the confirmation names it. */
@@ -163,6 +165,7 @@ function viewSettings(state) {
         <div class="actions">${state.unlocked ? `<button type="button" class="tonal" data-act="lock">${t("set.lock")}</button>` : ""}</div></section>
       <section class="card"><h2>${t("cap.title")}</h2><p>${t("cap.lead")}</p><p class="hint">${t("cap.rtuHint")}</p><div class="actions">${captureButtons}</div></section>
       ${trafficCard(state.traffic, state.site.devices, deviceName)}
+      ${aiCardHtml(state)}
       <section class="card"><h2>${t("set.about")}</h2><dl class="facts"><dt>${t("set.version")}</dt><dd class="mono">${h(versionText(state.info))}</dd>
         <dt>${t("update.title")}</dt><dd>${updateText(state)}</dd>
         <dt>${t("set.dataDir")}</dt><dd class="mono cut">${h(state.info?.data_dir ?? t("set.noDataDir"))}</dd></dl>${problems}

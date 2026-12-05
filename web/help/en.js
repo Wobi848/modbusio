@@ -159,6 +159,20 @@ export default {
       "Wireshark does not decode RTU frames: set DLT_USER 147 to mbrtu, as the settings page says.",
     ],
   },
+  ai: {
+    title: "AI access",
+    intro: "An AI program on this computer can search, read and explore through modbusio, and ask to write.",
+    steps: [
+      "Under {btn:tab.settings}, press {btn:ai.allow}. The card shows how to connect your AI program; {btn:ai.copy} takes the command.",
+      "{btn:ai.did} lists every call. What the AI reads goes to its provider.",
+      "For writing, unlock writing and tick {btn:ai.mayWrite}. Each write the AI asks for opens a window with the value now, the new one and the AI's reason: {btn:ai.askAllow} or {btn:ai.askRefuse}.",
+      "Writes by the AI stand in {btn:tab.changed} marked {btn:log.byAi}, with {btn:log.restore}.",
+    ],
+    causes: [
+      "Every call answers that AI access is off: switch it on in the settings.",
+      "The AI cannot write: {btn:ai.mayWrite} ends when writing is locked or modbusio closes; tick it again.",
+    ],
+  },
   keys: {
     title: "Keys",
     intro: "Everything can be reached with the keyboard.",

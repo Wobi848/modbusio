@@ -157,6 +157,20 @@ export default {
       "Wireshark non decodifica i frame RTU: imposta DLT_USER 147 su mbrtu, come dice la pagina delle impostazioni.",
     ],
   },
+  ai: {
+    title: "Accesso IA",
+    intro: "Un programma di IA su questo computer può cercare, leggere ed esplorare tramite modbusio, e chiedere di scrivere.",
+    steps: [
+      "In {btn:tab.settings}, premere {btn:ai.allow}. La scheda mostra come collegare il programma di IA; {btn:ai.copy} prende il comando.",
+      "{btn:ai.did} elenca ogni chiamata. Ciò che l’IA legge va al suo fornitore.",
+      "Per scrivere, sbloccare la scrittura e spuntare {btn:ai.mayWrite}. Ogni scrittura chiesta dall’IA apre una finestra con il valore attuale, il nuovo e il motivo dell’IA: {btn:ai.askAllow} o {btn:ai.askRefuse}.",
+      "Le scritture dell’IA stanno in {btn:tab.changed}, segnate {btn:log.byAi}, con {btn:log.restore}.",
+    ],
+    causes: [
+      "Ogni chiamata risponde che l’accesso IA è spento: accenderlo nelle impostazioni.",
+      "L’IA non può scrivere: {btn:ai.mayWrite} termina quando la scrittura viene bloccata o modbusio si chiude; spuntarlo di nuovo.",
+    ],
+  },
   keys: {
     title: "Tasti",
     intro: "Tutto è raggiungibile con la tastiera.",

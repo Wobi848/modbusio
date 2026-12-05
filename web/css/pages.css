@@ -178,3 +178,17 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .traffic-frames h4 { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .traffic-frames .hint { margin: 6px 0 10px; }
 @media (max-width: 700px) { .traffic-frames { grid-template-columns: minmax(0, 1fr); } }
+
+/* AI access (ai-access.js) */
+.ai-access h3 { margin: 6px 0 0; font-size: 14px; }
+.copy-row { display: grid; gap: 2px; }
+.copy-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* a command must stay whole to be copied by hand: it wraps rather than being cut */
+.copy-line code { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); overflow-wrap: anywhere; }
+.ai-calls { max-height: 320px; overflow-y: auto; }
+.modal-box.ai-request { width: min(680px, 100%); }
+.ai-places { overflow-x: auto; }
+.ai-places table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ai-places th, .ai-places td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.ai-places .num { text-align: right; }
+.ai-request .acts [data-ai-expires] { margin-right: auto; align-self: center; }
