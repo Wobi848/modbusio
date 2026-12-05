@@ -4,9 +4,10 @@
 
 ### Changed
 
-- The Android back key closes what Escape closes, one layer at a time (also the compare view and a
-  choice of rows), and leaves the AI's write request alone; the search settings forget their
-  question when closed with *Cancel* or by starting a search.
+- The Android back key closes what Escape closes, one layer at a time (also the context menu, the
+  compare view and a choice of rows), then goes back a page and asks to leave only when no step is
+  left; it leaves the AI's write request alone. The search settings forget their question when
+  closed with *Cancel* or by starting a search.
 - A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
   search and map progress) when it redraws while the mouse button or a finger is down.
 - Escape closes one layer at a time (also the question in the search settings) and leaves the AI's

@@ -92,10 +92,10 @@ const aiAsks = () => Boolean(state.ai?.requests?.length);
 
 /** Closes and draws what lies on top, for Escape and the Android back key; false when it closed nothing. */
 function closeTopmost(typing = false) {
-  if (state.contextMenu) { closeContextMenu(); return true; }
   // the AI's request to write lies over everything else and is answered only by its buttons:
-  // nothing may answer it or close, unseen, what lies beneath it
+  // nothing may answer it or close, unseen, what lies beneath it (a context menu included)
   if (aiAsks()) return false;
+  if (state.contextMenu) { closeContextMenu(); return true; }
   if (state.leaving) state.leaving = false;
   else if (state.printing) state.printing = false;
   else if (state.compare) state.compare = null;

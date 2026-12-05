@@ -72,9 +72,10 @@ for (const [key, press] of [["Escape", escape], ["the back key", back]]) {
 
 test("the back key neither closes nor answers the AI's write request, nor what lies beneath it", () => {
   const requests = [{ id: 1 }];
-  reset({ ai: { requests }, menu: "search", area: "settings", selected: "k" });
+  const menu = { x: 0, y: 0, items: [] };
+  reset({ ai: { requests }, contextMenu: menu, menu: "search", area: "settings", selected: "k" });
   assert.deepEqual(back(), { stepped: true, held: 2 }, "the app must not ask to be left either");
-  assert.deepEqual([state.ai.requests, state.menu, state.area, state.selected], [requests, "search", "settings", "k"]);
+  assert.deepEqual([state.ai.requests, state.contextMenu, state.menu, state.area, state.selected], [requests, menu, "search", "settings", "k"]);
   assert.deepEqual(requests, [{ id: 1 }]);
 });
 
