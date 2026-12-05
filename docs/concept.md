@@ -129,10 +129,10 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |
 | AI access: reading tools against the simulators | `/mcp` | `mcp.rs` |
 | AI access: stdio bridge to the running modbusio | `modbusio mcp` | `mcp_bridge.rs` |
-| Switches *AI access* (kept) and *AI may write* (needs the unlock, asked with the usual question, ends with the lock); not on Android | *Settings → AI access* | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
+| Switches *AI access* (kept) and *AI may write* (needs the unlock, asked with the usual question, ends with the lock); not on Android, nor while the server has not said it has AI access | *Settings → AI access* | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
 | The list *What the AI did* (latest 20 calls, with result) | *Settings → AI access* | `mcp.rs`, `ui/26-ai-access` |
 | An AI write refused without the permission, without the unlock, without *Allow*, after a lock while the old value is read again | `/mcp` | `mcp.rs` |
-| An AI write request with old value, new value and reason; *Allow*, *Refuse*, expiry after 60 s, AI access off | page | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
+| An AI write request with the device by name and address, old value, new value and reason; *Allow*, *Refuse*, expiry after 60 s, AI access off | page | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
 | An AI write the device refuses is a failure to the AI and in *What the AI did* | `/mcp` | `mcp.rs` |
 | A restore by the AI: one device per request | `/mcp` | `mcp.rs` |
 | A change by the AI marked *by AI*, restorable, in the leaving check and the journal export | *Changed by you* | `mcp.rs`, `ui/26-ai-access` |

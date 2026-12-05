@@ -9,12 +9,13 @@ globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.location = { port: "8082" };
-const { aiCardHtml, aiChipHtml, aiRequestHtml, deviceOf, mcpUrl, placeText, secondsLeft } = await import("../../web/ai-access.js");
+const { aiCardHtml, aiChipHtml, aiRequestHtml, deviceAddress, deviceOf, mcpUrl, placeText, secondsLeft } = await import("../../web/ai-access.js");
 const { byAiText } = await import("../../web/leave.js");
 
 const DRIVE = "tcp:127.0.0.3:5020/2";
-const site = { devices: [{ key: DRIVE, name: "Drive" }] };
+const site = { devices: [{ key: DRIVE, name: "Drive", line: "127.0.0.3:5020", unit: 2 }] };
 const place = { device: DRIVE, point: "Set frequency", area: "holding_register", address: 1, before: [2500], before_text: "25 Hz", written: [3000], text: "30 Hz" };
+const ON = { ai_access: true };
 const request = { id: "abc", tool: "write_point", places: [place], reason: "<b>test</b>", read_ms: 0, expires_ms: 60000 };
 
 test("a device is named by its name on the site, else by its key", () => {
@@ -37,7 +38,7 @@ test("a request counts down to 0 and never below", () => {
 
 test("the request window shows old and new value and the reason as text, with Allow and Refuse", () => {
   const html = aiRequestHtml({ site, ai: { requests: [request, { ...request, id: "next" }] } }, 30000);
-  assert.match(html, /<td>Drive<\/td>/);
+  assert.match(html, /<td>Drive<br><span[^>]*>127\.0\.0\.3:5020 · unit 2<\/span><\/td>/);
   assert.match(html, /25 Hz.*<b>30 Hz<\/b>/s);
   assert.match(html, /&lt;b&gt;test&lt;\/b&gt;/, "the AI's words are never markup");
   assert.match(html, /data-act="ai-answer" data-id="abc" data-allow="true"/);
@@ -48,19 +49,19 @@ test("the request window shows old and new value and the reason as text, with Al
 });
 
 test("AI may write is offered only with AI access on, and only to check while writing is unlocked", () => {
-  const off = aiCardHtml({ site, unlocked: true, ai: { on: false, calls: [] } });
+  const off = aiCardHtml({ site, info: ON, unlocked: true, ai: { on: false, calls: [] } });
   assert.doesNotMatch(off, /ai-may-write/);
-  const locked = aiCardHtml({ site, unlocked: false, ai: { on: true, may_write: false, calls: [] } });
+  const locked = aiCardHtml({ site, info: ON, unlocked: false, ai: { on: true, may_write: false, calls: [] } });
   assert.match(locked, /id="ai-may-write" disabled/);
   // unlocking asks first, with the question every write asks
   assert.match(locked, /data-act="ai-unlock-ask"/);
   assert.doesNotMatch(locked, /data-act="unlock"/);
-  const asking = aiCardHtml({ site, unlocked: false, asking: { kind: "ai-unlock" }, ai: { on: true, may_write: false, calls: [] } });
+  const asking = aiCardHtml({ site, info: ON, unlocked: false, asking: { kind: "ai-unlock" }, ai: { on: true, may_write: false, calls: [] } });
   assert.match(asking, /Unlock writing for this session\?/);
   assert.match(asking, /Writing changes the plant/);
   assert.match(asking, /data-act="unlock"/);
   assert.match(asking, /data-act="cancel-ask"/);
-  const open = aiCardHtml({ site, unlocked: true, ai: { on: true, may_write: true, calls: [] } });
+  const open = aiCardHtml({ site, info: ON, unlocked: true, ai: { on: true, may_write: true, calls: [] } });
   assert.match(open, /id="ai-may-write" checked>/);
   assert.doesNotMatch(open, /data-act="(ai-unlock-ask|unlock)"/);
 });
@@ -68,6 +69,29 @@ test("AI may write is offered only with AI access on, and only to check while wr
 test("the card is not offered where the system has no AI access (Android)", () => {
   assert.equal(aiCardHtml({ site, info: { ai_access: false }, ai: { on: false, calls: [] } }), "");
   assert.match(aiCardHtml({ site, info: { ai_access: true }, ai: { on: false, calls: [] } }), /class="card ai-access"/);
+});
+
+test("the card is hidden unless /api/info says ai_access is true", () => {
+  assert.equal(aiCardHtml({ site, ai: { on: false, calls: [] } }), "");
+  assert.equal(aiCardHtml({ site, info: null, ai: { on: false, calls: [] } }), "");
+  assert.equal(aiCardHtml({ site, info: {}, ai: { on: false, calls: [] } }), "");
+});
+
+test("a request names two devices of the same name by their addresses", () => {
+  const twins = { devices: [{ key: "tcp:10.0.0.1:502/1", name: "Pump", line: "10.0.0.1:502", unit: 1 }, { key: "rtu:/dev/ttyUSB0/3", name: "Pump", line: "/dev/ttyUSB0", unit: 3 }] };
+  assert.equal(deviceAddress(twins.devices, "rtu:/dev/ttyUSB0/3"), "/dev/ttyUSB0 · unit 3");
+  assert.equal(deviceAddress(twins.devices, "tcp:9.9.9.9:502/1"), "tcp:9.9.9.9:502/1");
+  const html = aiRequestHtml({ site: twins, ai: { requests: [{ ...request, places: [{ ...place, device: "rtu:/dev/ttyUSB0/3" }] }] } });
+  assert.match(html, /Pump<br><span[^>]*>\/dev\/ttyUSB0 · unit 3/);
+});
+
+test("a device without a name, or not on the site, is named by its address once", () => {
+  const unnamed = { devices: [{ key: DRIVE, line: "127.0.0.3:5020", unit: 2 }] };
+  const html = aiRequestHtml({ site: unnamed, ai: { requests: [request] } });
+  assert.match(html, /<td>127\.0\.0\.3:5020 · unit 2<\/td>/);
+  assert.doesNotMatch(html, /ai-address/);
+  const gone = aiRequestHtml({ site: { devices: [] }, ai: { requests: [request] } });
+  assert.doesNotMatch(gone, /ai-address/);
 });
 
 test("the status bar asks for attention while the AI asks to write", () => {

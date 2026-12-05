@@ -4,6 +4,9 @@
 
 ### Changed
 
+- A write the AI asks for names the device's address (line and unit) beneath its name, so two
+  devices of the same name cannot be mistaken; the AI card shows only where the server says AI
+  access exists.
 - A click on a row of the bus analyser is no longer lost when the list is redrawn with new traffic
   at that moment: the redraw waits until the button is let go (at most 5 s).
 - modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser

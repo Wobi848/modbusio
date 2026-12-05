@@ -62,10 +62,22 @@ export default {
     await page.waitForSelector(".ai-request");
     await page.waitForSelector(".status .chip:has-text('AI asks to write')");
     assert.deepEqual(await page.$$eval(".ai-places tbody td", (cells) => cells.map((cell) => cell.textContent.trim())),
-      ["Drive", "Set frequency · HR 1", "25 Hz", "30 Hz"]);
+      ["Drive127.0.0.3:5020 · unit 2", "Set frequency · HR 1", "25 Hz", "30 Hz"]);
     assert.match(await page.textContent(".ai-request"), /“Test the ramp”.*not checked by modbusio/s);
     assert.match(await page.textContent("[data-ai-expires]"), /Expires in \d+ s/);
-    if (process.env.MODBUSIO_SHOTS) await page.screenshot({ path: process.env.MODBUSIO_SHOTS + "/ai-request.png" });
+    // the device's address beside its name, so two devices of one name cannot be mixed up
+    assert.match(await page.textContent(".ai-places .ai-address"), /^127\.0\.0\.3:5020 · unit 2$/);
+    if (process.env.MODBUSIO_SHOTS) {
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((name) => { document.documentElement.dataset.theme = name; }, theme);
+        for (const [width, height] of [[1366, 900], [390, 844]]) {
+          await page.setViewportSize({ width, height });
+          await noSidewaysScroll(page);
+          await page.screenshot({ path: `${process.env.MODBUSIO_SHOTS}/ai-request-${width}-${theme}.png` });
+        }
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+    }
     await page.click("[data-act=ai-answer][data-allow=false]");
     await page.waitForSelector(".toast:has-text('Refused: nothing written')");
     assert.equal(await page.locator(".ai-request").count(), 0);
