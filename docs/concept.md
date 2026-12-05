@@ -115,6 +115,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | A line chosen in the tree: its devices in the list, the whole line removed from the site after a question | navigation pane, wire heading; title bar, *More …*, *Remove the line from the site* | `api.rs` (a whole line leaves), `ui/19-panes`, `ui/01-search` |
 | What a device refused learnt and kept (registers per request, no holes, 06) | device details, *Learnt* | `read.rs` (gaps, limits, silence), `api.rs` |
 | Read a device's points by its profile, grouped, filtered, live | *Devices* | `api.rs` (read), `ui/02-explore`, `tests/web/ui.test.js` |
+| Reading past a device that answers busy (06, asked once more), lost and late answers, a slow device, a Modbus TCP connection the device closed opened anew before sending; the simulator `simulated_field` | *Devices*, *Registers* | `field_cases.rs`, `link.rs` (a write never sent twice) |
 | A point's value, address (both conventions, copied with a click), type, order, scaling, raw registers, the readings in the other word orders, states, limits; in the order of the work (`docs/concept-bacnetio-sync-2.md` A.2) | point details: head, value, action row, *How it is read*, *Details*, *Technical details* | `profile.rs`, `tests/web/point-details.test.js`, `ui/03-write` |
 | A point shown in the explorer at its address | point details, *Show in Registers* | `tests/web/point-details.test.js`, `ui/03-write` |
 | Register explorer: addresses found by halving, readings in every order, plausible order | *Registers* | `explore.rs`, `api.rs` (explorer), `ui/02-explore` |
@@ -123,7 +124,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | A register into the device's profile, a new profile where it has none | *Registers*, *Add to profile …* | `ui/02-explore`, `tests/web/ui.test.js` |
 | Profiles: list, edit points, save, delete, CSV and Excel; closing with changes not saved asks first | *Profiles* | `api.rs`, `export.rs` (export imports back), `ui/02-explore` (closing), `tests/web/ui.test.js` |
 | Import a vendor's list (CSV, Excel), convention and columns recognised, preview from the device | *Profiles*, device details, *Import register list …* | `profile_import.rs`, `api.rs` (import), `ui/04-import` |
-| Write a point behind the unlock (checked by the server), value, confirmation sent once | point details, action row, *Change value …* | `api.rs` (writing), `tests/web/write-point.test.js`, `ui/03-write` |
+| Write a point behind the unlock (checked by the server), value, confirmation sent once; a write acknowledged (05) read back, *maybe written* until the device holds it | point details, action row, *Change value …* | `api.rs` (writing), `tests/web/write-point.test.js`, `field_cases.rs` (acknowledged), `write.rs` (maybe written), `ui/03-write` |
 | Write a raw register after its own confirmation | *Registers*, *Write …* | `api.rs` (raw write) |
 | Write several raw registers or coils at once (16, 15), each address logged, a write left pending read back at the start | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (write-many, dropped request, left pending), `web/write-many`, `ui/25-write-many` |
 | AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |
