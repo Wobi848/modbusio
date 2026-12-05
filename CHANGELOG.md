@@ -93,6 +93,9 @@
 
 ### Added
 
+- Review sheets for the draft languages (French, Italian, Spanish): `node tools/review-sheet.mjs`
+  writes a CSV with English, German and the draft side by side and applies the corrections a
+  reviewer returns; guide in [docs/translation-review.md](docs/translation-review.md).
 - A profile point can set how many decimals (0 to 6) its value is shown with, rounded as on paper
   (in the profile editor, a column of an imported register list, the profile's CSV and Excel);
   recording, charts, exports of values and writes keep the full number.

@@ -30,7 +30,7 @@ The interface is bacnetio's: three panes (a navigation pane with the site, its
 search, the devices by wire and the areas; the list; the details), a title bar of one line with the
 page's title and facts, *Read again*, *More …* and the one next step, a status bar, light and dark,
 the system's language (English or German; French, Italian and Spanish as drafts for review
-with `?lang=fr|it|es`), keys `1`–`8` for the areas (`1`–`7` on Android), the next one for the settings, `?` for the help, `/`
+with `?lang=fr|it|es`, see [Translation review](translation-review.md)), keys `1`–`8` for the areas (`1`–`7` on Android), the next one for the settings, `?` for the help, `/`
 to search the whole site, `f` to search the points, the arrow keys (Page Up/Down, Home, End) through the list on screen, Enter to
 open a marked row, Escape to close what lies on top, one layer per press.
 
