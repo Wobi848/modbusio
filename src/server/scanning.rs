@@ -506,11 +506,12 @@ pub async fn listen(
     }
     let line = serial_line(&request.port);
     refuse_held(&state, &line)?;
-    // modbusio's own connection to the port would hold it
-    state.links.close(&line).await;
-    let listened = crate::listen::listen(&request.port, Duration::from_secs_f64(seconds))
-        .await
-        .map_err(|error| ApiError::device(error.to_string()))?;
+    // modbusio's own connection would hold the port; held, nothing else of modbusio sends there
+    // while it listens (a search would make it a second master)
+    state.links.hold(&line).await;
+    let listened = crate::listen::listen(&request.port, Duration::from_secs_f64(seconds)).await;
+    state.links.release(&line);
+    let listened = listened.map_err(|error| ApiError::device(error.to_string()))?;
     let note: NoteView = match &listened.active {
         Some(settings) => Note::OtherMaster {
             port: request.port.clone(),

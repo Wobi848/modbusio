@@ -103,3 +103,38 @@ async fn an_exploration_with_a_limit_of_zero_from_a_site_file_still_ends() {
     .expect("the exploration ends");
     assert_eq!(explored.cells.len(), 4, "{explored:?}");
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_settings_search_is_refused_on_a_port_modbusio_listens_to() {
+    let (_ours, theirs) = tokio_serial::SerialStream::pair().expect("a pseudo-terminal pair");
+    let port = tokio_serial::SerialPort::name(&theirs).expect("its name");
+    let app = router(Arc::new(AppState::new(None).expect("state")));
+    let listening = {
+        let app = app.clone();
+        let port = port.clone();
+        tokio::spawn(async move {
+            call(&app, "POST", "/api/listen", Some(json!({ "port": port, "seconds": 0.2 }))).await
+        })
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/scan/settings",
+        Some(json!({ "port": port, "units": [1] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    let (status, answer) = listening.await.expect("the listening");
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/scan/settings",
+        Some(json!({ "port": port, "units": [1], "timeout_ms": 200 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "released after listening: {answer}");
+    call(&app, "POST", "/api/scan/stop", None).await;
+}
