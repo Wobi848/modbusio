@@ -5,7 +5,7 @@
 
 import { askHtml, unlockHtml } from "./asking.js";
 import { h } from "./html.js";
-import { t } from "./i18n.js";
+import { t, typedDecimal } from "./i18n.js";
 import { isBits } from "./point-details.js";
 import { areaShort } from "./workspace.js";
 
@@ -66,7 +66,8 @@ export function withType(asking, type, rows) {
 export function manyRequest(asking) {
   return {
     key: asking.key, area: asking.area, address: asking.addresses[0], type: asking.type, order: asking.order,
-    values: asking.values.map(String), confirm_raw: true,
+    // a point's value takes a decimal comma at the server; raw values here take a point
+    values: asking.values.map(typedDecimal), confirm_raw: true,
   };
 }
 

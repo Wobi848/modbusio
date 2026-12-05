@@ -50,12 +50,14 @@ export const switchAiMayWrite = (mayWrite) => changeAiAccess({ may_write: mayWri
 
 /** The user's Allow or Refuse; the request leaves the page at once, the AI hears the answer. */
 export async function answerAiRequest(id, allow) {
+  // taken off before sending: a second click cannot answer twice
+  if (!state.ai?.requests.some((request) => request.id === id)) return;
+  state.ai.requests = state.ai.requests.filter((request) => request.id !== id);
+  render();
   try {
     await api.answerAiRequest(id, allow);
     toast(t(allow ? "ai.allowed" : "ai.refused"));
   } catch (error) {
     toast(error.message, true);
   }
-  if (state.ai) state.ai.requests = state.ai.requests.filter((request) => request.id !== id);
-  render();
 }
