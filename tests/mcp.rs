@@ -695,6 +695,16 @@ async fn a_restore_by_the_ai_names_writes_of_one_device_only() {
 }
 
 #[tokio::test]
+async fn a_restore_with_nothing_standing_is_refused_without_a_request() {
+    let app = app();
+    allow_writing(&app).await;
+    let refusal = refused(&app, "restore", json!({ "all": true, "reason": "test" })).await;
+    assert!(refusal.contains("nothing to put back"), "{refusal}");
+    let (_, ai) = call(&app, "GET", "/api/ai-access", None).await;
+    assert_eq!(ai["requests"], json!([]), "none reached the page");
+}
+
+#[tokio::test]
 async fn switching_ai_access_off_refuses_a_waiting_request() {
     let app = app();
     let key = drive(&app).await;

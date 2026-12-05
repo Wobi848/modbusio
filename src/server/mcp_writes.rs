@@ -23,6 +23,10 @@ pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value
     let reason = reason(arguments)?;
     permitted(state)?;
     let mut prepared = prepare(state, tool, arguments)?;
+    if prepared.is_empty() {
+        // only a restore prepares nothing: no request to allow nothing
+        return Err(Failure::error("nothing to put back: no write stands"));
+    }
     let before = read_old(state, &prepared).await?;
     let places = places(&prepared, &before);
     match state.ai.requests.ask(tool.name(), places, &reason).await {
