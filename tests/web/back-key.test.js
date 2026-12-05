@@ -22,7 +22,7 @@ globalThis.window = { addEventListener() {} };
 globalThis.history = { replaceState() {} };
 globalThis.location = { hash: "" };
 
-const { actions } = await import("../../web/actions.js");
+const { actions, closeMenu } = await import("../../web/actions.js");
 const { backKey } = await import("../../web/keys.js");
 const { registerFrame, registerView, state } = await import("../../web/store.js");
 
@@ -97,6 +97,13 @@ test("with nothing open the back key goes back a page, then says there is no ste
 test("Cancel in the search settings forgets the question asked in them", () => {
   reset({ menu: "search", asking: { kind: "other-settings" } });
   actions["close-menu"]();
+  assert.deepEqual([state.menu, state.asking], [null, null]);
+});
+
+test("a search started from its settings forgets their question as well", () => {
+  // the search closes the dialog through closeMenu, as Cancel does
+  reset({ menu: "search", asking: { kind: "other-settings" } });
+  closeMenu();
   assert.deepEqual([state.menu, state.asking], [null, null]);
 });
 

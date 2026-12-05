@@ -123,13 +123,20 @@ export async function pollScan() {
   render();
 }
 
+/** Closes the open menu or dialog; the search settings' question goes with them, so that it is
+ * not there again next time (*Cancel*, or *Search* while it was asked). */
+export function closeMenu() {
+  if (state.asking?.kind === "other-settings") state.asking = null;
+  state.menu = null;
+}
+
 /** Starts a search in the background. The settings search keeps the dialog open: its result is
  * the next step there (`keepDialog`); the others close it and fill the device list. */
 async function startSearch(start, keepDialog = false) {
   if (await attempt(start) === null) return;
   state.findingSettings = keepDialog;
   showNotesAgain(state);
-  if (!keepDialog) state.menu = null;
+  if (!keepDialog) closeMenu();
   state.scan = { ...state.scan, finished: false, phase: "", done: 0, total: 0 };
   render();
   await attempt(pollScan);
@@ -232,10 +239,8 @@ export const actions = {
     render();
   },
   "close-menu": () => {
-    state.menu = null;
+    closeMenu();
     state.findingSettings = false;
-    // *Cancel* of the search settings: their question must not be there again next time
-    if (state.asking?.kind === "other-settings") state.asking = null;
     render();
   },
   "site-menu": () => { state.menu = state.menu === "sites" ? null : "sites"; render(); },

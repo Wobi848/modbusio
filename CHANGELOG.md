@@ -4,6 +4,9 @@
 
 ### Changed
 
+- The Android back key closes what Escape closes, one layer at a time (also the compare view and a
+  choice of rows), and leaves the AI's write request alone; the search settings forget their
+  question when closed with *Cancel* or by starting a search.
 - Escape closes one layer at a time (also the question in the search settings) and leaves the AI's
   write request and what lies beneath it alone; the data of a chosen device stay on screen when the
   window gets narrower or wider.
