@@ -55,6 +55,9 @@ function showOneOf(list, ids) {
     state.explorer.adding = null;
     state.explorer.addingMany = null;
     state.asking = null;
+  } else if (list === "devices" && !ids.length) {
+    // the data of a chosen device end with the choice, also where they were open as the overlay
+    state.deviceDetailOpen = false;
   }
 }
 
