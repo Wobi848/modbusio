@@ -34,6 +34,10 @@ done
 
 ## Screenshots of the interface
 
+The README's pictures in `docs/screenshots/` come from `tests/ui/screenshots.mjs` (see
+`tests/ui/README.md`), taken again before each release. The pictures below are for looking at a
+change and stay out of the repo.
+
 1. Start the simulators and a modbusio with its own data folder and port in a network of their own:
    ```sh
    S=<scratchpad>; cargo build --all-targets

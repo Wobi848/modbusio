@@ -14,7 +14,7 @@ the vendor's document and checked against the device where one is at hand.
    goes through the import in the interface or `profile_import::import`.
 2. **Transcribe by machine** into CSV with the columns of an exported profile (`Name; Group; Area;
    Address; Type; Order; Factor; Value offset; Scale register; Unit; Description; States; Access;
-   Min; Max`), never type a table by hand. Keep the source's address in `source_address`.
+   Min; Max; Decimals`), never type a table by hand. Keep the source's address in `source_address`.
 3. **Name the convention** the document uses: from 0 on the wire, from 1, or 40001 with the area in
    front; hex addresses. Read the sentence of the document that says it; where it says nothing, the
    import's guess and the device decide (step 5).
