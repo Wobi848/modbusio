@@ -261,7 +261,8 @@ same.
 ## Writing
 
 `GET /api/session` → `{unlocked}`. `POST /api/session` `{unlocked}` unlocks or locks writing for
-this session. Every write and restore is refused with `409` while locked.
+this session. Every write and restore is refused with `409` while locked. Locked while a request
+writes (putting several back), the writes not sent yet are logged with `error` and not sent.
 
 `POST /api/write` `{key, point, value}` writes a point of the device's profile that is marked
 writable; `{key, raw: {area, address, type, order?, factor?}, confirm_raw: true, value}` writes
@@ -303,7 +304,9 @@ every register as it would be written; nothing is read, written or logged.
 `original_text` the same in words.
 
 `POST /api/restore` `{ids}` or `{all: true}` writes the old values of standing writes again, each
-logged as a write with `restores` → `{results: [{id, entry}|{id, error}]}`. Several are put back
+logged as a write with `restores` → `{results: [{id, entry}|{id, error}]}`. It stops at the first
+that fails (an `error`, or an `entry` with `error`): the rest get `error` *not tried: an earlier put
+back failed* and stay standing. Several are put back
 as an undo, the run of writes begun last first: a run begun earlier holds the older value of a
 register written over by several, so it is written last (a u32 at 2–3, a u16 at 3, the u32 again:
 all put back, 2–3 hold what they held before the first). A standing write is tracked by its first

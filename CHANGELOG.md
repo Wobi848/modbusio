@@ -4,6 +4,10 @@
 
 ### Changed
 
+- *Put back* all stops at the first write that fails, in the interface and with `modbusio restore
+  all`; the rest stay standing, marked as not tried. Locking writing while several are put back
+  stops those not sent yet. An AI's restore with nothing standing is refused instead of showing an
+  empty request.
 - A search stopped early no longer says that no unit answered or that no host is open; listening to
   a serial port for other masters keeps modbusio from sending there meanwhile; a block limit of 0 in
   a site file no longer makes the register explorer run forever.
