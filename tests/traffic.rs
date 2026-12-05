@@ -115,6 +115,23 @@ async fn an_exchange_dropped_after_its_request_went_out_is_kept_as_cancelled() {
 }
 
 #[tokio::test]
+async fn a_modbus_tcp_exchange_dropped_after_its_request_went_out_is_kept_as_cancelled() {
+    let (links, capture) = links();
+    let address = common::gateway_without_answer().await;
+    let target = common::target(Endpoint::Tcp(address), 1);
+    tokio::time::timeout(
+        Duration::from_millis(150),
+        links.exchange(&target, &read(0), Duration::from_secs(10)),
+    )
+    .await
+    .expect_err("the caller's timeout ends first");
+    let kept = capture.traffic.exchanges(None, None);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].outcome, Outcome::Cancelled);
+    assert!(!kept[0].request.is_empty());
+}
+
+#[tokio::test]
 async fn an_exchange_dropped_before_anything_was_sent_is_not_kept() {
     let (links, capture) = links();
     let address = common::gateway_without_answer().await;

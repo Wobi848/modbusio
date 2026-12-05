@@ -108,7 +108,11 @@ impl Traffic {
     }
 
     pub fn push(&self, mut exchange: Exchange) {
-        let mut inner = self.inner.lock().expect("traffic lock");
+        // also called from a Drop: a poisoned lock must not panic there
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.next_number += 1;
         exchange.number = inner.next_number;
         let counters = &mut inner.counters;

@@ -406,7 +406,7 @@ counters count everything. `started_ms` is when the server started, in milliseco
 with a restart, so a page that sees it change drops what it holds and asks again without `after`.
 `POST /api/traffic/reset` → the same, emptied: the list and the counters.
 `GET /api/traffic.pcapng?device=KEY` → request and answer frames kept, for Wireshark (as the
-capture below); `409` when there are none.
+capture below; a cancelled request is there without an answer); `409` when there are none.
 
 ## AI access
 
