@@ -14,6 +14,9 @@
 //! Where libmodbus (QModMaster's library) is installed (`pkg-config --exists libmodbus` and a C
 //! compiler), `tests/bench/libmodbus_read.c` reads the same block from the same simulators and its
 //! figure is printed too. Otherwise the benchmark says so and measures modbusio alone.
+//!
+//! Unix only: the serial figures need a pseudo-terminal, and the rest is not worth a second path.
+#![cfg(unix)]
 
 mod common;
 
@@ -47,7 +50,6 @@ async fn tcp_endpoint() -> std::net::SocketAddr {
     address
 }
 
-#[cfg(unix)]
 fn serial_endpoint(baud: u32) -> Endpoint {
     use modbusio::endpoint::{Parity, SerialSettings};
     use tokio_serial::SerialPort;
@@ -187,7 +189,6 @@ async fn report(label: &str, endpoint: Endpoint, program: &Result<std::path::Pat
     println!();
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a benchmark, run by hand"]
 async fn reading_speed_of_a_block_of_100_registers() {

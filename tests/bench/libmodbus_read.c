@@ -3,6 +3,7 @@
  *   libmodbus_read tcp <ip> <port> <unit> <start> <count> <requests>
  *   libmodbus_read rtu <device> <baud> <unit> <start> <count> <requests>
  */
+#include <errno.h>
 #include <modbus.h>
 #include <stdio.h>
 #include <stdlib.h>

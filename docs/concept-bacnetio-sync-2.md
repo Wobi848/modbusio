@@ -3,7 +3,7 @@
 Status: **approved** on 3 December 2026 with every recommendation of section 7 (the maintainer:
 "schreib es nach deinen empfehlungen fertig"; part F the same day: "ja konzept fertig bauen"),
 branch `concept-bacnetio-sync-2`. The mockup (step 0) was dropped on the maintainer's word the same
-evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`), F.5 (`guardian/rts-direction`), F.4 (`guardian/raw-write-many`).
+evening: the design is known from bacnetio. Built: F.1 (`guardian/registers-read-again`), step 1 (`guardian/details-order`), step 2 (`guardian/search-settings-short`), F.3 (`guardian/report-server-id`), step 3 (`guardian/notes-one-line`), step 5 (`guardian/three-panes`), step 6 (`guardian/selection-context-menu`), step 7 (`guardian/right-column-device-data`), step 8 (`guardian/phone-areas`), step 4 (`guardian/search-stages`), F.6 (`guardian/test-connection`), step 10 (`guardian/app-window`), step 9 (`guardian/map-device`), F.2 (`guardian/own-traffic`), F.5 (`guardian/rts-direction`), F.4 (`guardian/raw-write-many`), F0 (`guardian/benchmark`).
 Follows [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (the first round, built on 15 November
 2026).
 
@@ -285,6 +285,8 @@ cargo test --release --test bench -- --ignored --nocapture --test-threads=1
 It starts the simulators of `examples/sim` in the test, reads one block of 100 holding registers
 300 times through modbusio's own link (`Links::exchange`, the connection already open) and prints
 mean and 95th percentile per request: on TCP and on a pseudo-terminal at 9600 and 19200 baud.
+RTU over TCP is not measured: it is the TCP path with RTU framing, and adds nothing a loopback
+could show. The benchmark runs on Unix only (a pseudo-terminal).
 
 *Measured* on 5 December 2026, Intel Core i7-12700H (20 threads), Linux 6.12, rustc 1.99, release
 build, three runs, simulator and client in one process. Per request, modbusio alone:
