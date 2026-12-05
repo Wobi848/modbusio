@@ -38,7 +38,7 @@ export async function pollAnalyser() {
   state.analyser.heard = takeHeard(held, answer);
   await loadDetails();
   const started = wasRunning !== Boolean(answer.running);
-  // nothing to draw elsewhere; asking for it anyway would replace another view's waiting redraw
+  // nothing to draw elsewhere: no redraw is asked for there
   if (!started && state.area !== "analyser") return;
   // asked again when drawing: the press that held it back may have opened a choice list
   drawWhenReleased(() => { if (started || !choosing()) render(); });
