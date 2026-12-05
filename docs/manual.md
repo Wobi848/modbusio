@@ -255,6 +255,7 @@ cargo build --release
 cargo test
 node --test tests/web/*.test.js   # interface logic, no browser needed
 node tests/ui/run.mjs             # the interface in a browser (tests/ui/README.md)
+node tests/ui/screenshots.mjs     # the pictures of the README, before each release
 ```
 
 The interface lives in `web/` (plain HTML, CSS and JavaScript modules, no build step); the JSON
