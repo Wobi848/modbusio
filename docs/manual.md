@@ -98,9 +98,11 @@ session unlock as the button; it never writes by itself).
   device, so a wrong offset or word order shows at once. Export as CSV and Excel, which import back
   the same.
 - **Writing** behind the session unlock and one more confirmation each: the old value is read and
-  logged first (without it nothing is written), the new one read back. **Changed by you** lists
-  every write still standing, with *Put back* one or all, also after a restart; leaving the page
-  while values stand asks first. Raw registers can be written from the explorer after a
+  logged first (without it nothing is written), the new one read back. A value may be typed with a
+  decimal comma (21,5), also several raw values written at once. **Changed by you** lists
+  every write still standing, with *Put back* one or all, also after a restart; putting all back
+  stops at the first that fails, and the rest stay standing; locking writing meanwhile stops the
+  ones not sent yet. Leaving the page while values stand asks first. Raw registers can be written from the explorer after a
   confirmation naming the address. Several holding registers or coils chosen next to one another
   go in one request (function 16 or 15): one value per address, or one typed value (u32, f32 …
   in the word order chosen) over its registers; the confirmation lists each address with its old
@@ -262,6 +264,12 @@ without I/O (shared with iecio, as are the profiles in `crates/modbusio-profile/
 TCP see the bytes. The simulators and tests use
 [tokio-modbus](https://github.com/slowtec/tokio-modbus) (MIT/Apache-2.0) as the other side, an
 implementation independent of modbusio's.
+
+The wait for an RTU answer starts once the request has left (Serial Line 1.02, 2.4.1), so the
+delays of *Direction by RTS* take nothing from it. What is left on the line from before is dropped
+before each request, and a noise byte in front of an answer is skipped. RTU has no transaction
+number: an answer that comes only after the next request was sent cannot be told from the right
+one. On a line where answers come late, raise the timeout rather than read faster.
 
 ## Contributing
 

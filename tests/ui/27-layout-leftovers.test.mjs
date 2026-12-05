@@ -25,6 +25,8 @@ async function searchFieldEdges(page, base) {
       for (const area of ["settings", "workspace", "help"]) {
         await page.goto(`${base}/#/${area}`);
         await page.waitForSelector("#site-search");
+        // drawn, not only in the page: Firefox may measure the field before the new view's layout
+        await page.waitForFunction(() => document.getElementById("site-search")?.getBoundingClientRect().width > 0);
         for (const scrolled of [false, true]) {
           await page.$$eval("#work, #work *", (parts, down) => parts.forEach((part) => { part.scrollTop = down ? part.scrollHeight : 0; }), scrolled);
           const [card, field] = await page.$$eval(".side-card, #site-search", (boxes) => boxes.map((box) => box.getBoundingClientRect().toJSON()));
