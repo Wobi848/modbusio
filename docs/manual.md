@@ -30,14 +30,15 @@ page's title and facts, *Read again*, *More …* and the one next step, a status
 the system's language (English or German; French, Italian and Spanish as drafts for review
 with `?lang=fr|it|es`), keys `1`–`8` for the areas (`1`–`7` on Android), the next one for the settings, `?` for the help, `/`
 to search the whole site, `f` to search the points, the arrow keys (Page Up/Down, Home, End) through the list on screen, Enter to
-open a marked row, Escape to close.
+open a marked row, Escape to close what lies on top, one layer per press.
 
 The details column is there only while something is chosen: a point in the point list, a device
 chosen with Ctrl or a tick box in the device list. A device's own data (name, profile, *Compare
 with*, *Import register list …*, *Ask who it is*, *Report server ID*, what was learnt, *Remove from
 site*) open in the same column with a click on the device in the navigation (from 1200 px), with
 *More → Device data* and with the context menu; *Close* or Escape closes it. The width you dragged
-is remembered and returns when the column opens.
+is remembered and returns when the column opens. Below 1200 px the column lies over the list with
+*Back*; making the window narrower or wider turns the open one into the other.
 
 Rows are chosen as in a file manager, in the points, the devices, the profile's points and the
 registers of the explorer: a click chooses a row, Ctrl+click adds or takes one away, Shift+click
