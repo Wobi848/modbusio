@@ -11,7 +11,7 @@ use crate::access::{self, Limits};
 use crate::endpoint::Target;
 use crate::link::LinkError;
 use crate::links::Links;
-use crate::protocol::Area;
+use crate::protocol::{Area, Exception};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
@@ -161,9 +161,10 @@ async fn send(
 ) -> Outcome {
     let count = values.len() as u16;
     if let Err(error) = access::write(links, target, area, address, values, limits, timeout).await {
-        // only an exception is a refusal: without any answer the device may hold the new value
+        // only an exception is a refusal: without any answer the device may hold the new value.
+        // Exception 05 (acknowledge) is none: the device took the write and works on it
         let after = match error {
-            LinkError::Exception(_) => None,
+            LinkError::Exception(exception) if exception != Exception::ACKNOWLEDGE => None,
             _ => access::read(links, target, area, address, count, timeout)
                 .await
                 .ok(),

@@ -103,6 +103,25 @@ async fn reading_goes_past_a_busy_device() {
 }
 
 #[tokio::test]
+async fn a_write_the_device_acknowledges_is_taken_and_read_back() {
+    let target = common::target(field(None, None, false).await, 1);
+    let links = common::links();
+    let outcome = write::write(
+        &links,
+        &target,
+        Area::HoldingRegister,
+        5,
+        &[7],
+        &mut Limits::default(),
+        WAIT,
+    )
+    .await;
+    assert_eq!(outcome.error, None, "{outcome:?}");
+    assert_eq!(outcome.before, Some(vec![105]));
+    assert_eq!(outcome.after, Some(vec![7]));
+}
+
+#[tokio::test]
 async fn a_write_answered_busy_is_reported_in_words_and_not_taken() {
     let target = common::target(field(None, None, false).await, 1);
     let links = common::links();
