@@ -4,6 +4,15 @@
 
 ### Changed
 
+- For code that uses the crate `modbusio-protocol` (iecio pins it): `Request::ReportServerId`,
+  `Response::ServerId` and `Exception::ACKNOWLEDGE` are new; a `match` over `Request` without a
+  wildcard needs the new variant (in iecio's `modbus_answer.rs` next to `Identify`).
+- `modbusio scan` prints the new column *Server ID* after *Key for read/write*, so the columns of
+  version 0.1.0 keep their places.
+- Each write is logged twice in `writes.jsonl`: first as *pending* with the old value, before it is
+  sent, then completed; a script reading the file sees both lines (the later one counts). When the
+  log cannot be saved before sending, nothing is written (version 0.1.0 wrote first and then said
+  the log could not be saved).
 - A read answered busy (exception 06) is asked once more; a write the device acknowledges (exception
   05) is read back and counts as written, or as *maybe written* when the device does not hold the
   value yet; a Modbus TCP connection the device has closed is opened anew before sending, so a write
@@ -41,7 +50,9 @@
   at that moment: the redraw waits until the button is let go (at most 5 s).
 - modbusio opens in a window of its own (Microsoft Edge, Chrome or Chromium) instead of a browser
   tab; `--tab` keeps the tab, `--no-browser` opens nothing. The README is short; the details are in
-  `docs/manual.md`.
+  `docs/manual.md`. What the page keeps in the browser (language, theme, column widths, *Check for
+  new versions* turned off) belongs to that browser: if the default browser was another one, set it
+  again in the window once, or start with `--tab`.
 - The network search stays fast and ends: gateways show *units not searched*, and *Search units
   behind gateways* (all or the chosen ones) asks the units behind them in the background, with
   progress and *Stop* in the status bar. *Narrow the search → Only these addresses* takes addresses,

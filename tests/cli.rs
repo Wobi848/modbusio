@@ -60,6 +60,28 @@ async fn scanning_only_the_given_addresses() {
     let out = String::from_utf8_lossy(&found.stdout);
     assert!(out.contains("Asking 3 addresses"), "{out}");
     assert!(out.contains("127.0.0.1"), "{out}");
+    // the columns of version 0.1.0 first, in their order: scripts may read them by position
+    let head = out
+        .lines()
+        .find(|line| line.trim_start().starts_with("Device"))
+        .unwrap_or_else(|| panic!("the table's head: {out}"));
+    let columns: Vec<&str> = head
+        .split("  ")
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .collect();
+    assert_eq!(
+        columns,
+        [
+            "Device",
+            "Vendor",
+            "Product",
+            "Version",
+            "Key for read/write",
+            "Server ID"
+        ],
+        "{head}"
+    );
 
     let silent = modbusio(words(&format!(
         "scan --addresses 127.0.0.3-4 --port {port}"
