@@ -77,7 +77,8 @@ session unlock as the button; it never writes by itself).
   *Leave the site* is in the site field); the chosen point with its value, raw
   registers, type, word order and scaling. What a device refused is learnt and kept (registers per
   request, no reading across gaps, 06 for single registers). A connection the device has closed is
-opened anew before the next request, so a write is not lost on it. A device's data ask *who it is*
+opened anew before the next request, so a write is not lost on it; a read the device answers busy
+(exception 06) is asked once more after 100 ms. A device's data ask *who it is*
   (43/14) or *Report server ID* (0x11: the server ID as hex and text, the run indicator, the
   additional data), read requests only.
 - **Registers** (explorer): which addresses of an area exist (blocks the device refuses are halved
@@ -99,7 +100,9 @@ opened anew before the next request, so a write is not lost on it. A device's da
   device, so a wrong offset or word order shows at once. Export as CSV and Excel, which import back
   the same.
 - **Writing** behind the session unlock and one more confirmation each: the old value is read and
-  logged first (without it nothing is written), the new one read back. **Changed by you** lists
+  logged first (without it nothing is written), the new one read back. A write the device answers
+  with exception 05 (acknowledge: taken, still working on it) counts as done when the read-back
+  shows the new value. **Changed by you** lists
   every write still standing, with *Put back* one or all, also after a restart; leaving the page
   while values stand asks first. Raw registers can be written from the explorer after a
   confirmation naming the address. Several holding registers or coils chosen next to one another
