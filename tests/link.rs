@@ -500,9 +500,13 @@ async fn a_connection_the_device_closed_is_opened_anew_for_a_read_only() {
     let address = raw_tcp_device(move |mut stream, request| {
         seen.fetch_add(1, Ordering::SeqCst);
         async move {
+            // a write it takes, or not, and closes without an answer
+            if request[7] != 0x03 {
+                let _ = stream.shutdown().await;
+                return stream;
+            }
             let mut answer = request[..4].to_vec();
             answer.extend([0, 5, request[6], 0x03, 2, 0, request[9]]);
-            // the write after the first answer goes to a closed connection
             let _ = stream.write_all(&answer).await;
             let _ = stream.shutdown().await;
             stream
@@ -520,7 +524,8 @@ async fn a_connection_the_device_closed_is_opened_anew_for_a_read_only() {
         assert_eq!(registers(answer), [address]);
         tokio::time::sleep(closed_by_now).await;
     }
-    // a write is not sent a second time: the device may have taken the first one
+    // a write goes on a new connection too, as the old one is seen closed before sending; closed
+    // after sending, it is not sent a second time: the device may have taken the first one
     let before = requests.load(Ordering::SeqCst);
     let write = Request::WriteRegisters {
         address: 1,

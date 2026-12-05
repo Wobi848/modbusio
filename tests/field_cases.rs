@@ -327,3 +327,25 @@ async fn reading_goes_on_when_the_device_closes_the_connection() {
         }
     }
 }
+
+#[tokio::test]
+async fn writing_goes_on_when_the_device_closes_the_connection() {
+    for answers in [3, 2, 1] {
+        let target = common::target(field(None, Some(answers), false).await, 5);
+        let links = common::links();
+        for value in 100..104 {
+            let outcome = write::write(
+                &links,
+                &target,
+                Area::HoldingRegister,
+                3,
+                &[value],
+                &mut Limits::default(),
+                WAIT,
+            )
+            .await;
+            assert_eq!(outcome.error, None, "closing after {answers}: {outcome:?}");
+            assert_eq!(outcome.after, Some(vec![value]));
+        }
+    }
+}

@@ -103,9 +103,11 @@ impl Links {
         }
         let slot = self.slot(&target.endpoint);
         let mut open = slot.lock().await;
+        // a connection the device has closed meanwhile is opened anew before anything is sent:
+        // a write would be lost on it
         let reused = open
-            .as_ref()
-            .is_some_and(|link| link.endpoint == target.endpoint);
+            .as_mut()
+            .is_some_and(|link| link.endpoint == target.endpoint && !link.closed_by_peer());
         if !reused {
             self.open(&slot, &mut open, &target.endpoint).await?;
         }

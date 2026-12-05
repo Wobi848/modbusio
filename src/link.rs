@@ -243,6 +243,24 @@ impl Link {
         self.last_activity
     }
 
+    /// Whether the device has closed this TCP connection since the last exchange, so that a
+    /// request sent now would be lost. Bytes waiting are kept for the next exchange. A byte
+    /// stream carrying RTU frames is not looked at.
+    pub fn closed_by_peer(&mut self) -> bool {
+        let Io::Tcp { stream, received } = &mut self.io else {
+            return false;
+        };
+        let mut chunk = [0u8; 512];
+        loop {
+            match stream.try_read(&mut chunk) {
+                Ok(0) => return true,
+                Ok(read) => received.extend_from_slice(&chunk[..read]),
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => return false,
+                Err(_) => return true,
+            }
+        }
+    }
+
     pub async fn exchange(
         &mut self,
         unit: u8,
