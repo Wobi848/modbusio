@@ -1,7 +1,7 @@
 # Concept: an AI that works with modbusio, and writes only when the user allows it
 
-Status: **approved** on 4 December 2026 with every recommendation of the last section (the
-maintainer: "ok nach deinen empfehlungen"); to be built as step 11 (`guardian/mcp-access`).
+Status: **approved and built** (approved on 4 December 2026 with every recommendation of the last
+section, the maintainer: "ok nach deinen empfehlungen"; built as step 11, `guardian/mcp-access`).
 Step 11 of [concept-bacnetio-sync-2.md](concept-bacnetio-sync-2.md) (part E, decision 4). Copied and adapted
 from bacnetio's `docs/concept-ai.md` and `src/mcp_bridge.rs`; where modbusio differs, the text says
 so.
@@ -228,6 +228,19 @@ its test when built:
 - `CHANGELOG.md`: Added, *AI access*, including that writing by the AI needs a second switch, the
   unlock and the user's *Allow* for each write. `docs/manual.md`: a section *AI access*.
 - Texts in every language (`web/lang/`, skill `new-text`).
+
+## As built
+
+Where the build differs from the text above:
+
+- The requests waiting for *Allow* come with `GET /api/ai-access` (field `requests`), which the
+  page polls anyway; there is no separate `GET /api/ai-requests`. `POST /api/ai-requests/answer`
+  answers them.
+- modbusio's unlock has no timeout of its own: the session, and with it *AI may write*, ends when
+  writing is locked, when AI access is switched off, and when modbusio restarts.
+- The request window opens on every page as soon as the page sees it (within a second), with the
+  status bar chip *AI asks to write*; there is no extra note in the pages.
+- The browser test is `tests/ui/26-ai-access.test.mjs` (`ui/20` was taken meanwhile).
 
 ## Order of building
 
