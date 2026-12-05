@@ -11,7 +11,7 @@ use crate::access::{self, Limits};
 use crate::endpoint::Target;
 use crate::link::LinkError;
 use crate::links::Links;
-use crate::protocol::Area;
+use crate::protocol::{Area, Exception};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
@@ -46,7 +46,8 @@ pub struct Entry {
     /// in the file means modbusio stopped while the write was under way.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pending: bool,
-    /// Left pending by a modbusio that stopped while sending, and not readable since: whether
+    /// Left pending by a modbusio that stopped while sending, and not readable since, or only
+    /// acknowledged by the device (exception 05) without the value held when read back: whether
     /// the device took the write is not known. It stands, so that the old value can be put back.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub uncertain: bool,
@@ -102,6 +103,9 @@ pub struct Outcome {
     pub before: Option<Vec<u16>>,
     pub after: Option<Vec<u16>>,
     pub error: Option<LinkError>,
+    /// The device answered exception 05 (acknowledge) and did not hold the values yet when read
+    /// back: it may take them later.
+    pub acknowledged: bool,
 }
 
 /// Reads the old value, writes `values` at `address` of `area`, reads back. Refuses to write when
@@ -127,6 +131,7 @@ pub async fn write(
             before: None,
             after: None,
             error: Some(error),
+            acknowledged: false,
         },
     }
 }
@@ -161,18 +166,22 @@ async fn send(
 ) -> Outcome {
     let count = values.len() as u16;
     if let Err(error) = access::write(links, target, area, address, values, limits, timeout).await {
-        // only an exception is a refusal: without any answer the device may hold the new value
+        // only an exception is a refusal: without any answer the device may hold the new value.
+        // Exception 05 (acknowledge) is none: the device took the write and works on it
         let after = match error {
-            LinkError::Exception(_) => None,
+            LinkError::Exception(exception) if exception != Exception::ACKNOWLEDGE => None,
             _ => access::read(links, target, area, address, count, timeout)
                 .await
                 .ok(),
         };
         let taken = before != values && after.as_deref() == Some(values);
+        let acknowledged = !taken
+            && matches!(error, LinkError::Exception(exception) if exception == Exception::ACKNOWLEDGE);
         return Outcome {
             before: Some(before),
             after,
-            error: (!taken).then_some(error),
+            error: (!taken && !acknowledged).then_some(error),
+            acknowledged,
         };
     }
     let after = access::read(links, target, area, address, count, timeout)
@@ -182,6 +191,7 @@ async fn send(
         before: Some(before),
         after,
         error: None,
+        acknowledged: false,
     }
 }
 
@@ -347,6 +357,8 @@ fn complete(entries: &mut [Entry], outcome: &Outcome) {
             Some(error) if !changed => Some(error.to_string()),
             _ => None,
         };
+        // acknowledged, not taken yet: maybe written, so it stands and can be put back
+        entry.uncertain = outcome.acknowledged && !changed;
         entry.pending = false;
     }
 }
@@ -724,6 +736,40 @@ mod tests {
         assert!(journal.changed().is_empty());
         journal.take_up(vec![entry(1, 2500, 3000, None)]);
         assert_eq!(journal.changed().len(), 1);
+    }
+
+    #[test]
+    fn a_write_only_acknowledged_stands_as_maybe_written() {
+        let mut entries = [Entry {
+            pending: true,
+            after: None,
+            ..entry(1, 2500, 3000, None)
+        }];
+        // exception 05, and the device still held the old value when read back
+        let acknowledged = Outcome {
+            before: Some(vec![2500]),
+            after: Some(vec![2500]),
+            error: None,
+            acknowledged: true,
+        };
+        complete(&mut entries, &acknowledged);
+        assert!(entries[0].uncertain && entries[0].succeeded());
+        let mut journal = Journal::default();
+        journal.entries.extend(entries);
+        assert_eq!(journal.changed().len(), 1, "it can be put back");
+        // read back with the new value: written, nothing uncertain
+        let mut taken = [Entry {
+            pending: true,
+            ..entry(2, 2500, 3000, None)
+        }];
+        complete(
+            &mut taken,
+            &Outcome {
+                after: Some(vec![3000]),
+                ..acknowledged
+            },
+        );
+        assert!(!taken[0].uncertain && taken[0].succeeded());
     }
 
     #[test]

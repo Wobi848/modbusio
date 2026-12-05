@@ -10,6 +10,9 @@ use crate::link::LinkError;
 use crate::links::Links;
 use crate::protocol::{Area, Exception, Request, Response, pdu};
 
+/// How long a read waits before it asks once more after the device answered busy.
+const BUSY_PAUSE: Duration = Duration::from_millis(100);
+
 /// What a device takes, learnt from its refusals. Kept with the device on the site.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Limits {
@@ -53,6 +56,7 @@ impl Limits {
 }
 
 /// Reads `count` items of `area` from `address`. Bits come as 0 and 1, so every area reads alike.
+/// A device that answers busy is asked once more after a short pause.
 pub async fn read(
     links: &Links,
     target: &Target,
@@ -66,7 +70,15 @@ pub async fn read(
         address,
         count,
     };
-    match links.exchange(target, &request, timeout).await? {
+    let answer = match links.exchange(target, &request, timeout).await {
+        // busy with its own work: the client should send again later (spec 7, exception 06)
+        Err(LinkError::Exception(Exception::BUSY)) => {
+            tokio::time::sleep(BUSY_PAUSE).await;
+            links.exchange(target, &request, timeout).await
+        }
+        other => other,
+    };
+    match answer? {
         Response::Registers(registers) => Ok(registers),
         Response::Bits(bits) => Ok(bits.into_iter().map(u16::from).collect()),
         other => Err(LinkError::Malformed(format!("{other:?}"))),

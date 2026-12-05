@@ -317,6 +317,7 @@ impl Exception {
     pub const ILLEGAL_ADDRESS: Exception = Exception(0x02);
     pub const ILLEGAL_VALUE: Exception = Exception(0x03);
     pub const DEVICE_FAILURE: Exception = Exception(0x04);
+    pub const ACKNOWLEDGE: Exception = Exception(0x05);
     pub const BUSY: Exception = Exception(0x06);
     pub const GATEWAY_PATH: Exception = Exception(0x0A);
     pub const GATEWAY_TARGET: Exception = Exception(0x0B);
