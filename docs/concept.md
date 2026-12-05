@@ -123,7 +123,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | A register into the device's profile, a new profile where it has none | *Registers*, *Add to profile …* | `ui/02-explore`, `tests/web/ui.test.js` |
 | Profiles: list, edit points, save, delete, CSV and Excel; closing with changes not saved asks first | *Profiles* | `api.rs`, `export.rs` (export imports back), `ui/02-explore` (closing), `tests/web/ui.test.js` |
 | Import a vendor's list (CSV, Excel), convention and columns recognised, preview from the device | *Profiles*, device details, *Import register list …* | `profile_import.rs`, `api.rs` (import), `ui/04-import` |
-| Write a point behind the unlock (checked by the server), value, confirmation | point details, action row, *Change value …* | `api.rs` (writing), `ui/03-write` |
+| Write a point behind the unlock (checked by the server), value, confirmation sent once | point details, action row, *Change value …* | `api.rs` (writing), `tests/web/write-point.test.js`, `ui/03-write` |
 | Write a raw register after its own confirmation | *Registers*, *Write …* | `api.rs` (raw write) |
 | Write several raw registers or coils at once (16, 15), each address logged, a write left pending read back at the start | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (write-many, dropped request, left pending), `web/write-many`, `ui/25-write-many` |
 | AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |
@@ -134,11 +134,11 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | An AI write refused without the permission, without the unlock, without *Allow*, after a lock while the old value is read again | `/mcp` | `mcp.rs` |
 | An AI write request with the device by name and address, old value, new value and reason; *Allow*, *Refuse*, expiry after 60 s, AI access off | page | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
 | An AI write the device refuses is a failure to the AI and in *What the AI did* | `/mcp` | `mcp.rs` |
-| A restore by the AI: one device per request | `/mcp` | `mcp.rs` |
+| A restore by the AI: one device per request; refused when nothing stands | `/mcp` | `mcp.rs` |
 | A change by the AI marked *by AI*, restorable, in the leaving check and the journal export | *Changed by you* | `mcp.rs`, `ui/26-ai-access` |
 | Help guide *AI access* | *Help* | `web/help`, `ui/11-help` |
 | Old value read and logged first, read back; log on disk | *Changed by you* | `write.rs`, `storage.rs`, `ui/03-write` |
-| Put back one or all old values, also after a restart, the confirmation naming value and place; leaving asks first | *Changed by you* | `write.rs`, `api.rs`, `ui/03-write` |
+| Put back one or all old values, also after a restart, the confirmation naming value and place; all stops at the first that fails; locking stops those not sent yet; leaving asks first | *Changed by you* | `write.rs`, `api.rs`, `audit_write.rs`, `ui/03-write` |
 | A write without confirmation read back: taken or not | *Changed by you* | `tests/write.rs` |
 | Log as CSV and Excel | *Changed by you* | `export.rs` |
 | Watch list across devices | *Watch list* | `ui/06-live` |

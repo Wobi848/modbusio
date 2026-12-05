@@ -157,6 +157,13 @@ export function codeText(code) {
   return file().codes[code] ?? en.codes[code] ?? code.replaceAll("_", " ");
 }
 
+/** A value to write as typed, with a decimal comma (21,5) as the server takes it (21.5); any other
+ * text (a state's word, hex, a point already) as it is. A comma between digits is never a thousands
+ * separator in these fields. */
+export function typedDecimal(text) {
+  return String(text).trim().replace(/^(-?\d+),(\d+)$/, "$1.$2");
+}
+
 /** A number as people of this language write it: decimal comma in German. */
 export function localNumber(text) {
   return file().decimalComma ? String(text).replace(/^(-?\d+)\.(\d+)/, "$1,$2") : String(text);

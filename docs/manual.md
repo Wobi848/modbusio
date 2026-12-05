@@ -102,9 +102,11 @@ closed (seen before sending) is opened anew before the next request, so a write 
 - **Writing** behind the session unlock and one more confirmation each: the old value is read and
   logged first (without it nothing is written), the new one read back. A write the device answers
   with exception 05 (acknowledge: taken, still working on it) counts as done when the read-back
-  shows the new value, otherwise as *maybe written*: it stands and can be put back. **Changed by you** lists
-  every write still standing, with *Put back* one or all, also after a restart; leaving the page
-  while values stand asks first. Raw registers can be written from the explorer after a
+  shows the new value, otherwise as *maybe written*: it stands and can be put back. A value may be
+  typed with a decimal comma (21,5), also several raw values written at once. **Changed by you** lists
+  every write still standing, with *Put back* one or all, also after a restart; putting all back
+  stops at the first that fails, and the rest stay standing; locking writing meanwhile stops the
+  ones not sent yet. Leaving the page while values stand asks first. Raw registers can be written from the explorer after a
   confirmation naming the address. Several holding registers or coils chosen next to one another
   go in one request (function 16 or 15): one value per address, or one typed value (u32, f32 …
   in the word order chosen) over its registers; the confirmation lists each address with its old
