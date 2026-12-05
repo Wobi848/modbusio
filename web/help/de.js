@@ -162,8 +162,8 @@ export default {
     intro: "Ein KI-Programm auf diesem Computer kann über modbusio suchen, lesen und erkunden und Schreiben anfragen.",
     steps: [
       "Unter {btn:tab.settings} {btn:ai.allow} drücken. Die Karte zeigt, wie das KI-Programm verbunden wird; {btn:ai.copy} übernimmt den Befehl.",
-      "{btn:ai.did} listet jeden Aufruf. Was die KI liest, geht an ihren Anbieter.",
-      "Zum Schreiben Schreiben entsperren und {btn:ai.mayWrite} ankreuzen. Jeder Schreibwunsch der KI öffnet ein Fenster mit dem jetzigen Wert, dem neuen und dem Grund der KI: {btn:ai.askAllow} oder {btn:ai.askRefuse}.",
+      "{btn:ai.did} listet die letzten 20 Aufrufe. Was die KI liest, geht an ihren Anbieter.",
+      "Zum Schreiben {btn:unlock.allow} drücken und {btn:ai.mayWrite} ankreuzen. Jeder Schreibwunsch der KI öffnet ein Fenster mit dem jetzigen Wert, dem neuen und dem Grund der KI: {btn:ai.askAllow} oder {btn:ai.askRefuse}.",
       "Schreibaufträge der KI stehen unter {btn:tab.changed}, markiert {btn:log.byAi}, mit {btn:log.restore}.",
     ],
     causes: [

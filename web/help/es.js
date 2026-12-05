@@ -162,7 +162,7 @@ export default {
     intro: "Un programa de IA en este ordenador puede buscar, leer y explorar a través de modbusio, y pedir escribir.",
     steps: [
       "En {btn:tab.settings}, pulsar {btn:ai.allow}. La tarjeta muestra cómo conectar su programa de IA; {btn:ai.copy} toma el comando.",
-      "{btn:ai.did} lista cada llamada. Lo que la IA lee va a su proveedor.",
+      "{btn:ai.did} lista las últimas 20 llamadas. Lo que la IA lee va a su proveedor.",
       "Para escribir, desbloquear la escritura y marcar {btn:ai.mayWrite}. Cada escritura que pide la IA abre una ventana con el valor actual, el nuevo y el motivo de la IA: {btn:ai.askAllow} o {btn:ai.askRefuse}.",
       "Las escrituras de la IA aparecen en {btn:tab.changed}, marcadas {btn:log.byAi}, con {btn:log.restore}.",
     ],

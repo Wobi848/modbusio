@@ -52,10 +52,22 @@ test("AI may write is offered only with AI access on, and only to check while wr
   assert.doesNotMatch(off, /ai-may-write/);
   const locked = aiCardHtml({ site, unlocked: false, ai: { on: true, may_write: false, calls: [] } });
   assert.match(locked, /id="ai-may-write" disabled/);
-  assert.match(locked, /data-act="unlock"/);
+  // unlocking asks first, with the question every write asks
+  assert.match(locked, /data-act="ai-unlock-ask"/);
+  assert.doesNotMatch(locked, /data-act="unlock"/);
+  const asking = aiCardHtml({ site, unlocked: false, asking: { kind: "ai-unlock" }, ai: { on: true, may_write: false, calls: [] } });
+  assert.match(asking, /Unlock writing for this session\?/);
+  assert.match(asking, /Writing changes the plant/);
+  assert.match(asking, /data-act="unlock"/);
+  assert.match(asking, /data-act="cancel-ask"/);
   const open = aiCardHtml({ site, unlocked: true, ai: { on: true, may_write: true, calls: [] } });
   assert.match(open, /id="ai-may-write" checked>/);
-  assert.doesNotMatch(open, /data-act="unlock"/);
+  assert.doesNotMatch(open, /data-act="(ai-unlock-ask|unlock)"/);
+});
+
+test("the card is not offered where the system has no AI access (Android)", () => {
+  assert.equal(aiCardHtml({ site, info: { ai_access: false }, ai: { on: false, calls: [] } }), "");
+  assert.match(aiCardHtml({ site, info: { ai_access: true }, ai: { on: false, calls: [] } }), /class="card ai-access"/);
 });
 
 test("the status bar asks for attention while the AI asks to write", () => {

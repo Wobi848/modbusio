@@ -164,7 +164,7 @@ export default {
     intro: "An AI program on this computer can search, read and explore through modbusio, and ask to write.",
     steps: [
       "Under {btn:tab.settings}, press {btn:ai.allow}. The card shows how to connect your AI program; {btn:ai.copy} takes the command.",
-      "{btn:ai.did} lists every call. What the AI reads goes to its provider.",
+      "{btn:ai.did} lists the latest 20 calls. What the AI reads goes to its provider.",
       "For writing, unlock writing and tick {btn:ai.mayWrite}. Each write the AI asks for opens a window with the value now, the new one and the AI's reason: {btn:ai.askAllow} or {btn:ai.askRefuse}.",
       "Writes by the AI stand in {btn:tab.changed} marked {btn:log.byAi}, with {btn:log.restore}.",
     ],

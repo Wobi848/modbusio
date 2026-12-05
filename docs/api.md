@@ -31,8 +31,9 @@ translates them by code and shows `text` where it has none.
 
 ## General
 
-`GET /api/info` → `{program: "modbusio", version, serial, data_dir, problems}`. `serial` is false on
-Android; `problems` lists files that could not be read at the start.
+`GET /api/info` → `{program: "modbusio", version, serial, ai_access, data_dir, problems}`. `serial`
+and `ai_access` (whether *Settings → AI access* is offered) are false on Android; `problems` lists
+files that could not be read at the start.
 
 ## Searching
 
@@ -448,15 +449,18 @@ is one `application/json` body; a notification gets `202` with none. Methods: `i
 | `analyser_units` | `unit?` | `/api/analyser`, `/api/analyser/unit` |
 | `analyser_register` | `unit`, `area`, `address` | `/api/analyser/register` |
 | `notes` | | the notes of search, map and analyser |
-| `profiles` | `id?` | `/api/profiles` |
+| `profiles` | `id?` | `/api/profiles`, `/api/profiles/get` |
 | `journal` | | `/api/journal`, the latest 100 |
 | `write_point` | `device`, `point`, `value`, `reason` | `/api/write` after the user's *Allow* |
 | `write_raw` | `device`, `area` (`holding_register`, `coil`), `address`, `values`, `type?`, `order?`, `reason` | `/api/write-many` after the user's *Allow* |
-| `restore` | `ids` or `all`, `reason` | `/api/restore` after the user's *Allow* |
+| `restore` | `ids` or `all`, `reason`; writes of one device only | `/api/restore` after the user's *Allow* |
 
 An argument a tool does not name is refused. The writing tools are refused unless AI access and *AI
-may write* are on and writing is unlocked, checked when the call comes and again after *Allow*;
-each shows a request (above) and waits for the answer, at most 60 seconds.
+may write* are on and writing is unlocked, checked when the call comes and again right before each
+write, after *Allow* and after the old value was read again; each shows a request (above) and waits
+for the answer, at most 60 seconds. One call names one device: a `restore` of writes on several
+devices is refused. A write the device refuses, or whose old value cannot be read, answers with
+`isError: true`, `not written:` and the journal entries, and is `error` in `calls`.
 
 ## Exports
 

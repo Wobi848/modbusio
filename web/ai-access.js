@@ -5,6 +5,7 @@
 // each call, devices named by their key, modbusio's copy button, and the request window, which
 // bacnetio does not have since its AI only reads.
 
+import { unlockHtml } from "./asking.js";
 import { h } from "./html.js";
 import { currentLocale, localNumber, t } from "./i18n.js";
 import { deviceName } from "./store.js";
@@ -51,15 +52,23 @@ function callsHtml(state) {
   return `<dl class="facts ai-calls">${rows}</dl>`;
 }
 
+/** The way to unlock writing from the card, with the question every write asks first. */
+function unlockAskHtml(state) {
+  if (state.asking?.kind === "ai-unlock") return unlockHtml();
+  return `<p class="hint">${t("ai.mayWriteLocked")}</p><div class="acts"><button type="button" class="tonal" data-act="ai-unlock-ask">${t("unlock.allow")}</button></div>`;
+}
+
 /** The second switch: only with AI access on; while writing is locked, the way to unlock it. */
 function mayWriteHtml(state) {
   if (!state.ai?.on) return "";
-  const unlock = state.unlocked ? "" : `<p class="hint">${t("ai.mayWriteLocked")}</p><div class="acts"><button type="button" class="tonal" data-act="unlock">${t("unlock.allow")}</button></div>`;
+  const unlock = state.unlocked ? "" : unlockAskHtml(state);
   return `<label class="check"><input type="checkbox" id="ai-may-write"${state.ai.may_write ? " checked" : ""}${state.unlocked || state.ai.may_write ? "" : " disabled"}> ${t("ai.mayWrite")}</label>
     <p class="hint">${t("ai.mayWriteHint")}</p>${unlock}`;
 }
 
 export function aiCardHtml(state) {
+  // not on Android: no AI program on a phone talks to a local MCP server
+  if (state.info?.ai_access === false) return "";
   const on = Boolean(state.ai?.on);
   const toggle = on
     ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`

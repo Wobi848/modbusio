@@ -291,8 +291,10 @@ export const actions = {
     const session = await attempt(() => api.setSession(true));
     if (session) state.unlocked = session.unlocked;
     if (["write", "raw-write", "raw-write-many"].includes(state.asking?.kind)) state.asking.step = "value";
+    if (state.asking?.kind === "ai-unlock") state.asking = null;
     render();
   },
+  "ai-unlock-ask": () => { state.asking = { kind: "ai-unlock" }; render(); },
   lock: async () => {
     const session = await attempt(() => api.setSession(false));
     if (session) state.unlocked = session.unlocked;

@@ -93,6 +93,7 @@ async fn info_names_the_program() {
     let (status, info) = call(&app(), "GET", "/api/info", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(info["program"], "modbusio");
+    assert_eq!(info["ai_access"], true, "AI access is offered off Android");
     // built from a git checkout: the version stays a release number, the commit stands beside it
     assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
     let commit = info["commit"].as_str().expect("commit");

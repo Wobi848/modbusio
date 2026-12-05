@@ -219,6 +219,8 @@ async fn info(
         // the commit built from (build.rs); the version alone stays for comparing with releases
         "commit": env!("MODBUSIO_COMMIT"),
         "serial": cfg!(not(target_os = "android")),
+        // no AI program on a phone talks to a local MCP server (docs/concept-ai.md)
+        "ai_access": cfg!(not(target_os = "android")),
         "data_dir": state.data_dir.as_ref().map(|dir| dir.display().to_string()),
         "problems": *state.load_problems.lock().expect("problems lock"),
     }))

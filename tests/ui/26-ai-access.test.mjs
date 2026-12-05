@@ -45,7 +45,13 @@ export default {
     assert.equal(await card.locator("[data-act=ai-switch]").textContent(), "Switch AI access off");
     // the second switch waits for the unlock
     assert.ok(await page.isDisabled("#ai-may-write"), "AI may write is disabled while writing is locked");
-    await card.locator("[data-act=unlock]").click();
+    // unlocking from the card asks the same question as every write
+    await card.locator("[data-act=ai-unlock-ask]").click();
+    await page.waitForSelector(".ai-access .ask:has-text('Unlock writing for this session?')");
+    await card.locator(".ask [data-act=cancel-ask]").click();
+    await page.waitForSelector(".ai-access [data-act=ai-unlock-ask]");
+    await card.locator("[data-act=ai-unlock-ask]").click();
+    await card.locator(".ask [data-act=unlock]").click();
     await page.waitForSelector(".status .chip:has-text('Writing unlocked')");
     await page.check("#ai-may-write");
     await page.waitForSelector(".ai-access:has-text('the AI may ask to write')");
