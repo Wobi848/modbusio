@@ -86,6 +86,8 @@ const HEADERS = ["Key", "Where shown", "Keep", "English", "German"];
 const TAIL_HEADERS = ["Correction", "Comment"];
 const NO_ENGLISH_TEXT = "(the server's English message; see German)";
 const PLACEHOLDER = /\{[^{}\s]+\}|\$\d/g;
+const REPLACEMENT_CHARACTER = "\uFFFD"; // what reading a file that is not UTF-8 leaves of its letters
+const SAVE_AS_UTF8 = "save it as CSV UTF-8 (Excel: 'CSV UTF-8 (comma delimited)') and apply it again";
 
 // ---- Reading a language file -------------------------------------------------------------
 
@@ -202,6 +204,11 @@ export function whereShown(key) {
   return PREFIXES[prefix] ?? "";
 }
 
+/** The text whose placeholders a draft keeps: English, or German where only the server has English. */
+function referenceText(english, german, key) {
+  return (english.get(key) ?? german.get(key))?.value;
+}
+
 // ---- The sheet ---------------------------------------------------------------------------
 
 function csvCell(text) {
@@ -219,7 +226,7 @@ export function buildSheet(webDirectory, language) {
     const own = draft.get(key);
     if (!own) throw new Error(`${language} lacks ${key}`);
     const source = english.get(key)?.value ?? NO_ENGLISH_TEXT;
-    rows.push([key, whereShown(key), placeholdersOf(english.get(key)?.value ?? german.get(key).value).join(" "), source, german.get(key)?.value ?? "", own.value, "", ""]);
+    rows.push([key, whereShown(key), placeholdersOf(referenceText(english, german, key)).join(" "), source, german.get(key)?.value ?? "", own.value, "", ""]);
   }
   const lines = rows.map((row) => row.map(csvCell).join(DELIMITER));
   return BYTE_ORDER_MARK + lines.join("\r\n") + "\r\n";
@@ -258,6 +265,8 @@ export function parseCsv(text) {
 
 /** The corrections of a returned sheet: `{ language, corrections: [{ key, text }] }`. */
 export function readCorrections(csv) {
+  // UTF-16 (Excel's "Unicode text") read as UTF-8 is full of NUL characters.
+  if (csv.includes("\0")) throw new Error(`the sheet is not saved as UTF-8: ${SAVE_AS_UTF8}`);
   const [header, ...rows] = parseCsv(csv);
   const draftColumn = header.findIndex((name) => /^Draft \(\w+\)$/.test(name));
   const correctionColumn = header.indexOf("Correction");
@@ -271,20 +280,35 @@ export function readCorrections(csv) {
 
 /**
  * Writes the corrections of the sheet into the language files and returns how many texts changed.
- * Nothing is written when any correction is refused: an unknown key, or a placeholder dropped or added.
+ * Nothing is written when any correction is refused: an unknown key, a key corrected twice,
+ * letters lost to another encoding, or a placeholder dropped or added against the English text.
  */
 export function applySheet(webDirectory, csv) {
   const { language, corrections } = readCorrections(csv);
   if (language === SOURCE_LANGUAGE || language === GERMAN) throw new Error(`the sheet is for ${language}, which is not a draft language`);
   const entries = languageEntries(webDirectory, language);
+  const english = languageEntries(webDirectory, SOURCE_LANGUAGE);
+  const german = languageEntries(webDirectory, GERMAN);
+  const corrected = new Set();
   const refused = [];
   const changes = [];
   for (const { key, text } of corrections) {
     const entry = entries.get(key);
-    if (!entry) refused.push(`${key}: no such key in the ${language} files`);
-    else if (placeholdersOf(entry.value).join(" ") !== placeholdersOf(text).join(" ")) {
-      refused.push(`${key}: placeholders ${placeholdersOf(entry.value).join(" ") || "(none)"} must stay as they are, the correction has ${placeholdersOf(text).join(" ") || "(none)"}`);
-    } else if (text !== entry.value) changes.push({ ...entry, text });
+    if (!entry) {
+      refused.push(`${key}: no such key in the ${language} files`);
+      continue;
+    }
+    // Two changes of one string would be spliced with stale positions and break the file.
+    if (corrected.has(key)) {
+      refused.push(`${key}: corrected in more than one row`);
+      continue;
+    }
+    corrected.add(key);
+    const kept = placeholdersOf(referenceText(english, german, key) ?? entry.value).join(" ");
+    const given = placeholdersOf(text).join(" ");
+    if (text.includes(REPLACEMENT_CHARACTER)) refused.push(`${key}: the correction has unreadable letters; ${SAVE_AS_UTF8}`);
+    else if (given !== kept) refused.push(`${key}: placeholders ${kept || "(none)"} must stay as they are, the correction has ${given || "(none)"}`);
+    else if (text !== entry.value) changes.push({ ...entry, text });
   }
   if (refused.length) throw new Error(`nothing written; refused:\n${refused.join("\n")}`);
   for (const file of new Set(changes.map((change) => change.file))) {

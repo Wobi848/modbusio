@@ -3,13 +3,14 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const { applySheet, buildSheet, parseCsv, placeholdersOf, scanStrings } = await import("../../tools/review-sheet.mjs");
 
-const repositoryWeb = new URL("../../web", import.meta.url).pathname;
+const repositoryWeb = fileURLToPath(new URL("../../web", import.meta.url));
 
 /** A copy of the language and help files that a test may change. */
 function temporaryWeb() {
@@ -98,6 +99,50 @@ test("a correction that drops or adds a placeholder is refused with its key, and
       (error) => /write\.title/.test(error.message) && /write\.range/.test(error.message) && /help:find\.steps\.1/.test(error.message) && !/cancel/.test(error.message),
     );
     assert.equal(readFileSync(join(directory, "lang", "es.js"), "utf8"), before);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});
+
+test("a key corrected in two rows is refused with its name, and nothing is written", () => {
+  const directory = temporaryWeb();
+  try {
+    const before = readFileSync(join(directory, "lang", "fr.js"), "utf8");
+    const csv = sheetWith(directory, "fr", { cancel: "Abandonner" });
+    const row = csv.split("\r\n").find((line) => line.startsWith('"cancel";'));
+    assert.throws(() => applySheet(directory, `${csv}\r\n${row}`), /cancel: corrected in more than one row/);
+    assert.equal(readFileSync(join(directory, "lang", "fr.js"), "utf8"), before);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});
+
+test("a sheet saved in another encoding than UTF-8 is refused with the way to save it", () => {
+  const directory = temporaryWeb();
+  try {
+    const before = readFileSync(join(directory, "lang", "fr.js"), "utf8");
+    const csv = sheetWith(directory, "fr", { cancel: "Arrêter" });
+    // Excel's plain "CSV" writes cp1252 (latin1 for these letters), "Unicode text" writes UTF-16.
+    const asRead = (text, encoding) => Buffer.from(text, encoding).toString("utf8");
+    const cp1252 = asRead(csv.replace(/[^\x00-\xff]/g, "?"), "latin1");
+    assert.throws(() => applySheet(directory, cp1252), (error) => /cancel/.test(error.message) && /CSV UTF-8/.test(error.message));
+    const utf16 = asRead(`\ufeff${csv.replaceAll(";", "\t")}`, "utf16le");
+    assert.throws(() => applySheet(directory, utf16), /CSV UTF-8/);
+    assert.equal(readFileSync(join(directory, "lang", "fr.js"), "utf8"), before);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});
+
+test("placeholders of a correction are held against English, so it can repair a draft", () => {
+  const directory = temporaryWeb();
+  try {
+    const file = join(directory, "lang", "fr.js");
+    const source = readFileSync(file, "utf8");
+    const title = scanStrings(source).find((entry) => entry.path.join(".") === "texts.write.title");
+    writeFileSync(file, `${source.slice(0, title.start)}"Valeur"${source.slice(title.end)}`);
+    assert.throws(() => applySheet(directory, sheetWith(directory, "fr", { "write.title": "Valeur neuve" })), /write\.title/);
+    assert.equal(applySheet(directory, sheetWith(directory, "fr", { "write.title": "Valeur pour {point}" })), 1);
   } finally {
     rmSync(directory, { recursive: true });
   }

@@ -49,8 +49,10 @@ by the name of a button. The program refuses a correction that drops or adds one
   with `{btn:…}`, which the program replaces by the button's own text in your language. So correct
   the button texts first.
 
-**Return it** by saving the sheet as CSV (UTF-8, semicolon or comma) and sending it to the
-maintainer. Do not change the first row or the column order.
+**Return it** by saving the sheet as CSV in UTF-8 (semicolon or comma) and sending it to the
+maintainer. In Excel choose *Save as* → **CSV UTF-8 (comma delimited)**; the plain *CSV* and
+*Unicode text* entries lose the accented letters or the format, and the program refuses them. Do
+not change the first row or the column order, and keep one row per key.
 
 ## For the maintainer
 
@@ -71,9 +73,10 @@ maintainer. Do not change the first row or the column order.
    ```
 
    Only rows with a *Correction* are written, into the draft's own string; layout, comments and the
-   other texts of the file stay. A correction that drops or adds a placeholder, or a key that does not
-   exist, is refused with the key named, and then **nothing is written**; ask the reviewer or fix
-   the row. The tool does not check that the file is unchanged since the sheet was made: apply
+   other texts of the file stay. A correction that drops or adds a placeholder of the English text, a
+   key that does not exist or is corrected in two rows, or a correction with unreadable letters (a
+   sheet not saved as UTF-8) is refused with the key named, and then **nothing is written**; ask the
+   reviewer or fix the row. The tool does not check that the file is unchanged since the sheet was made: apply
    a sheet before anyone else edits the language.
 
 3. Read `git diff`, add the *Comment* column's remarks that need a decision, then run
