@@ -19,3 +19,19 @@ screenshot in the temp folder (`modbusio-ui-<file>.png`).
 
 A test is a module with `name`, an optional `setup(api)` and `run({ page, api, base, context,
 restart })`. Browser dialogs (`alert`, `confirm`) and errors in the page fail the test.
+
+## Pictures for the README
+
+`node tests/ui/screenshots.mjs` takes the pictures of `README.md` into `docs/screenshots/`
+(`points-` and `devices-`, each `light` and `dark`, 1440 px wide), against the simulators only, with
+a site of four named simulated devices. A maintainer reruns it before each release and looks at
+every picture: nothing cut off, values and units readable, no real address or name. It needs the
+same builds and Playwright as `run.mjs` and ImageMagick's `convert` to keep the files small:
+
+```sh
+cargo build --all-targets
+unshare -Urn bash -c 'ip link set lo up; node tests/ui/screenshots.mjs'
+```
+
+`harness.mjs` holds what both scripts share: Playwright, the simulators and a modbusio with its own
+data folder.
