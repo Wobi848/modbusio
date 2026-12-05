@@ -229,8 +229,9 @@ it runs, `end` included; `refused` names an area whose read function the device 
 01); `mapped` lists the areas asked to their end, so one of them without ranges has none; `done` of `total` addresses (four areas of 65,536) are covered, `area` is the one being
 mapped. `stopped` is `{code, text}` when the line, a gateway (exception 0A or 0B) or a device that
 never answered (three timeouts before any answer) ended it, `{code: "device_removed"}` when the
-device was taken off the site. `POST /api/map/stop` ends it after the
-request under way; `stopped_by_user` is then true and what was found stays.
+device was taken off the site while it ran. `POST /api/map/stop` ends it after the
+request under way; `stopped_by_user` is then true and what was found stays, and removing the
+device afterwards leaves `stopped` empty.
 
 ## Profiles
 
@@ -398,7 +399,7 @@ with the MBAP header, RTU frames end with the CRC), `answer_us` the time to the 
 microseconds (`null` without one), `outcome` is `{kind: "answered"}`, `{kind: "exception", code}`,
 `{kind: "timeout"}`, `{kind: "damaged"}` or `{kind: "failed", code}` (the link error's code). Only
 the device `KEY` (as `tcp:10.0.0.5:502/1`) and only what came after number `N` when given; the
-counters count everything. `started_ms` is when the server started: the numbers begin again
+counters count everything. `started_ms` is when the server started, in milliseconds since 1970: the numbers begin again
 with a restart, so a page that sees it change drops what it holds and asks again without `after`.
 `POST /api/traffic/reset` → the same, emptied: the list and the counters.
 `GET /api/traffic.pcapng?device=KEY` → request and answer frames kept, for Wireshark (as the
