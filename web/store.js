@@ -222,6 +222,39 @@ export function render() {
   drawPointer();
 }
 
+/** While the mouse button or a finger is down: since when, and what to draw once it is let go. */
+let pointer = { down: false, since: 0, waiting: null };
+
+/** The longest a press holds the drawing back: a release the page never hears of (a menu of the
+ * system, a dialog taking the focus) must not freeze a live view. */
+export const HOLD_MOST_MS = 5000;
+
+/** Follows the pointer for drawWhenReleased(); once, when the page starts. */
+export function installPointerHold() {
+  const release = () => {
+    const { waiting } = pointer;
+    pointer = { down: false, since: 0, waiting: null };
+    // after the click, which follows the release at once
+    if (waiting) setTimeout(waiting);
+  };
+  document.addEventListener("pointerdown", (event) => {
+    if (event.button === 0) pointer = { down: true, since: Date.now(), waiting: null };
+  }, true);
+  for (const type of ["pointerup", "pointercancel", "dragend"]) document.addEventListener(type, release, true);
+  window.addEventListener("blur", release);
+}
+
+/** For a redraw nobody asked for (something new arrived): not while the pointer is down, as
+ * replacing the button under it would lose the click; never held longer than HOLD_MOST_MS. */
+export function drawWhenReleased(draw, now = Date.now()) {
+  if (pointer.down && now - pointer.since < HOLD_MOST_MS) {
+    pointer.waiting = draw;
+    return;
+  }
+  pointer = { down: false, since: 0, waiting: null };
+  draw();
+}
+
 let toastTimer = null;
 /** A short message at the bottom; errors stay a little longer. */
 export function toast(text, error = false) {
