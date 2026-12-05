@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A noise byte before an RTU answer no longer turns it into a CRC error, and the delays of
+  *Direction by RTS* no longer shorten the wait for the answer.
 - A search stopped early no longer says that no unit answered or that no host is open; listening to
   a serial port for other masters keeps modbusio from sending there meanwhile; a block limit of 0 in
   a site file no longer makes the register explorer run forever.
