@@ -1,7 +1,7 @@
 // What the buttons of the explorer, the profiles and the import do.
 
 import { api } from "./api.js";
-import { t } from "./i18n.js";
+import { t, typedDecimal } from "./i18n.js";
 import { chosenRows } from "./selection-actions.js";
 import { areaShort, isBits, suggestedType } from "./point-details.js";
 import { parseStates } from "./profiles.js";
@@ -326,6 +326,7 @@ export const profileActions = {
     const asking = state.asking;
     if (writeMovedAway()) return;
     if (String(asking.value).trim() === "") { toast(t("write.empty"), true); return; }
+    asking.value = typedDecimal(asking.value);
     asking.order = state.explorer.order;
     if (!(await attempt(() => api.write({ ...rawRequest(), check: true }))) || state.asking !== asking) return;
     asking.step = "confirm";

@@ -1,5 +1,5 @@
-// *Write …* of one profile point: the question closed or the confirmation clicked twice while the
-// server answers. Without a browser: `node --test tests/web/*.test.js`.
+// *Write …* of one profile point, *Put back* and the AI's request: the question closed or the
+// confirmation clicked twice while the server answers; a decimal comma typed. Without a browser: `node --test tests/web/*.test.js`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,11 +18,19 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 const sent = [];
 globalThis.fetch = (path, options) => {
   sent.push({ path, body: options.body ? JSON.parse(options.body) : null });
-  const answer = path === "/api/write" ? { text: "5", before_text: "4" } : path === "/api/journal" ? { entries: [], standing: 0 } : { unlocked: true, points: [] };
+  const answers = {
+    "/api/write": { text: "5", before_text: "4" },
+    "/api/journal": { entries: [], standing: 0 },
+    "/api/restore": { results: [] },
+    "/api/ai-requests/answer": {},
+  };
+  const answer = answers[path] ?? { unlocked: true, points: [] };
   return new Promise((resolve) => setTimeout(() => resolve({ ok: true, text: async () => JSON.stringify(answer) }), 20));
 };
 
 const { actions } = await import("../../web/actions.js");
+const { answerAiRequest } = await import("../../web/ai-access-actions.js");
+const { typedDecimal } = await import("../../web/i18n.js");
 const { registerFrame, registerView, state } = await import("../../web/store.js");
 const empty = () => "";
 registerFrame({ side: empty, nextbar: empty, status: empty, dialog: empty });
@@ -53,4 +61,37 @@ test("closing the question while the value is checked does not fail afterwards",
   state.asking = null;
   await assert.doesNotReject(checking);
   assert.equal(state.asking, null);
+});
+
+const sentTo = (path) => sent.filter((request) => request.path === path);
+
+test("a second click on Put back all does not put back again", async () => {
+  ask("confirm");
+  state.asking = { kind: "restore", all: true };
+  await Promise.all([actions.restore(), actions.restore()]);
+  assert.equal(sentTo("/api/restore").length, 1);
+});
+
+test("a second click on Allow does not answer the AI twice", async () => {
+  sent.length = 0;
+  state.ai = { requests: [{ id: 7 }] };
+  await Promise.all([answerAiRequest(7, true), answerAiRequest(7, true)]);
+  assert.equal(sentTo("/api/ai-requests/answer").length, 1);
+  assert.deepEqual(state.ai.requests, []);
+});
+
+test("a value typed with a decimal comma is checked and written with a point", async () => {
+  ask("value");
+  state.asking.value = " 21,5 ";
+  await actions["write-check"]();
+  assert.equal(sentTo("/api/write")[0].body.value, "21.5");
+  assert.equal(state.asking.value, "21.5", "the confirmation shows what is sent");
+});
+
+test("only a number with a decimal comma changes", () => {
+  assert.equal(typedDecimal("-3,25"), "-3.25");
+  assert.equal(typedDecimal("21.5"), "21.5");
+  assert.equal(typedDecimal("0x1F"), "0x1F");
+  assert.equal(typedDecimal("On"), "On");
+  assert.equal(typedDecimal("1,2,3"), "1,2,3");
 });

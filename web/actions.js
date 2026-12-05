@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { copyText } from "./clipboard.js";
 import { showWhole } from "./chart.js";
 import { setAccent, setBackground, setTheme } from "./look.js";
-import { codeText, setLanguage, t } from "./i18n.js";
+import { codeText, setLanguage, t, typedDecimal } from "./i18n.js";
 import { attempt, deviceName, drawWhenReleased, go, pickFile, remember, render, selectDevice, selectedDevice, state, stopReadingAgain, toast } from "./store.js";
 import { profileActions } from "./profile-actions.js";
 import { portOf } from "./workspace.js";
@@ -500,6 +500,7 @@ export const actions = {
   "write-check": async () => {
     const asking = state.asking;
     if (String(asking.value).trim() === "") { toast(t("write.empty"), true); return; }
+    asking.value = typedDecimal(asking.value);
     const checked = await attempt(() => api.write({ key: selectedDevice().key, point: asking.point, value: asking.value, check: true }));
     // closed or replaced while the server checked: nothing left to confirm
     if (!checked || state.asking !== asking) return;
@@ -541,9 +542,12 @@ export const actions = {
     else render();
   },
   restore: async () => {
+    if (state.asking?.kind !== "restore") return;
     const request = state.asking.all ? { all: true } : { ids: [state.asking.id] };
-    const answer = await attempt(() => api.restore(request));
+    // cleared before sending: a second click on the confirmation cannot put back again
     state.asking = null;
+    render();
+    const answer = await attempt(() => api.restore(request));
     const failed = (answer?.results ?? []).filter((result) => result.error || result.entry?.error);
     if (answer && failed.length) toast(t("log.restoreFailed", { n: failed.length }), true);
     else if (answer) toast(t("log.restored", { n: answer.results.length }));
