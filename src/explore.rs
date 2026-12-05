@@ -45,7 +45,8 @@ pub async fn explore(
     let mut cells = Vec::new();
     let mut at = u32::from(start);
     while at < end {
-        let size = (end - at).min(u32::from(limits.most(area))) as u16;
+        // a hand-edited site file may hold a limit of 0
+        let size = (end - at).min(u32::from(limits.most(area).max(1))) as u16;
         if let Err(error) = block(
             links, target, area, at as u16, size, limits, timeout, &mut cells,
         )
