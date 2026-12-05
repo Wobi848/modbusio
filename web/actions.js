@@ -215,8 +215,11 @@ function chooseInWorkspace(choose) {
 async function writePoint() {
   const device = selectedDevice();
   const asking = state.asking;
-  const entry = await attempt(() => api.write({ key: device.key, point: asking.point, value: asking.value }));
+  if (asking?.kind !== "write" || !device) return;
+  // cleared before sending: a second click on the confirmation cannot send it again
   state.asking = null;
+  render();
+  const entry = await attempt(() => api.write({ key: device.key, point: asking.point, value: asking.value }));
   if (entry?.error) toast(t("write.refused", { reason: entry.error }), true);
   else if (entry) toast(t("write.done", { value: entry.text, before: entry.before_text ?? "–" }));
   await attempt(loadJournal);
@@ -495,10 +498,12 @@ export const actions = {
     document.getElementById("write-value")?.focus();
   },
   "write-check": async () => {
-    if (String(state.asking.value).trim() === "") { toast(t("write.empty"), true); return; }
-    const checked = await attempt(() => api.write({ key: selectedDevice().key, point: state.asking.point, value: state.asking.value, check: true }));
-    if (!checked) return;
-    state.asking.step = "confirm";
+    const asking = state.asking;
+    if (String(asking.value).trim() === "") { toast(t("write.empty"), true); return; }
+    const checked = await attempt(() => api.write({ key: selectedDevice().key, point: asking.point, value: asking.value, check: true }));
+    // closed or replaced while the server checked: nothing left to confirm
+    if (!checked || state.asking !== asking) return;
+    asking.step = "confirm";
     render();
   },
   write: () => writePoint(),
