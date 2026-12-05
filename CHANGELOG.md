@@ -49,6 +49,12 @@
 
 ### Added
 
+- *AI access* (*Settings → AI access*, off by default): an AI program on this computer (Claude
+  Desktop, Claude Code and others) uses modbusio's functions over MCP (`modbusio mcp`, or
+  `http://127.0.0.1:<port>/mcp`): search, read devices and registers, map a device, the bus analyser,
+  the notes. It may ask to write only with *AI may write* on and writing unlocked; each write waits
+  for *Allow* in the page with the old and new value and the AI's reason, is logged *by AI* and can
+  be put back. Not on Android.
 - Several raw holding registers or coils chosen next to one another in *Registers* are written in one
   request (function 16 or 15), behind the unlock, with a confirmation listing each address with its
   old and new value; each address is a line of its own in *Changed by you*. A write still under way

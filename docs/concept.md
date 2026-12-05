@@ -126,6 +126,17 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Write a point behind the unlock (checked by the server), value, confirmation | point details, action row, *Change value …* | `api.rs` (writing), `ui/03-write` |
 | Write a raw register after its own confirmation | *Registers*, *Write …* | `api.rs` (raw write) |
 | Write several raw registers or coils at once (16, 15), each address logged, a write left pending read back at the start | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (write-many, dropped request, left pending), `web/write-many`, `ui/25-write-many` |
+| AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |
+| AI access: reading tools against the simulators | `/mcp` | `mcp.rs` |
+| AI access: stdio bridge to the running modbusio | `modbusio mcp` | `mcp_bridge.rs` |
+| Switches *AI access* (kept) and *AI may write* (needs the unlock, asked with the usual question, ends with the lock); not on Android | *Settings → AI access* | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
+| The list *What the AI did* (latest 20 calls, with result) | *Settings → AI access* | `mcp.rs`, `ui/26-ai-access` |
+| An AI write refused without the permission, without the unlock, without *Allow*, after a lock while the old value is read again | `/mcp` | `mcp.rs` |
+| An AI write request with old value, new value and reason; *Allow*, *Refuse*, expiry after 60 s, AI access off | page | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
+| An AI write the device refuses is a failure to the AI and in *What the AI did* | `/mcp` | `mcp.rs` |
+| A restore by the AI: one device per request | `/mcp` | `mcp.rs` |
+| A change by the AI marked *by AI*, restorable, in the leaving check and the journal export | *Changed by you* | `mcp.rs`, `ui/26-ai-access` |
+| Help guide *AI access* | *Help* | `web/help`, `ui/11-help` |
 | Old value read and logged first, read back; log on disk | *Changed by you* | `write.rs`, `storage.rs`, `ui/03-write` |
 | Put back one or all old values, also after a restart, the confirmation naming value and place; leaving asks first | *Changed by you* | `write.rs`, `api.rs`, `ui/03-write` |
 | A write without confirmation read back: taken or not | *Changed by you* | `tests/write.rs` |
