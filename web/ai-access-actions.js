@@ -5,7 +5,7 @@
 import { api } from "./api.js";
 import { secondsLeft } from "./ai-access.js";
 import { t } from "./i18n.js";
-import { render, state, toast } from "./store.js";
+import { drawWhenReleased, render, state, toast } from "./store.js";
 
 /** Counts the switches, so an answer asked for before one does not undo it. */
 let switches = 0;
@@ -18,8 +18,8 @@ export async function loadAiAccess() {
   }
 }
 
-/** Once a tick while AI access is on: drawn anew only when something moved, since a click that
- * falls into a redraw is lost; the countdown of a request changes in place. True when the AI
+/** Once a tick while AI access is on: drawn anew only when something moved, and not under a held
+ * pointer; the countdown of a request changes in place. True when the AI
  * wrote since, so that the caller loads *Changed by you* anew. */
 export async function pollAiAccess() {
   if (!state.ai?.on) return false;
@@ -29,7 +29,7 @@ export async function pollAiAccess() {
   const changed = JSON.stringify(ai) !== JSON.stringify(state.ai);
   const written = ai.calls.length !== state.ai.calls.length && ai.calls.at(-1)?.result === "written";
   state.ai = ai;
-  if (changed) render();
+  if (changed) drawWhenReleased(render);
   const countdown = document.querySelector("[data-ai-expires]");
   if (countdown && ai.requests[0]) countdown.textContent = t("ai.askExpires", { s: secondsLeft(ai.requests[0], Date.now()) });
   return written;

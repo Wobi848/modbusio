@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { exploreRange } from "./device-map.js";
 import { runExplore } from "./profile-actions.js";
 import { t } from "./i18n.js";
-import { attempt, render, state, toast } from "./store.js";
+import { attempt, drawWhenReleased, render, state, toast } from "./store.js";
 
 /** How often the page asks for the report while a map runs. */
 const POLL_MS = 400;
@@ -51,12 +51,12 @@ async function pollMap() {
     report = await api.mapReport();
   } catch (error) {
     if (state.explorer.map) state.explorer.map = { ...state.explorer.map, lost: error.message };
-    render();
+    drawWhenReleased(render);
     setTimeout(pollMap, RETRY_MS);
     return;
   }
   state.explorer.map = report;
-  render();
+  drawWhenReleased(render);
   if (!report.finished) setTimeout(pollMap, POLL_MS);
 }
 

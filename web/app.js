@@ -11,7 +11,7 @@ import { leaveHtml } from "./leave.js";
 import { contextMenuHtml } from "./context-menu.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
 import { clickRow } from "./selection-actions.js";
-import { AREAS, OTHER_AREAS, areaOfHash, attempt, go, installPointerHold, recall, registerFrame, render, selectedDevice, state } from "./store.js";
+import { AREAS, OTHER_AREAS, areaOfHash, attempt, drawWhenReleased, go, installPointerHold, recall, registerFrame, render, selectedDevice, state } from "./store.js";
 import "./workspace.js";
 import "./explorer.js";
 import "./pages.js";
@@ -140,12 +140,12 @@ async function tick() {
   try {
     const device = selectedDevice();
     if (state.area === "workspace" && state.live && device && state.readings[device.key] && ticks % 2 === 0) {
-      await readDevice(true);
+      await readDevice(true, () => drawWhenReleased(render));
     }
     if (state.area === "watch" && state.watch.length && ticks % 2 === 0) {
       const answers = await api.values(state.watch);
       state.watchValues = Object.fromEntries(answers.map((answer) => [`${answer.key}|${answer.point}`, answer]));
-      render();
+      drawWhenReleased(render);
     }
     if ((state.area === "recording" || state.recording.running) && ticks % 2 === 0) {
       const held = state.recording;
@@ -153,18 +153,18 @@ async function tick() {
       // a button's answer that came meanwhile is newer than this one
       if (state.recording === held) {
         state.recording = latest;
-        if (state.area === "recording" ? !sameRecording(held, latest) : held.running !== latest.running) render();
+        if (state.area === "recording" ? !sameRecording(held, latest) : held.running !== latest.running) drawWhenReleased(render);
       }
     }
     if (state.area === "analyser" || state.analyser.heard?.running) await pollAnalyser();
     if (state.area === "settings") await pollTraffic();
     if (await pollAiAccess()) {
       await loadJournal();
-      render();
+      drawWhenReleased(render);
     }
     if (state.capture.running && ticks % 2 === 0) {
       state.capture = await api.capture();
-      render();
+      drawWhenReleased(render);
     }
   } catch {
     // the next tick tries again; a stopped modbusio shows in the actions' messages
