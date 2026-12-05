@@ -47,6 +47,7 @@ export function outcomeText(outcome) {
     }
     case "timeout": return codeText("timeout");
     case "damaged": return codeText("damaged");
+    case "cancelled": return t("tr.cancelled");
     default: return codeText(outcome.code);
   }
 }

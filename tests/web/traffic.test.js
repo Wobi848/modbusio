@@ -41,6 +41,7 @@ test("every way an exchange can end is said in words", () => {
   assert.equal(outcomeText({ kind: "timeout" }), "no answer");
   assert.equal(outcomeText({ kind: "damaged" }), "damaged answer");
   assert.equal(outcomeText({ kind: "failed", code: "closed" }), "connection closed");
+  assert.equal(outcomeText({ kind: "cancelled" }), "Cancelled");
 });
 
 test("a Modbus TCP frame is named by the MBAP header's parts, an RTU frame by unit, function, data and CRC", () => {

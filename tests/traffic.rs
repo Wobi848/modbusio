@@ -92,6 +92,69 @@ async fn a_silent_device_leaves_a_request_without_answer_and_a_timeout() {
 }
 
 #[tokio::test]
+async fn an_exchange_dropped_after_its_request_went_out_is_kept_as_cancelled() {
+    let (links, capture) = links();
+    let address = common::gateway_without_answer().await;
+    let target = common::target(Endpoint::RtuOverTcp(address), 1);
+    // the caller gives up long before the link's own wait ends
+    tokio::time::timeout(
+        Duration::from_millis(150),
+        links.exchange(&target, &read(0), Duration::from_secs(10)),
+    )
+    .await
+    .expect_err("the caller's timeout ends first");
+    let kept = capture.traffic.exchanges(None, None);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].outcome, Outcome::Cancelled);
+    assert!(!kept[0].request.is_empty());
+    assert!(kept[0].answer.is_empty());
+    assert!(kept[0].cancelled_time.is_some());
+    let counters = capture.traffic.counters();
+    assert_eq!(counters.requests, 1);
+    assert_eq!(counters.timeouts, 0);
+}
+
+#[tokio::test]
+async fn a_modbus_tcp_exchange_dropped_after_its_request_went_out_is_kept_as_cancelled() {
+    let (links, capture) = links();
+    let address = common::gateway_without_answer().await;
+    let target = common::target(Endpoint::Tcp(address), 1);
+    tokio::time::timeout(
+        Duration::from_millis(150),
+        links.exchange(&target, &read(0), Duration::from_secs(10)),
+    )
+    .await
+    .expect_err("the caller's timeout ends first");
+    let kept = capture.traffic.exchanges(None, None);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].outcome, Outcome::Cancelled);
+    assert!(!kept[0].request.is_empty());
+}
+
+#[tokio::test]
+async fn an_exchange_dropped_before_anything_was_sent_is_not_kept() {
+    let (links, capture) = links();
+    let address = common::gateway_without_answer().await;
+    let target = common::target(Endpoint::RtuOverTcp(address), 1);
+    // never polled, so nothing went out
+    drop(links.exchange(&target, &read(0), WAIT));
+    assert!(capture.traffic.exchanges(None, None).is_empty());
+    assert_eq!(capture.traffic.counters().requests, 0);
+}
+
+#[tokio::test]
+async fn a_finished_exchange_is_not_kept_twice() {
+    let (links, capture) = links();
+    let address = common::gateway().await;
+    let target = common::target(Endpoint::Tcp(address), 2);
+    links
+        .exchange(&target, &read(100), WAIT)
+        .await
+        .expect("read");
+    assert_eq!(capture.traffic.exchanges(None, None).len(), 1);
+}
+
+#[tokio::test]
 async fn a_device_filter_and_reset_work_on_what_is_kept() {
     let (links, capture) = links();
     let address = common::gateway().await;
