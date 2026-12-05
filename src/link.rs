@@ -285,7 +285,7 @@ impl Link {
         };
         let result = match self.io {
             Io::Tcp { .. } => self.exchange_tcp(unit, &pdu, request, deadline).await,
-            Io::Rtu(_) => self.exchange_rtu(unit, &pdu, request, deadline).await,
+            Io::Rtu(_) => self.exchange_rtu(unit, &pdu, request, timeout).await,
         };
         self.last_activity = Instant::now();
         self.keep_traffic(unit, pdu[0], &result);
@@ -355,7 +355,7 @@ impl Link {
         unit: u8,
         pdu: &[u8],
         request: &Request,
-        deadline: Instant,
+        timeout: Duration,
     ) -> Result<Response, LinkError> {
         let frame = rtu::frame(unit, pdu);
         let quiet_until = self.last_activity + self.gap;
@@ -370,6 +370,9 @@ impl Link {
         send_frame(stream, &frame, self.direction)
             .await
             .map_err(io_error)?;
+        // the wait for the answer starts once the request has left (Serial Line 2.4.1): the
+        // pause before it and the delays of a line driven by RTS take nothing from it
+        let deadline = Instant::now() + timeout;
         let mut buffer: Vec<u8> = Vec::new();
         let mut skipped = 0;
         // the bytes thrown away, kept for the own traffic: a wrong speed or parity shows as these
@@ -390,10 +393,14 @@ impl Link {
                     undecided = !waited_out && frame.starts_with(&buffer);
                 }
             }
-            let received = if undecided {
-                rtu::Received::Incomplete
-            } else {
-                rtu::parse_answer(&buffer)
+            let received = match rtu::parse_answer(&buffer) {
+                _ if undecided => rtu::Received::Incomplete,
+                // a damaged frame not of this unit: noise before the answer, such as the 00 or FF
+                // a transceiver puts on the line as it switches; the answer may follow it
+                rtu::Received::BadCrc { .. } if buffer[0] != unit => {
+                    rtu::Received::Garbage("noise".into())
+                }
+                received => received,
             };
             match received {
                 rtu::Received::Incomplete => {}
@@ -709,6 +716,55 @@ mod tests {
         .await;
         assert!(cut.is_err(), "the send was cut short");
         assert_eq!(noted(&events), ["rts up", "rts down"]);
+    }
+
+    impl ByteStream for tokio::io::DuplexStream {}
+
+    #[tokio::test]
+    async fn the_delay_before_sending_does_not_shorten_the_wait_for_the_answer() {
+        let (ours, mut device) = tokio::io::duplex(512);
+        let request = Request::Read {
+            area: crate::protocol::Area::HoldingRegister,
+            address: 0,
+            count: 1,
+        };
+        // the device answers 300 ms after the request has come in
+        tokio::spawn(async move {
+            let mut received = [0u8; 8];
+            device.read_exact(&mut received).await.expect("the request");
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            let answer = rtu::frame(1, &[0x03, 0x02, 0x12, 0x34]);
+            device.write_all(&answer).await.expect("the answer");
+            device
+        });
+        let mut link = Link {
+            endpoint: Endpoint::Serial(crate::endpoint::SerialSettings {
+                port: "test".into(),
+                baud: 9600,
+                parity: crate::endpoint::Parity::Even,
+                stop_bits: 1,
+            }),
+            io: Io::Rtu(Box::new(ours)),
+            transaction: 0,
+            capture: Arc::default(),
+            gap: Duration::ZERO,
+            opened: Instant::now(),
+            last_activity: Instant::now(),
+            addresses: None,
+            echoes: None,
+            pending: Pending::default(),
+            direction: Some(RtsSend {
+                rts: RtsDirection {
+                    before_ms: 300,
+                    after_ms: 0,
+                },
+                baud: 9600,
+            }),
+        };
+        // the delay before sending and the answer take longer than the wait together: the answer
+        // still counts, as it came in time after the request had left
+        let answer = link.exchange(1, &request, Duration::from_millis(500)).await;
+        assert_eq!(answer, Ok(Response::Registers(vec![0x1234])));
     }
 
     #[tokio::test]
