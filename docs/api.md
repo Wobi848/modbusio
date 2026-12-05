@@ -103,7 +103,8 @@ are the gateways a search found; `units_searched` is false until every unit behi
 (`POST /api/scan/gateways`, or `POST /api/scan/units` with its `tcp:` line). `limits` is what modbusio learnt: `{most_registers,
 most_bits, no_holes, single_register_write}`. `server_id` is what Report Server ID (0x11) told in
 one line: the server ID and the additional data, each as text where printable and longer than one byte, else hex
-(`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02.
+(`07 · FU-7 3.04`); a search asks it of a device that refuses 43/14 with exception 01 or 02, and only then: a device
+that does not answer 43/14 at all (timeout) is not asked Report Server ID.
 
 `POST /api/site/rename` `{name}` → the site.
 
@@ -389,7 +390,7 @@ What modbusio itself sent and what came back, kept always (not only while a capt
 last 2000 exchanges in memory, and counters since the last reset.
 
 `GET /api/traffic?device=KEY&after=N` → `{counters: {requests, answers, exceptions, timeouts,
-damaged}, kept, exchanges}`. `answers` are valid answers; an exception counts as an exception
+damaged}, kept, started_ms, exchanges}`. `answers` are valid answers; an exception counts as an exception
 only; `damaged` are answers that came back wrong (CRC, wrong speed or parity). `exchanges`, oldest
 first, each `{number, at_ms, device, unit, function, rtu, request, answer, answer_us, outcome}`:
 `request` and `answer` are the frames as hex (`""` when no answer came; Modbus TCP frames start
@@ -397,7 +398,8 @@ with the MBAP header, RTU frames end with the CRC), `answer_us` the time to the 
 microseconds (`null` without one), `outcome` is `{kind: "answered"}`, `{kind: "exception", code}`,
 `{kind: "timeout"}`, `{kind: "damaged"}` or `{kind: "failed", code}` (the link error's code). Only
 the device `KEY` (as `tcp:10.0.0.5:502/1`) and only what came after number `N` when given; the
-counters count everything.
+counters count everything. `started_ms` is when the server started: the numbers begin again
+with a restart, so a page that sees it change drops what it holds and asks again without `after`.
 `POST /api/traffic/reset` → the same, emptied: the list and the counters.
 `GET /api/traffic.pcapng?device=KEY` → request and answer frames kept, for Wireshark (as the
 capture below); `409` when there are none.

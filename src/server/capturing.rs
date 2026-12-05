@@ -95,6 +95,7 @@ pub async fn own(State(state): State<Shared>, Query(query): Query<Own>) -> Json<
             "damaged": counters.damaged,
         },
         "kept": crate::traffic::KEPT,
+        "started_ms": traffic.started_ms(),
         "exchanges": exchanges.iter().map(exchange_json).collect::<Vec<_>>(),
     }))
 }
