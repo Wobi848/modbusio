@@ -9,8 +9,6 @@
   question when closed with *Cancel* or by starting a search.
 - A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
   search and map progress) when it redraws while the mouse button or a finger is down.
-- A click is no longer lost in any live view (points read live, watch list, recording, own traffic,
-  search and map progress) when it redraws while the mouse button or a finger is down.
 - Escape closes one layer at a time (also the question in the search settings) and leaves the AI's
   write request and what lies beneath it alone; the data of a chosen device stay on screen when the
   window gets narrower or wider.
