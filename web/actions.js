@@ -30,6 +30,7 @@ import { chooseRow, clearChoice, selectionActions } from "./selection-actions.js
 import { chosenGateways } from "./gateway-units.js";
 import { chosenIds } from "./choice.js";
 import { isRecorded, isWatched, setRecorded, setWatched } from "./watch-record.js";
+import { standingOfSet } from "./journal-sets.js";
 
 export async function loadSite() {
   const [site, sites, profiles] = await Promise.all([api.site(), api.sites(), api.profiles()]);
@@ -565,6 +566,11 @@ export const actions = {
     state.asking = { kind: "restore", id: Number(element.dataset.id) };
     render();
   },
+  "ask-restore-set": async (element) => {
+    await refreshSession();
+    state.asking = { kind: "restore", group: Number(element.dataset.group) };
+    render();
+  },
   "ask-restore-all": async () => {
     await refreshSession();
     state.asking = { kind: "restore", all: true };
@@ -573,7 +579,8 @@ export const actions = {
   },
   restore: async () => {
     if (state.asking?.kind !== "restore") return;
-    const request = state.asking.all ? { all: true } : { ids: [state.asking.id] };
+    const { all, group, id } = state.asking;
+    const request = all ? { all: true } : group ? { ids: standingOfSet(state.journal.entries, group).map((entry) => entry.id) } : { ids: [id] };
     // cleared before sending: a second click on the confirmation cannot put back again
     state.asking = null;
     render();

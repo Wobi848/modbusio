@@ -46,7 +46,7 @@ function pointItems() {
   const points = () => chosenRows("points");
   const allOn = (isOn) => () => points().length > 0 && points().every((point) => isOn(state.selected, point.name));
   return [
-    { label: t("ctx.changeValue"), hint: "F2", disabled: () => !canChangeValue(), run: changeValue },
+    { label: t(chosenIds(state, "points").length > 1 ? "many.changeChosen" : "ctx.changeValue"), hint: "F2", disabled: () => !canChangeValue(), run: changeValue },
     SEPARATOR,
     { label: t("pt.watch"), checked: allOn(isWatched), run: watchChosen },
     { label: t("pt.record"), checked: allOn(isRecorded), run: recordChosen },
@@ -66,8 +66,10 @@ function deviceItems(keys) {
   const open = () => actions["select-device"]({ dataset: { key: keys[0] } });
   const gateways = chosenGateways(state.site, keys).length;
   const behindGateways = gateways ? [{ label: t("gw.searchChosen", { n: gateways }), disabled: () => !state.scan.finished, run: () => actions["gateway-units"]({ dataset: { which: "chosen" } }) }, SEPARATOR] : [];
+  const onDevices = one ? [] : [{ label: t("many.onDevices"), hint: "F2", disabled: () => !canChangeValue(), run: changeValue }, SEPARATOR];
   return [
     ...behindGateways,
+    ...onDevices,
     { label: t("ctx.open"), hint: "Enter", disabled: () => !one || !device(), run: open },
     { label: t("pts.readAgain"), disabled: () => !one || !device()?.profile, run: () => { open(); return readDevice(); } },
     SEPARATOR,

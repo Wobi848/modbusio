@@ -5,7 +5,7 @@
 
 import { unlockHtml } from "./asking.js";
 import { h } from "./html.js";
-import { counted, errorText, localNumber, t } from "./i18n.js";
+import { counted, currentLocale, errorText, localNumber, t } from "./i18n.js";
 import { deviceName } from "./store.js";
 
 /** The most points of one set (`write_points::MOST_POINTS`). */
@@ -49,6 +49,17 @@ export function splitChecked(checked) {
   return { go, out };
 }
 
+/** The chosen devices that take part in *Change a point on these devices …*: those of the first
+ * chosen device's profile; the others with why they are left out. */
+export function devicesOfOneProfile(devices, keys) {
+  const chosen = keys.map((key) => devices.find((device) => device.key === key)).filter(Boolean);
+  const profile = chosen.find((device) => device.profile)?.profile ?? null;
+  const taking = chosen.filter((device) => profile && device.profile === profile).map((device) => device.key);
+  const leftOut = chosen.filter((device) => !profile || device.profile !== profile)
+    .map((device) => ({ key: device.key, reason: device.profile ? "many.otherProfile" : "many.noProfile" }));
+  return { profile, keys: taking, leftOut };
+}
+
 /** Whether a device of the set is on a serial line, directly, over RTU over TCP, or behind a gateway. */
 export function onSerialLine(site, keys) {
   const gateways = new Set((site.gateways ?? []).map((gateway) => gateway.address));
@@ -65,6 +76,9 @@ export function tally(run) {
   const count = (...states) => run.rows.filter((row) => states.includes(row.state)).length;
   return { done: run.rows.filter((row) => !["waiting", "writing"].includes(row.state)).length, written: count("written", "kept"), refused: count("refused"), notSent: count("not_sent", "not_tried") };
 }
+
+/** How far a running set is, for its head and the status bar. */
+export const setProgressText = (run) => t("many.progress", { done: tally(run).done, n: run.rows.length });
 
 /** The ids of the set's writes that stand, to put back as one. */
 export const standingIds = (run) => run.rows.filter((row) => ["written", "kept"].includes(row.state) && row.entry).map((row) => row.entry.id);
@@ -84,6 +98,9 @@ function formHtml(state, change) {
       <label class="check"><input type="radio" name="many-mode" data-many-mode="all"${change.all ? " checked" : ""}> ${t("many.forAll")}</label>
       ${change.all ? `<input id="many-all" class="mono" data-many-all value="${h(change.allValue)}" autocomplete="off" aria-label="${h(t("many.forAll"))}">${unit}` : ""}
       <label class="check"><input type="radio" name="many-mode" data-many-mode="each"${change.all ? "" : " checked"}> ${t("many.each")}</label></div>` : "";
+  // one point on several devices: which point of the profile, and the devices left out
+  const pointChoice = change.points ? `<div class="many-modes"><label class="form-field inline">${t("many.point")}<select id="many-point" data-many-point>${change.points.map((name) => `<option${name === change.point ? " selected" : ""}>${h(name)}</option>`).join("")}</select></label></div>` : "";
+  const leftOut = (change.leftOut ?? []).map((row) => `<div class="row mmany missing"><span class="cut">${h(nameOf(state, row.key))}</span><span class="name">–</span><span class="num">–</span><span>–</span><span class="hint">${t(row.reason)}</span></div>`).join("");
   const rows = change.rows.map((row, index) => {
     const unit = row.unit ? ` ${h(row.unit)}` : "";
     const field = !row.writable ? "–"
@@ -94,14 +111,15 @@ function formHtml(state, change) {
   const go = state.unlocked
     ? `<button type="button" data-act="many-check"${writable.length ? "" : " disabled"}>${t("many.check")}</button><button type="button" class="quiet" data-act="many-close">${t("cancel")}</button>`
     : "";
-  return `<div class="many-head"><h2>${counted("many.title", writable.length)}</h2></div>${modes}
-    <div class="rows"><div class="row mmany head"><span>${t("col.device")}</span><span>${t("col.name")}</span><span class="num">${t("many.colNow")}</span><span>${t("many.colNew")}</span><span></span></div>${rows}</div>
+  const profile = change.profileName ? `<span class="hint">${h(t("many.profileOf", { name: change.profileName }))}</span>` : "";
+  return `<div class="many-head"><h2>${counted("many.title", writable.length)}</h2>${profile}</div>${pointChoice}${modes}
+    <div class="rows"><div class="row mmany head"><span>${t("col.device")}</span><span>${t("col.name")}</span><span class="num">${t("many.colNow")}</span><span>${t("many.colNew")}</span><span></span></div>${rows}${leftOut}</div>
     ${state.unlocked ? `<div class="actions">${go}</div>` : unlockHtml("many-close")}`;
 }
 
 function confirmHtml(state, change) {
   const { go, out } = splitChecked(change.checked);
-  const time = change.readAt ? change.readAt.toLocaleTimeString() : "";
+  const time = change.readAt ? change.readAt.toLocaleTimeString(currentLocale(), { timeStyle: "medium" }) : "";
   const rows = go.map((row) => `<div class="row mmany"><span class="cut">${h(nameOf(state, row.key))}</span><span class="name">${h(row.point)}</span><span class="num">${h(localNumber(row.before_text))}</span><span class="num many-new">${h(localNumber(row.text))}</span><span></span></div>`).join("");
   const left = out.map((row) => `<div class="row mmany missing"><span class="cut">${h(nameOf(state, row.key))}</span><span class="name">${h(row.point)}</span><span class="num">${h(row.before_text ? localNumber(row.before_text) : "–")}</span><span class="num">–</span><span class="hint">${row.holds ? t("many.holds") : h(t("many.notRead", { reason: errorText(row.error) }))}</span></div>`).join("");
   const table = `<div class="rows"><div class="row mmany head"><span>${t("col.device")}</span><span>${t("col.name")}</span><span class="num">${t("many.colOld", { time })}</span><span class="num">${t("many.colNew")}</span><span></span></div>${rows}${left}</div>`;
@@ -110,7 +128,7 @@ function confirmHtml(state, change) {
   }
   const serial = onSerialLine(state.site, go.map((row) => row.key)) ? `<span class="hint">${t("many.serial")}</span>` : "";
   const question = `<div class="ask" role="group"><b>${counted("many.confirmTitle", go.length)}</b><span>${t("many.confirmWhy")}</span>${serial}
-    <div class="actions"><button type="button" data-act="many-write">${t("many.write")}</button><button type="button" class="quiet" data-act="many-back">${t("many.back")}</button></div></div>`;
+    <div class="actions"><button type="button" data-act="many-write"${change.sending ? " disabled" : ""}>${t("many.write")}</button><button type="button" class="quiet" data-act="many-back">${t("many.back")}</button></div></div>`;
   return `${table}${question}`;
 }
 
@@ -133,7 +151,7 @@ function runHtml(state, change) {
   const table = `<div class="rows"><div class="row mmany head"><span>${t("col.device")}</span><span>${t("col.name")}</span><span class="num">${t("many.colNew")}</span><span>${t("many.colResult")}</span><span></span></div>${rows}</div>`;
   if (run.running) {
     const stop = run.stopping ? `<span class="hint">${t("many.stopping")}</span>` : `<button type="button" class="tonal" data-act="many-stop">${t("many.stop")}</button>`;
-    return `<div class="many-head"><h2>${t("many.progress", { done: counts.done, n: run.rows.length })}</h2>${stop}</div>${table}`;
+    return `<div class="many-head"><h2>${setProgressText(run)}</h2>${stop}</div>${table}`;
   }
   const standing = standingIds(run).length;
   const back = change.puttingBack
@@ -147,5 +165,6 @@ function runHtml(state, change) {
 export function changeManyHtml(state) {
   const change = state.changeMany;
   const body = change.run ? runHtml(state, change) : change.checked ? confirmHtml(state, change) : formHtml(state, change);
-  return `<section class="change-many" data-keep="change-many">${body}</section>`;
+  // started from a device's points: its name in every row would only repeat the title
+  return `<section class="change-many${["watch", "devices"].includes(change.place) ? "" : " one-device"}" data-keep="change-many">${body}</section>`;
 }

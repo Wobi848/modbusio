@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { changeManyHtml, changeRows, onSerialLine, resultText, sameKind, splitChecked, standingIds, tally, writableRows, writesOf } = await import("../../web/change-many.js");
+const { changeManyHtml, changeRows, devicesOfOneProfile, onSerialLine, resultText, sameKind, splitChecked, standingIds, tally, writableRows, writesOf } = await import("../../web/change-many.js");
 
 const answer = (value, unit = "Hz", writable = true, type = "u16") => ({ writable, unit, type, reading: { value, text: `${value} ${unit}` } });
 const chosen = [
@@ -117,4 +117,42 @@ test("the confirmation names old and new value; a run shows Stop, its end Put ba
   const ended = changeManyHtml(state({ rows: [], run, puttingBack: false }));
   assert.match(ended, /data-act="many-put-back"/);
   assert.match(changeManyHtml(state({ rows: [], run, puttingBack: true })), /Put back 2 points to their old values\?/);
+});
+
+test("one point on several devices: those of the first chosen device's profile take part, the others are named", () => {
+  const devices = [
+    { key: "a", profile: null },
+    { key: "b", profile: "rc200" },
+    { key: "c", profile: "rc200" },
+    { key: "d", profile: "fu7" },
+  ];
+  assert.deepEqual(devicesOfOneProfile(devices, ["a", "b", "c", "d", "gateway:10.0.0.9:502"]), {
+    profile: "rc200",
+    keys: ["b", "c"],
+    leftOut: [{ key: "a", reason: "many.noProfile" }, { key: "d", reason: "many.otherProfile" }],
+  });
+  assert.equal(devicesOfOneProfile(devices, ["a"]).profile, null);
+});
+
+test("the form of one point on several devices offers the profile's writable points and names those left out", () => {
+  const rows = changeRows([{ key: "b", point: "Comfort", answer: answer(21, "°C") }, { key: "c", point: "Comfort", answer: answer(22, "°C") }]);
+  const html = changeManyHtml(state({ place: "devices", profileName: "RC200", points: ["Comfort", "Eco"], point: "Comfort", leftOut: [{ key: "d", reason: "many.otherProfile" }], rows, all: true, allValue: "" }));
+  assert.match(html, /profile RC200/);
+  assert.match(html, /<option selected>Comfort<\/option><option>Eco<\/option>/);
+  assert.match(html, /another profile: left out/);
+  assert.match(html, /id="many-all"/);
+});
+
+const { setsOf, standingOfSet } = await import("../../web/journal-sets.js");
+
+test("Changed by you: a set's lines stand together, a line of no set alone", () => {
+  const entries = [
+    { id: 1 },
+    { id: 2, group: 7, standing: true },
+    { id: 3, group: 7, standing: false },
+    { id: 4, group: 9, standing: true },
+    { id: 5 },
+  ];
+  assert.deepEqual(setsOf(entries).map((part) => [part.group, part.entries.map((entry) => entry.id)]), [[null, [1]], [7, [2, 3]], [9, [4]], [null, [5]]]);
+  assert.deepEqual(standingOfSet(entries, 7).map((entry) => entry.id), [2]);
 });

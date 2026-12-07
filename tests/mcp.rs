@@ -833,3 +833,34 @@ async fn a_request_not_answered_expires_after_60_seconds_and_nothing_is_sent() {
     assert_eq!(writes_sent(&app).await, 0);
     assert_eq!(set_frequency(&app, &key).await, "25 Hz");
 }
+
+#[tokio::test]
+async fn while_a_change_of_several_points_runs_the_ai_is_refused_before_anyone_is_asked() {
+    let app = app();
+    let (slow, delay) = slowed(common::gateway().await).await;
+    let key = drive_at(&app, slow).await;
+    allow_writing(&app).await;
+    let writes = json!([{ "key": key, "point": "Set frequency", "value": "31" }]);
+    let (status, checked) = post(
+        &app,
+        "/api/write-points",
+        json!({ "writes": writes, "check": true }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{checked}");
+    // from now on each answer waits: the set runs long enough to ask the AI's tool meanwhile
+    delay.store(800, Ordering::SeqCst);
+    let before = checked["rows"][0]["before"].clone();
+    let writes = json!([{ "key": key, "point": "Set frequency", "value": "31", "before": before }]);
+    let (status, run) = post(&app, "/api/write-points", json!({ "writes": writes })).await;
+    assert_eq!(status, StatusCode::OK, "{run}");
+    let write = json!({ "device": key, "point": "Set frequency", "value": "30", "reason": "test" });
+    let refusal = refused(&app, "write_point", write).await;
+    assert!(
+        refusal.contains("a change of several points is under way"),
+        "{refusal}"
+    );
+    let (_, ai) = call(&app, "GET", "/api/ai-access", None).await;
+    assert_eq!(ai["requests"], json!([]), "nobody was asked");
+    delay.store(0, Ordering::SeqCst);
+}

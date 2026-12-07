@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::ai_requests::{Answer, EXPIRED, PlaceView};
 use super::mcp_tools::{Failure, Tool, parsed};
 use super::writing::{self, Prepared};
-use super::{Shared, views::registers_text};
+use super::{Shared, views::registers_text, write_points};
 use crate::links::ANSWER_TIMEOUT;
 use crate::write;
 
@@ -22,6 +22,8 @@ const CHANGED: &str =
 pub async fn call(state: &Shared, tool: Tool, arguments: &Value) -> Result<Value, Failure> {
     let reason = reason(arguments)?;
     permitted(state)?;
+    // refused before the user is asked: a request allowed during a set would wait for nothing
+    write_points::require_no_set(state)?;
     let mut prepared = prepare(state, tool, arguments)?;
     if prepared.is_empty() {
         // only a restore prepares nothing: no request to allow nothing

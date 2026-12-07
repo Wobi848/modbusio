@@ -20,11 +20,17 @@
   (on even with the page closed), with *Stop*, a result per point and *Put back the set*. Every
   write is logged as before and names its set in the new column *Set* of the log's CSV and Excel.
   New `/api/write-points`. *Remove chosen* takes several rows off the list.
+- Several points of one device are changed at once the same way: *Change chosen …* in the details
+  of *N chosen*, in the context menu and on F2. While a set runs, the status bar shows how far it is.
+- Several devices chosen in the device list: *Change a point on these devices …* changes one point
+  of their profile on each; devices of another profile or none are named as left out.
+- *Changed by you*: the lines of a set stand together under *Set of N points* with *Put back the
+  set …*. Leaving the site while a set runs asks: *Stop and leave* or *Stay*.
 
 ### Changed
 
 - While a change of several points runs, other writes (also the AI's and *Put back*) are refused
-  with the reason.
+  with the reason; the AI's before you are asked to allow them.
 - Coils and discrete inputs in *Registers* and the bus analyser no longer show hex, text and 32-bit
   readings, which mean nothing for a bit; the details of a bit show on or off.
 - For an AI, `explore_registers` gives addresses that read 0 (with the next one 0 too) as ranges in
@@ -32,6 +38,7 @@
 
 ### Fixed
 
+- On a phone, status bar chips that do not fit scroll sideways instead of being cut off.
 - After 20 calls of the AI, the page no longer missed a write of the AI and loads *Changed by you*
   anew.
 
