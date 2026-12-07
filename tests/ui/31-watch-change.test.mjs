@@ -33,14 +33,15 @@ export default {
     await page.click("[data-act=write-check]");
     await page.waitForSelector(".toast:has-text('70 is outside')");
     assert.equal(await page.locator("[data-act=write]").count(), 0, "no confirmation for a value refused");
-    await page.fill("#write-value", "30");
+    await page.fill("#write-value", "33");
     await page.keyboard.press("Enter");
-    await page.waitForSelector(".watch-ask .ask b:has-text('Write 30 to Set frequency?')");
+    await page.waitForSelector(".watch-ask .ask b:has-text('Write 33 to Set frequency?')");
     // the list goes on reading meanwhile; the question stays
     await page.waitForTimeout(2500);
     await page.click(".watch-ask [data-act=write]");
-    await page.waitForSelector(".toast:has-text('Written: 30 Hz (was 25 Hz)')");
-    await page.waitForSelector(`${set}:has-text('30 Hz')`);
+    // the simulator is shared with the other tests: the old value is whatever they left
+    await page.waitForSelector(".toast:has-text('Written: 33 Hz (was ')");
+    await page.waitForSelector(`${set}:has-text('33 Hz')`);
     assert.equal(await page.locator(".watch-ask").count(), 0, "the question closes after the write");
     await page.waitForSelector(".status .chip:has-text('1 changed by you')");
     // Cancel closes the question without writing
