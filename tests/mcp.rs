@@ -273,6 +273,8 @@ async fn every_tool_is_listed_and_refused_while_ai_access_is_off() {
             "analyser_register",
             "notes",
             "profiles",
+            "save_profile",
+            "use_profile",
             "journal",
             "write_point",
             "write_raw",
@@ -336,6 +338,81 @@ async fn the_reading_tools_answer_from_the_simulated_devices() {
     assert_eq!(calls[0]["result"], "answered");
     assert_eq!(calls[2]["device"], key.as_str());
     assert_eq!(calls.last().expect("a call")["result"], "error");
+}
+
+#[tokio::test]
+async fn the_ai_makes_a_profile_gives_it_to_a_device_and_reads_by_it() {
+    let app = app();
+    let key = drive(&app).await;
+    switch(&app, json!({ "on": true })).await;
+    let point = json!({ "name": "Frequency", "area": "holding_register", "address": 1,
+        "type": "u16", "factor": 0.01, "unit": "Hz" });
+    let saved = read(
+        &app,
+        "save_profile",
+        json!({ "profile": { "id": "", "name": "Drive by AI", "points": [point] } }),
+    )
+    .await;
+    let id = saved["id"].as_str().expect("an id").to_string();
+    assert_eq!(saved["origin"], "ai");
+    let site = read(
+        &app,
+        "use_profile",
+        json!({ "device": key, "profile": id, "name": "Pump drive" }),
+    )
+    .await;
+    assert_eq!(site["devices"][0]["profile"], id.as_str());
+    assert_eq!(site["devices"][0]["name"], "Pump drive");
+    let points = read(&app, "read_device", json!({ "device": key })).await;
+    assert_eq!(points["points"][0]["reading"]["text"], "25 Hz", "{points}");
+    // its own profile it may change; one the user made it may not
+    let renamed = json!({ "profile": { "id": id, "name": "Drive", "points": [point] } });
+    assert_eq!(read(&app, "save_profile", renamed).await["name"], "Drive");
+    let users = json!({ "profile": { "id": "fu-7", "name": "Mine now", "points": [] } });
+    let refusal = refused(&app, "save_profile", users).await;
+    assert!(refusal.contains("made by the user"), "{refusal}");
+    let profile = read(&app, "profiles", json!({ "id": "fu-7" })).await;
+    assert_eq!(
+        profile["points"].as_array().map(Vec::len),
+        Some(2),
+        "unchanged"
+    );
+    // a point that cannot be is refused as in the page
+    let wrong = json!({ "name": "x", "area": "coil", "address": 0, "type": "f32" });
+    let refusal = refused(
+        &app,
+        "save_profile",
+        json!({ "profile": { "id": "", "name": "Wrong", "points": [wrong] } }),
+    )
+    .await;
+    assert!(!refusal.is_empty());
+    // only the site's devices
+    let elsewhere = json!({ "device": "tcp:127.0.0.1:1/1", "profile": id });
+    assert!(
+        refused(&app, "use_profile", elsewhere)
+            .await
+            .contains("no device")
+    );
+}
+
+#[tokio::test]
+async fn a_bit_area_explored_comes_without_word_readings_and_zeros_as_ranges() {
+    let app = app();
+    let key = drive(&app).await;
+    switch(&app, json!({ "on": true })).await;
+    let explored = read(
+        &app,
+        "explore_registers",
+        json!({ "device": key, "area": "coil", "start": 0, "count": 8 }),
+    )
+    .await;
+    let rows = explored["rows"].as_array().expect("rows");
+    assert!(
+        rows.iter()
+            .all(|row| row["pairs"] == json!([]) && row["hex"].is_null()),
+        "{explored}"
+    );
+    assert!(explored["zeros"].is_array(), "{explored}");
 }
 
 #[tokio::test]

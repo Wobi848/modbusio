@@ -98,7 +98,7 @@ export default {
     "ex.mapStop": "Karte stoppen", "ex.mapStopping": "Die Karte stoppt nach der laufenden Anfrage.", "ex.mapClose": "Karte schliessen",
     "ex.mapFailed": "Die Karte endete vorzeitig: {reason}. Gefundene Bereiche: {count}.", "ex.mapStopped": "Karte gestoppt; was gefunden wurde, bleibt. Gefundene Bereiche: {count}.", "ex.mapDone": "Karte fertig. Gefundene Bereiche: {count}, Leseanfragen: {requests}.",
     "ex.mapOpen": "In Register öffnen", "ex.mapNone": "keine gefunden", "ex.mapRefused": "vom Gerät abgelehnt ({reason})",
-    "ex.mapOpenArea": "nicht kartiert", "ex.mapPartly": "Nicht bis zum Ende kartiert.", "ex.mapTimeouts": "Anfragen ohne Antwort: {count}.", "ex.mapLost": "Kein Bericht von modbusio ({reason}); frage erneut.",
+    "ex.mapOpenArea": "nicht kartiert", "ex.mapPartly": "Nicht bis zum Ende kartiert.", "ex.mapEverywhere": "Das Gerät antwortet auf jede Adresse dieses Bereichs: Ein Bereich sagt hier nichts. Was es gibt, steht in seiner Registerliste.", "ex.mapTimeouts": "Anfragen ohne Antwort: {count}.", "ex.mapLost": "Kein Bericht von modbusio ({reason}); frage erneut.",
     "ex.rawTitle": "Neuer Wert für {place}", "ex.rawHint": "Eine ganze Zahl von 0 bis 65535, als ein Register geschrieben.",
     "ex.rawConfirm": "{value} auf {place} schreiben?", "ex.rawWhy": "Kein Profil nennt dieses Register: sicher sein, was es tut. Der alte Wert wird zuerst gelesen und protokolliert.",
     "ex.manyTitle": "Neue Werte für {n} Adressen", "ex.manyHint": "Eine ganze Zahl 0 bis 65535 pro Adresse; alle gehen in einer Anfrage.",

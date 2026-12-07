@@ -100,7 +100,7 @@ export default {
     "ex.mapStop": "Detener el mapa", "ex.mapStopping": "El mapa se detiene tras la petición en curso.", "ex.mapClose": "Cerrar el mapa",
     "ex.mapFailed": "El mapa terminó antes: {reason}. Rangos encontrados: {count}.", "ex.mapStopped": "Mapa detenido; lo encontrado se conserva. Rangos encontrados: {count}.", "ex.mapDone": "Mapa terminado. Rangos encontrados: {count}, peticiones de lectura: {requests}.",
     "ex.mapOpen": "Abrir en Registros", "ex.mapNone": "ninguno encontrado", "ex.mapRefused": "rechazado por el equipo ({reason})",
-    "ex.mapOpenArea": "sin mapear", "ex.mapPartly": "No mapeado hasta el final.", "ex.mapTimeouts": "Peticiones sin respuesta: {count}.", "ex.mapLost": "Sin informe de modbusio ({reason}); se vuelve a preguntar.",
+    "ex.mapOpenArea": "sin mapear", "ex.mapPartly": "No mapeado hasta el final.", "ex.mapEverywhere": "El equipo responde a cada dirección de esta área: aquí un rango no dice nada. Su lista de registros dice lo que existe.", "ex.mapTimeouts": "Peticiones sin respuesta: {count}.", "ex.mapLost": "Sin informe de modbusio ({reason}); se vuelve a preguntar.",
     "ex.rawTitle": "Nuevo valor para {place}", "ex.rawHint": "Un número entero de 0 a 65535, escrito como un registro.",
     "ex.rawConfirm": "¿Escribir {value} en {place}?", "ex.rawWhy": "Ningún perfil nombra este registro: estar seguro de lo que hace. El valor anterior se lee primero y se anota.",
     "ex.manyTitle": "Nuevos valores para {n} direcciones", "ex.manyHint": "Un número entero de 0 a 65535 por dirección; todos van en una petición.",

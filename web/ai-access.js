@@ -133,3 +133,15 @@ export function aiRequestHtml(state, now = Date.now()) {
       <button type="button" class="quiet" data-act="ai-answer" data-id="${h(request.id)}" data-allow="false">${t("ai.askRefuse")}</button>
       <button type="button" data-act="ai-answer" data-id="${h(request.id)}" data-allow="true">${t("ai.askAllow")}</button></div></div></div>`;
 }
+
+/** The tools that change the site or the profiles: the page loads them anew after one. */
+const SITE_TOOLS = ["save_profile", "use_profile"];
+
+/** The AI's latest call, if it ended since `before` (as GET /api/ai-access gives both): what the page
+ * has to load anew. The list keeps the latest 20 calls, so its length says nothing once full. */
+export function sinceLastPoll(before, after) {
+  const latest = after.calls.at(-1);
+  const same = JSON.stringify(latest) === JSON.stringify(before?.calls.at(-1));
+  if (!latest || same) return { written: false, site: false };
+  return { written: latest.result === "written", site: latest.result === "answered" && SITE_TOOLS.includes(latest.tool) };
+}

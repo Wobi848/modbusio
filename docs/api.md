@@ -458,12 +458,14 @@ is one `application/json` body; a notification gets `202` with none. Methods: `i
 | `search` | `kind` (`tcp`, `units`, `gateways`) and that kind's `subnet`, `addresses`, `port`, `line`, `from`, `to`, `gateways`, `timeout_ms`, `retries` | `/api/scan/*`, waits for the end (at most 2 minutes) |
 | `devices` | | `/api/site` |
 | `read_device` | `device`, `points?` | `/api/devices/read` |
-| `explore_registers` | `device`, `area`, `start`, `count` | `/api/explore` |
+| `explore_registers` | `device`, `area`, `start`, `count` | `/api/explore`; rows that read 0 with the next one 0 too come as ranges `zeros: [[first, last]]` |
 | `map_device` | `device` | `/api/map`, waits for the end |
 | `analyser_units` | `unit?` | `/api/analyser`, `/api/analyser/unit` |
 | `analyser_register` | `unit`, `area`, `address` | `/api/analyser/register` |
 | `notes` | | the notes of search, map and analyser |
 | `profiles` | `id?` | `/api/profiles`, `/api/profiles/get` |
+| `save_profile` | `profile` (as `POST /api/profiles` takes it) | `/api/profiles`; `origin` becomes `ai`; an id of a profile of another origin is refused |
+| `use_profile` | `device`, `profile` (`""` takes it away), `name?` | `/api/devices/update` |
 | `journal` | | `/api/journal`, the latest 100 |
 | `write_point` | `device`, `point`, `value`, `reason` | `/api/write` after the user's *Allow* |
 | `write_raw` | `device`, `area` (`holding_register`, `coil`), `address`, `values`, `type?`, `order?`, `reason` | `/api/write-many` after the user's *Allow* |

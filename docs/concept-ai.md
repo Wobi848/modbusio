@@ -109,6 +109,14 @@ Answers are compact JSON in English, with the interface's words for exceptions a
 | `profiles` | the profiles saved (to compare what the AI drafts) | `/api/profiles` |
 | `journal` | *Changed by you*: every write, by whom, old value, new value, restored or not | `/api/journal` |
 
+**Profiles** (with AI access alone: nothing goes to the plant; added on 7 December 2026, the
+maintainer: "die ki soll gleich alles machen können"):
+
+| Tool | What it does | Through |
+|---|---|---|
+| `save_profile` | saves a profile the AI drafted, checked as one saved in the page; `origin` becomes `ai`. It changes only a profile of origin `ai`: one the user made or imported is refused, the AI saves its own beside it | `/api/profiles` |
+| `use_profile` | gives a device of the site a profile (or takes it away) and, if asked, a name; the page loads the site anew after it | `/api/devices/update` |
+
 **Writing** (switch *AI may write*, session unlocked, and the user's *Allow* per request):
 
 | Tool | What it asks for | Through |

@@ -100,7 +100,7 @@ export default {
     "ex.mapStop": "Ferma la mappa", "ex.mapStopping": "La mappa si ferma dopo la richiesta in corso.", "ex.mapClose": "Chiudi la mappa",
     "ex.mapFailed": "La mappa si è interrotta prima: {reason}. Intervalli trovati: {count}.", "ex.mapStopped": "Mappa fermata; ciò che è stato trovato resta. Intervalli trovati: {count}.", "ex.mapDone": "Mappa completata. Intervalli trovati: {count}, richieste di lettura: {requests}.",
     "ex.mapOpen": "Apri in Registri", "ex.mapNone": "nessuno trovato", "ex.mapRefused": "rifiutato dall'apparecchio ({reason})",
-    "ex.mapOpenArea": "non mappato", "ex.mapPartly": "Non mappato fino alla fine.", "ex.mapTimeouts": "Richieste senza risposta: {count}.", "ex.mapLost": "Nessun rapporto da modbusio ({reason}); richiedo di nuovo.",
+    "ex.mapOpenArea": "non mappato", "ex.mapPartly": "Non mappato fino alla fine.", "ex.mapEverywhere": "Il dispositivo risponde a ogni indirizzo di quest'area: qui un intervallo non dice nulla. La sua lista dei registri dice cosa esiste.", "ex.mapTimeouts": "Richieste senza risposta: {count}.", "ex.mapLost": "Nessun rapporto da modbusio ({reason}); richiedo di nuovo.",
     "ex.rawTitle": "Nuovo valore per {place}", "ex.rawHint": "Un numero intero da 0 a 65535, scritto come un registro.",
     "ex.rawConfirm": "Scrivere {value} su {place}?", "ex.rawWhy": "Nessun profilo nomina questo registro: essere sicuri di cosa fa. Il valore precedente viene letto prima e registrato.",
     "ex.manyTitle": "Nuovi valori per {n} indirizzi", "ex.manyHint": "Un numero intero da 0 a 65535 per indirizzo; tutti partono in una richiesta.",

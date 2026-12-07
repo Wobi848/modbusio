@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { areaRows, exploreRange, mapHtml, percentDone, rangeText } = await import("../../web/device-map.js");
+const { answersEverywhere, areaRows, exploreRange, mapHtml, percentDone, rangeText } = await import("../../web/device-map.js");
 const { EXPLORE_AREAS } = await import("../../web/explorer.js");
 
 const report = (more = {}) => ({
@@ -64,6 +64,15 @@ test("the map lists each range with its button; a slow line is asked first", () 
   assert.match(asking, /about 7 min: about 5248 read requests at 80 ms each/);
   assert.match(asking, /a whole wait for each request without answer/);
   assert.match(asking, /data-act="map-start"/);
+});
+
+test("an area answering at every address says that a range means nothing there", () => {
+  const everywhere = [{ area: "coil", start: 0, end: 65535 }];
+  assert.equal(answersEverywhere(everywhere), true);
+  assert.equal(answersEverywhere([{ area: "coil", start: 0, end: 9999 }]), false);
+  const html = mapHtml({ explorer: { map: report({ ranges: everywhere }) }, asking: null }, EXPLORE_AREAS, "IO");
+  assert.equal((html.match(/answers every address/g) ?? []).length, 1);
+  assert.doesNotMatch(mapHtml({ explorer: { map: report() }, asking: null }, EXPLORE_AREAS, "Meter"), /answers every address/);
 });
 
 test("an area asked to its end without ranges says none found", () => {

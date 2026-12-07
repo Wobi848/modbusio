@@ -97,7 +97,7 @@ export default {
     "ex.mapStop": "Stop map", "ex.mapStopping": "The map stops after the request under way.", "ex.mapClose": "Close map",
     "ex.mapFailed": "The map ended early: {reason}. Ranges found: {count}.", "ex.mapStopped": "Map stopped; what was found stays. Ranges found: {count}.", "ex.mapDone": "Map done. Ranges found: {count}, read requests: {requests}.",
     "ex.mapOpen": "Open in Registers", "ex.mapNone": "none found", "ex.mapRefused": "refused by the device ({reason})",
-    "ex.mapOpenArea": "not mapped", "ex.mapPartly": "Not mapped to the end.", "ex.mapTimeouts": "Requests without answer: {count}.", "ex.mapLost": "No report from modbusio ({reason}); asking again.",
+    "ex.mapOpenArea": "not mapped", "ex.mapPartly": "Not mapped to the end.", "ex.mapEverywhere": "The device answers every address of this area: here a range says nothing. Its register list says what exists.", "ex.mapTimeouts": "Requests without answer: {count}.", "ex.mapLost": "No report from modbusio ({reason}); asking again.",
     "ex.rawTitle": "New value for {place}", "ex.rawHint": "A whole number 0 to 65535, written as one register.",
     "ex.rawConfirm": "Write {value} to {place}?", "ex.rawWhy": "No profile names this register: be sure of what it does. The old value is read first and logged.",
     "ex.manyTitle": "New values for {n} addresses", "ex.manyHint": "A whole number 0 to 65535 per address; all go in one request.",

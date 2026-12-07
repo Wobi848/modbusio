@@ -9,7 +9,7 @@ globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.location = { port: "8082" };
-const { aiCardHtml, aiChipHtml, aiRequestHtml, deviceAddress, deviceOf, mcpUrl, placeText, secondsLeft } = await import("../../web/ai-access.js");
+const { aiCardHtml, aiChipHtml, aiRequestHtml, deviceAddress, deviceOf, mcpUrl, placeText, secondsLeft, sinceLastPoll } = await import("../../web/ai-access.js");
 const { byAiText } = await import("../../web/leave.js");
 
 const DRIVE = "tcp:127.0.0.3:5020/2";
@@ -103,4 +103,17 @@ test("the leaving check names the standing writes the AI asked for", () => {
   assert.equal(byAiText([{ standing: true }]), "");
   assert.equal(byAiText([{ standing: true, by: "ai" }, { standing: false, by: "ai" }]), "One of them was asked for by the AI.");
   assert.equal(byAiText([{ standing: true, by: "ai" }, { standing: true, by: "ai" }]), "2 of them were asked for by the AI.");
+});
+
+test("the page loads anew after the AI's latest call, also once the list of 20 is full", () => {
+  const call = (time, tool, result) => ({ time, tool, device: null, result });
+  const full = Array.from({ length: 20 }, (_, index) => call(index, "status", "answered"));
+  const wrote = { calls: [...full.slice(1), call(20, "write_point", "written")] };
+  assert.deepEqual(sinceLastPoll({ calls: full }, wrote), { written: true, site: false });
+  assert.deepEqual(sinceLastPoll(wrote, wrote), { written: false, site: false }, "nothing new");
+  const saved = { calls: [...wrote.calls.slice(1), call(21, "save_profile", "answered")] };
+  assert.deepEqual(sinceLastPoll(wrote, saved), { written: false, site: true });
+  const failed = { calls: [...wrote.calls.slice(1), call(21, "use_profile", "error")] };
+  assert.deepEqual(sinceLastPoll(wrote, failed), { written: false, site: false });
+  assert.deepEqual(sinceLastPoll(null, { calls: [] }), { written: false, site: false });
 });

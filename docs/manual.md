@@ -147,7 +147,8 @@ closed (seen before sending) is opened anew before the next request, so a write 
 - **AI access** (*Settings*, off by default): an AI program on this computer (Claude Desktop, Claude
   Code and others) uses modbusio's functions over MCP: search, the devices, read a device's points,
   explore registers, map a device, the bus analyser's units and registers, the notes, the profiles
-  and *Changed by you*. The card shows how to connect: `claude mcp add modbusio -- modbusio mcp`
+  and *Changed by you*. It may also save a profile and give it to a device, which sends nothing to
+  the plant: it changes only profiles it saved itself, never one you made or imported. The card shows how to connect: `claude mcp add modbusio -- modbusio mcp`
   for Claude Code, `modbusio mcp` for other programs (it forwards to the modbusio running and
   starts one without a window if none runs), or `http://127.0.0.1:<port>/mcp`. What the AI reads
   goes to the AI's provider. *What the AI did* lists the latest 20 calls with their result; the status bar
