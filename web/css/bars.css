@@ -53,7 +53,9 @@
 .status button[data-act="stop-running"] { min-height: 24px; padding: 0 10px; flex: none; }
 /* on a narrow screen the adapter gives way first, so what is running stays readable */
 .status > .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 100; }
-.status .chips { display: flex; gap: 6px; margin-left: auto; flex: none; }
+/* more chips than the bar is wide (a phone): they scroll sideways instead of being cut off */
+.status .chips { display: flex; gap: 6px; margin-left: auto; flex: 0 100 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.status .chips > * { flex: none; }
 
 /* ---------------------------------------------------------------- Menus */
 

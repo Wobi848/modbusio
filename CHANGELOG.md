@@ -36,6 +36,7 @@
 
 ### Fixed
 
+- On a phone, status bar chips that do not fit scroll sideways instead of being cut off.
 - After 20 calls of the AI, the page no longer missed a write of the AI and loads *Changed by you*
   anew.
 
