@@ -2,7 +2,7 @@
 // progress, live values, the watch list, the recording, the capture.
 
 import { api } from "./api.js";
-import { actions, loadJournal, loadSite, onChange, onField, pollScan, readDevice } from "./actions.js";
+import { actions, loadJournal, loadSite, loadWatchValues, onChange, onField, pollScan, readDevice } from "./actions.js";
 import { loadPorts, pollAnalyser } from "./analyser-actions.js";
 import { resumeMap } from "./map-actions.js";
 import { dialogHtml, nextbarHtml, sideHtml, statusHtml } from "./shell.js";
@@ -125,8 +125,7 @@ async function tick() {
       await readDevice(true, () => drawWhenReleased(render));
     }
     if (state.area === "watch" && state.watch.length && ticks % 2 === 0) {
-      const answers = await api.values(state.watch);
-      state.watchValues = Object.fromEntries(answers.map((answer) => [`${answer.key}|${answer.point}`, answer]));
+      await loadWatchValues();
       drawWhenReleased(render);
     }
     if ((state.area === "recording" || state.recording.running) && ticks % 2 === 0) {

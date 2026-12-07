@@ -164,9 +164,19 @@ pub async fn values(
             .collect();
         let (readings, _) = read_device(&state, &key, &profile, &points).await?;
         for (point, reading) in points.iter().zip(readings) {
-            answers.push(
-                json!({ "key": key, "point": point.name, "unit": point.unit, "reading": reading }),
-            );
+            // what a row of the watch list needs to offer *Change …* and say what the point takes
+            answers.push(json!({
+                "key": key,
+                "point": point.name,
+                "unit": point.unit,
+                "reading": reading,
+                "writable": point.writable,
+                "area": point.area,
+                "type": point.kind.name(),
+                "states": point.states,
+                "min": point.min,
+                "max": point.max,
+            }));
         }
         for name in names
             .iter()

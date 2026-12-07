@@ -26,11 +26,12 @@ function acceptsText(point) {
   return parts.join(" · ");
 }
 
-/** Writing a profile point, under the button of the details' action row: unlock, value and
- * confirmation in place; nothing until the button is pressed. */
-export function writeHtml(state, point) {
+/** Writing a profile point, under the button of the details' action row or below its row in the
+ * watch list (`key`: the device of that row): unlock, value and confirmation in place; nothing until
+ * the button is pressed. */
+export function writeHtml(state, point, key = null) {
   const asking = state.asking;
-  if (asking?.kind !== "write" || asking.point !== point.name) {
+  if (asking?.kind !== "write" || asking.point !== point.name || (asking.key ?? null) !== key) {
     return "";
   }
   if (!state.unlocked) return unlockHtml();

@@ -212,18 +212,30 @@ function chooseInWorkspace(choose) {
   else go("workspace");
 }
 
+/** The device a write question is about: the row's in the watch list, else the one chosen. */
+const writeKey = (asking) => asking.key ?? selectedDevice()?.key;
+
+/** The values of the watch list, each device read once. */
+export async function loadWatchValues() {
+  const answers = await api.values(state.watch);
+  state.watchValues = Object.fromEntries(answers.map((answer) => [`${answer.key}|${answer.point}`, answer]));
+}
+
 async function writePoint() {
-  const device = selectedDevice();
   const asking = state.asking;
-  if (asking?.kind !== "write" || !device) return;
+  const key = asking ? writeKey(asking) : null;
+  if (asking?.kind !== "write" || !key) return;
   // cleared before sending: a second click on the confirmation cannot send it again
   state.asking = null;
   render();
-  const entry = await attempt(() => api.write({ key: device.key, point: asking.point, value: asking.value }));
+  const entry = await attempt(() => api.write({ key, point: asking.point, value: asking.value }));
   if (entry?.error) toast(t("write.refused", { reason: entry.error }), true);
   else if (entry) toast(t("write.done", { value: entry.text, before: entry.before_text ?? "–" }));
   await attempt(loadJournal);
-  await readDevice(true);
+  if (asking.key) {
+    await attempt(loadWatchValues);
+    render();
+  } else await readDevice(true);
 }
 
 const pointOf = (name) => state.readings[state.selected]?.points.find((point) => point.name === name);
@@ -504,10 +516,20 @@ export const actions = {
     render();
     document.getElementById("write-value")?.focus();
   },
+  // a point of the watch list changed in its row: the question of the details, bound to the row's device
+  "ask-watch-write": async (element) => {
+    await refreshSession();
+    const { key, point } = element.dataset;
+    const answer = state.watchValues[`${key}|${point}`];
+    if (!answer?.writable) return;
+    state.asking = { kind: "write", key, point, step: "value", value: answer.reading?.value ?? "" };
+    render();
+    document.getElementById("write-value")?.focus();
+  },
   "write-check": async () => {
     const asking = state.asking;
     if (String(asking.value).trim() === "") { toast(t("write.empty"), true); return; }
-    const checked = await attempt(() => api.write({ key: selectedDevice().key, point: asking.point, value: asking.value, check: true }));
+    const checked = await attempt(() => api.write({ key: writeKey(asking), point: asking.point, value: asking.value, check: true }));
     // closed or replaced while the server checked: nothing left to confirm
     if (!checked || state.asking !== asking) return;
     asking.step = "confirm";

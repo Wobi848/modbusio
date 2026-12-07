@@ -175,6 +175,20 @@ async fn a_device_with_a_profile_is_read() {
         .collect();
     assert_eq!(texts, ["25 Hz", "24.98 Hz", "0", "1"]);
     assert_eq!(read["failed"], 0);
+    // across devices, as the watch list reads: with what a row needs to offer a change
+    let items = json!({ "items": [
+        { "key": key, "point": "Set frequency" },
+        { "key": key, "point": "Ready" },
+    ] });
+    let (status, values) = call(&app, "POST", "/api/values", Some(items)).await;
+    assert_eq!(status, StatusCode::OK, "{values}");
+    assert_eq!(values[0]["reading"]["text"], "25 Hz");
+    assert_eq!(values[0]["writable"], true);
+    assert_eq!(values[0]["area"], "holding_register");
+    assert_eq!(values[0]["type"], "u16");
+    assert_eq!(values[0]["max"], 50.0);
+    assert_eq!(values[1]["writable"], false);
+    assert_eq!(values[1]["type"], "bool");
 }
 
 #[tokio::test]
