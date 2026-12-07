@@ -58,6 +58,10 @@ pub struct Entry {
     /// The AI's reason for the write in its own words, not checked by modbusio.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// The set of points changed at once this write was part of (docs/concept-change-many.md):
+    /// the time the set started, in milliseconds; none for writes of their own and old lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<u64>,
 }
 
 impl Entry {
@@ -207,6 +211,8 @@ pub struct Planned {
     pub restores: Option<u64>,
     /// Asked for by an AI program, with its reason (docs/concept-ai.md).
     pub ai_reason: Option<String>,
+    /// The set of points changed at once it belongs to ([`Entry::group`]).
+    pub group: Option<u64>,
 }
 
 /// The mark of a write an AI program asked for, in [`Entry::by`].
@@ -334,6 +340,7 @@ fn entries_of(
                 uncertain: false,
                 by: planned.ai_reason.as_ref().map(|_| BY_AI.to_string()),
                 reason: planned.ai_reason,
+                group: planned.group,
             }
         })
         .collect()
@@ -585,6 +592,7 @@ impl Journal {
             values: original,
             restores: Some(entry.id),
             ai_reason: None,
+            group: None,
         }))
     }
 }
@@ -612,6 +620,7 @@ mod tests {
             uncertain: false,
             by: None,
             reason: None,
+            group: None,
         }
     }
 

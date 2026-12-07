@@ -747,6 +747,7 @@ async fn write_value(
         text: value.to_string(),
         restores: None,
         ai_reason: None,
+        group: None,
     };
     let describe = |registers: &[u16]| profile::evaluate(&point, place.order, registers, 0).text;
     let mut limits = Limits::default();
