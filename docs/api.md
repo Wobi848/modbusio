@@ -301,6 +301,29 @@ carry the error. `400` without
 while locked. With `check: true` → `{checked: true, texts, registers}`: each value in words and
 every register as it would be written; nothing is read, written or logged.
 
+`POST /api/write-points` `{writes: [{key, point, value, before?}], check?}` changes several profile
+points at once, of one device or of several (docs/concept-change-many.md). The whole set is checked
+first, each row as `/api/write` checks a point; one row refused refuses the set, naming the row:
+`400` for an empty set, more than 100 points, a point named twice, a value the point does not
+take, unit 0; `404` for a device or point that is not there; `409` for a point not marked writable
+or with a scale register, while locked, and while another set runs. With `check: true` each old
+value is read now → `{rows: [{key, point, text, before, before_text, holds}|{key, point, text,
+error}]}`; `holds` says the point holds the new value already. Nothing is written or logged.
+Without `check` every row needs `before`, the registers the confirmation showed; the set then runs
+at the server, one point after the other → the run as `GET /api/write-points` gives it. For each
+point, unless the set was stopped, writing locked, or its device did not answer for an earlier
+point (*not tried*): the old value is read again and compared with `before`; if it differs, or
+already holds the new value, the point is not sent and logged with that reason; else it is logged
+pending, written and read back as every write. Each log entry carries `group`, the set's number
+(its start in milliseconds). A refused point does not end the set.
+
+`GET /api/write-points` → `{group, running, stopping, rows: [{key, point, text, state, error?,
+entry?}]}`, the running or last set; `state` is `waiting`, `writing`, `written`, `kept` (the device
+answered and holds another value), `refused`, `not_sent` or `not_tried`. `POST
+/api/write-points/stop` ends the set after the point being written → the same. While a set runs,
+`/api/write`, `/api/write-many`, `/api/restore` and the AI's writes answer `409` *a change of
+several points is under way*.
+
 `GET /api/journal` → `{entries: [entry, standing, kept_other, original, original_text], standing}`.
 `standing` marks writes not put back yet; `original` is what restoring writes, in registers, and
 `original_text` the same in words.
@@ -317,7 +340,8 @@ address: of writes over one another with different first addresses (a u32 at 2�
 its old value. Put such writes back all together, or the newest first.
 
 `GET /api/journal.csv?offset=`, `GET /api/journal.xlsx?offset=`: the log; `offset` is the viewer's
-time zone in minutes east of UTC.
+time zone in minutes east of UTC. The last column, *Set*, is the `group` of a write made as part of
+several points changed at once.
 
 ## Recording
 

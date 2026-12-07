@@ -39,7 +39,7 @@ pub async fn set_session(State(state): State<Shared>, Json(request): Json<Sessio
     Json(json!({ "unlocked": request.unlocked }))
 }
 
-const LOCKED: &str = "writing is locked: unlock it for this session first";
+pub(super) const LOCKED: &str = "writing is locked: unlock it for this session first";
 
 pub(super) fn require_unlocked(state: &Shared) -> Result<(), ApiError> {
     if state.unlocked() {
@@ -80,6 +80,20 @@ pub struct WriteRequest {
     /// Only check the value, as the confirmation is asked: nothing is read or written.
     #[serde(default)]
     check: bool,
+}
+
+impl WriteRequest {
+    /// A write of a profile point, as a set of several points has one (write_points.rs).
+    pub(super) fn point(key: &str, point: &str, value: &str) -> Self {
+        WriteRequest {
+            key: key.to_string(),
+            point: Some(point.to_string()),
+            raw: None,
+            confirm_raw: false,
+            value: value.to_string(),
+            check: false,
+        }
+    }
 }
 
 /// The point to write and the word order to write it in.
@@ -172,6 +186,7 @@ pub(super) fn prepare_write(state: &Shared, request: &WriteRequest) -> Result<Pr
         values,
         restores: None,
         ai_reason: None,
+        group: None,
     };
     Ok(Prepared {
         key: request.key.clone(),
@@ -296,6 +311,7 @@ pub(super) fn prepare_write_many(
                 values,
                 restores: None,
                 ai_reason: None,
+                group: None,
             })
         })
         .collect::<Result<Vec<_>, String>>()
@@ -338,7 +354,18 @@ pub async fn write_many(
 
 /// Does a prepared write: the old values read and logged first, the write, the reading back.
 /// `go_on` is asked with the old values right before the write (see [`write::journaled_many`]).
+/// Refused while a set of several points runs.
 pub(super) async fn carry_out(
+    state: &Shared,
+    prepared: Prepared,
+    go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
+) -> Result<Vec<write::Entry>, ApiError> {
+    super::write_points::require_no_set(state)?;
+    carry_out_in_set(state, prepared, go_on).await
+}
+
+/// [`carry_out`] for a point of the set that runs (write_points.rs).
+pub(super) async fn carry_out_in_set(
     state: &Shared,
     prepared: Prepared,
     go_on: impl FnOnce(&[u16]) -> Result<(), String> + Send + 'static,
@@ -434,6 +461,7 @@ pub async fn restore(
     Json(request): Json<Restore>,
 ) -> Result<Json<Value>, ApiError> {
     require_unlocked(&state)?;
+    super::write_points::require_no_set(&state)?;
     let plans = restoring(&state, &request)?;
     Ok(Json(json!({ "results": put_back(&state, plans).await })))
 }

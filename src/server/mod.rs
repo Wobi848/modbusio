@@ -23,6 +23,7 @@ mod sites;
 mod state;
 mod views;
 mod window;
+mod write_points;
 mod writing;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -107,6 +108,11 @@ pub fn router(state: Shared) -> Router {
         )
         .route("/api/write", post(writing::write))
         .route("/api/write-many", post(writing::write_many))
+        .route(
+            "/api/write-points",
+            get(write_points::view).post(write_points::change),
+        )
+        .route("/api/write-points/stop", post(write_points::stop))
         .route("/api/journal", get(writing::journal))
         .route("/api/restore", post(writing::restore))
         .route("/api/journal.csv", get(writing::journal_csv))
@@ -364,6 +370,11 @@ impl ApiError {
 
     pub fn message(&self) -> &str {
         &self.message
+    }
+
+    /// The same error, naming what it is about: `RC-01 Comfort set point: …`.
+    pub fn within(self, what: &str) -> Self {
+        Self::new(self.status, format!("{what}: {}", self.message))
     }
 }
 
