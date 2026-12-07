@@ -15,8 +15,8 @@ use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
 use super::{
-    ApiError, Shared, analyser_details, analysing, devices, mapping, mcp_writes, profiles,
-    scanning, sites, writing,
+    ApiError, Shared, analyser_details, analysing, devices, mapping, mcp_profiles, mcp_writes,
+    profiles, scanning, sites, writing,
 };
 
 /// How long a call waits for a search or a map to end before it answers with how far it got.
@@ -37,13 +37,15 @@ pub enum Tool {
     AnalyserRegister,
     Notes,
     Profiles,
+    SaveProfile,
+    UseProfile,
     Journal,
     WritePoint,
     WriteRaw,
     Restore,
 }
 
-const TOOLS: [Tool; 14] = [
+const TOOLS: [Tool; 16] = [
     Tool::Status,
     Tool::Search,
     Tool::Devices,
@@ -54,6 +56,8 @@ const TOOLS: [Tool; 14] = [
     Tool::AnalyserRegister,
     Tool::Notes,
     Tool::Profiles,
+    Tool::SaveProfile,
+    Tool::UseProfile,
     Tool::Journal,
     Tool::WritePoint,
     Tool::WriteRaw,
@@ -77,6 +81,8 @@ impl Tool {
             Tool::AnalyserRegister => "analyser_register",
             Tool::Notes => "notes",
             Tool::Profiles => "profiles",
+            Tool::SaveProfile => "save_profile",
+            Tool::UseProfile => "use_profile",
             Tool::Journal => "journal",
             Tool::WritePoint => "write_point",
             Tool::WriteRaw => "write_raw",
@@ -87,6 +93,11 @@ impl Tool {
     /// Whether the tool asks to change the plant.
     pub fn writes(self) -> bool {
         matches!(self, Tool::WritePoint | Tool::WriteRaw | Tool::Restore)
+    }
+
+    /// Whether the tool only reads: neither the plant nor the site or profiles change.
+    fn reads_only(self) -> bool {
+        !self.writes() && !matches!(self, Tool::SaveProfile | Tool::UseProfile)
     }
 
     fn description(self) -> &'static str {
@@ -104,7 +115,7 @@ impl Tool {
                 "Reads a device by its profile: each point with value, unit and state. Sends requests to the device."
             }
             Tool::ExploreRegisters => {
-                "Reads one area of a device from an address on, as the explorer does: the values side by side as types, gaps, the limit learnt, the plausible word order. At most 2000 addresses. Sends requests to the device."
+                "Reads one area of a device from an address on, as the explorer does: the values side by side as types, gaps, the limit learnt, the plausible word order. Addresses that read 0, with the next one 0 too, come as ranges in zeros instead of rows. At most 2000 addresses. Sends requests to the device."
             }
             Tool::MapDevice => {
                 "Maps a device: the address ranges that answer in all four areas. Sends many requests; may take minutes on a serial line."
@@ -120,6 +131,12 @@ impl Tool {
             }
             Tool::Profiles => {
                 "The profiles saved (name, points, devices using it); with id, one profile with every point."
+            }
+            Tool::SaveProfile => {
+                "Saves a profile: what the registers of a kind of device mean, as profiles shows one (name, vendor, model, order, points). An empty id makes a new one; an id changes a profile you saved before, never one the user made. Each point: name, group, area, address (0-based), type (bool for coils and discrete inputs; u16, s16, u32, s32, f32, u64, s64, f64, bit0 to bit15, text2 to text240), factor, offset, unit, writable, states as [[number, text]]. Sends nothing to the plant."
+            }
+            Tool::UseProfile => {
+                "Gives a device of the site a profile by its id (\"\" takes it away) and, if given, a name; read_device then reads its points. Sends nothing to the plant."
             }
             Tool::Journal => {
                 "Changed by you: the latest writes with old and new value, who asked (by ai), and whether each still stands or was put back."
@@ -182,6 +199,18 @@ impl Tool {
             Tool::Profiles => schema(
                 json!({ "id": { "type": "string", "description": "One profile, by its id" } }),
                 &[],
+            ),
+            Tool::SaveProfile => schema(
+                json!({ "profile": { "type": "object", "description": "The whole profile: id, name, vendor, model, order, points" } }),
+                &["profile"],
+            ),
+            Tool::UseProfile => schema(
+                json!({
+                    "device": device(),
+                    "profile": { "type": "string", "description": "The profile's id; \"\" takes the profile away" },
+                    "name": { "type": "string", "maxLength": 80, "description": "A name for the device" },
+                }),
+                &["device", "profile"],
             ),
             Tool::WritePoint => schema(
                 json!({
@@ -250,7 +279,7 @@ pub fn list() -> Vec<Value> {
                 "name": tool.name(),
                 "description": tool.description(),
                 "inputSchema": tool.input_schema(),
-                "annotations": { "readOnlyHint": !tool.writes(), "destructiveHint": tool.writes() },
+                "annotations": { "readOnlyHint": tool.reads_only(), "destructiveHint": tool.writes() },
             })
         })
         .collect()
@@ -302,7 +331,8 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
                     ("count", "count"),
                 ],
             );
-            Ok(devices::explore(state(), Json(parsed(request)?)).await?.0)
+            let explored = devices::explore(state(), Json(parsed(request)?)).await?.0;
+            Ok(zeros_as_ranges(explored))
         }
         Tool::MapDevice => {
             on_site(shared, arguments)?;
@@ -323,6 +353,11 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
                 .0),
             None => Ok(profiles::list(state()).await.0),
         },
+        Tool::SaveProfile => mcp_profiles::save(shared, arguments).await,
+        Tool::UseProfile => {
+            on_site(shared, arguments)?;
+            mcp_profiles::give(shared, arguments).await
+        }
         Tool::Journal => {
             let mut journal = writing::journal(state()).await.0;
             if let Some(entries) = journal["entries"].as_array_mut() {
@@ -436,6 +471,35 @@ async fn scan(state: &Shared) -> Value {
     scanning::state(State(Arc::clone(state))).await.0
 }
 
+/// The explorer's answer for an AI, shorter: a row that reads 0, together with the register after
+/// it, says nothing its address does not, so such rows go into `zeros` as ranges `[first, last]`.
+/// A 0 followed by another value stays a row: its 32-bit readings may mean something.
+fn zeros_as_ranges(mut explored: Value) -> Value {
+    let Some(rows) = explored["rows"].as_array_mut() else {
+        return explored;
+    };
+    let empty = |row: &Value| {
+        row["value"] == 0
+            && row["pairs"]
+                .as_array()
+                .is_none_or(|pairs| pairs.iter().all(|pair| pair["u32"] == 0))
+    };
+    let mut zeros: Vec<[u64; 2]> = Vec::new();
+    rows.retain(|row| {
+        if !empty(row) {
+            return true;
+        }
+        let address = row["address"].as_u64().unwrap_or_default();
+        match zeros.last_mut() {
+            Some(range) if range[1] + 1 == address => range[1] = address,
+            _ => zeros.push([address, address]),
+        }
+        false
+    });
+    explored["zeros"] = json!(zeros);
+    explored
+}
+
 /// Refuses a device that is not on the open site: the AI works on the site's devices only.
 fn on_site(state: &Shared, arguments: &Value) -> Result<(), Failure> {
     let key = arguments["device"]
@@ -492,4 +556,32 @@ fn only_known(tool: Tool, arguments: &Value) -> Result<(), Failure> {
         tool.name(),
         unknown.join(", ")
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_of_zero_become_ranges_and_a_zero_before_a_value_stays() {
+        let row = |address: u16, value: u16, next: u32| json!({ "address": address, "value": value, "pairs": [{ "order": "ABCD", "u32": next }] });
+        let explored = json!({ "found": 6, "rows": [
+            row(0, 0, 0), row(1, 0, 0), row(2, 0, 7), row(3, 7, 0), row(4, 0, 0),
+            { "address": 5, "value": 0, "pairs": [] },
+            { "address": 9, "value": null, "error": "exception_02", "pairs": [] },
+        ] });
+        let short = zeros_as_ranges(explored);
+        assert_eq!(short["zeros"], json!([[0, 1], [4, 5]]));
+        let kept: Vec<_> = short["rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .map(|row| row["address"].clone())
+            .collect();
+        assert_eq!(kept, [json!(2), json!(3), json!(9)]);
+        assert_eq!(
+            short["found"], 6,
+            "found still counts every address that answered"
+        );
+    }
 }

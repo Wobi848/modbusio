@@ -11,6 +11,7 @@ mod exports;
 mod guard;
 mod mapping;
 mod mcp;
+mod mcp_profiles;
 mod mcp_tools;
 mod mcp_writes;
 mod profiles;

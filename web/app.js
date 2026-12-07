@@ -140,10 +140,10 @@ async function tick() {
     }
     if (state.area === "analyser" || state.analyser.heard?.running) await pollAnalyser();
     if (state.area === "settings") await pollTraffic();
-    if (await pollAiAccess()) {
-      await loadJournal();
-      drawWhenReleased(render);
-    }
+    const byAi = await pollAiAccess();
+    if (byAi.written) await loadJournal();
+    if (byAi.site) await loadSite();
+    if (byAi.written || byAi.site) drawWhenReleased(render);
     if (state.capture.running && ticks % 2 === 0) {
       state.capture = await api.capture();
       drawWhenReleased(render);

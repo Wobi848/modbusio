@@ -3,7 +3,7 @@
 // tick (app.js) instead of a loop of its own, the second switch, and the answers.
 
 import { api } from "./api.js";
-import { secondsLeft } from "./ai-access.js";
+import { secondsLeft, sinceLastPoll } from "./ai-access.js";
 import { t } from "./i18n.js";
 import { drawWhenReleased, render, state, toast } from "./store.js";
 
@@ -18,21 +18,23 @@ export async function loadAiAccess() {
   }
 }
 
+const NOTHING = { written: false, site: false };
+
 /** Once a tick while AI access is on: drawn anew only when something moved, and not under a held
- * pointer; the countdown of a request changes in place. True when the AI
- * wrote since, so that the caller loads *Changed by you* anew. */
+ * pointer; the countdown of a request changes in place. Says whether the AI wrote or changed the
+ * site or a profile since, so that the caller loads *Changed by you* or the site anew. */
 export async function pollAiAccess() {
-  if (!state.ai?.on) return false;
+  if (!state.ai?.on) return NOTHING;
   const asked = switches;
   const ai = await api.aiAccess();
-  if (asked !== switches) return false;
+  if (asked !== switches) return NOTHING;
   const changed = JSON.stringify(ai) !== JSON.stringify(state.ai);
-  const written = ai.calls.length !== state.ai.calls.length && ai.calls.at(-1)?.result === "written";
+  const since = sinceLastPoll(state.ai, ai);
   state.ai = ai;
   if (changed) drawWhenReleased(render);
   const countdown = document.querySelector("[data-ai-expires]");
   if (countdown && ai.requests[0]) countdown.textContent = t("ai.askExpires", { s: secondsLeft(ai.requests[0], Date.now()) });
-  return written;
+  return since;
 }
 
 async function changeAiAccess(change) {
