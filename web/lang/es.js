@@ -131,7 +131,7 @@ export default {
     "role.unit": "Unidad", "role.factor": "Factor", "role.offset": "Desplazamiento", "role.scale_register": "Registro de escala", "role.description": "Descripción",
     "role.access": "Acceso", "role.states": "Estados", "role.order": "Orden de palabras", "role.min": "Mínimo", "role.max": "Máximo", "role.decimals": "Decimales",
     "watch.lead": "Puntos de varios equipos con su valor actual, leídos cada dos segundos.", "watch.emptyTitle": "Nada en vigilancia",
-    "watch.emptyLead": "Abrir un punto de un equipo y elegir «Vigilar».", "watch.remove": "Quitar",
+    "watch.emptyLead": "Abrir un punto de un equipo y elegir «Vigilar».", "watch.remove": "Quitar", "watch.open": "Abrir",
     "watch.openPoints": "Abrir la lista de puntos",
     "rec.lead": "Puntos elegidos a lo largo del tiempo, como gráficos, CSV y Excel.", "rec.leadRunning": "Registrando cada {n} s.",
     "rec.interval": "Cada", "rec.start": "Iniciar registro", "rec.stop": "Detener registro", "rec.clear": "Borrar valores", "rec.remove": "Quitar",

@@ -126,7 +126,7 @@ closed (seen before sending) is opened anew before the next request, so a write 
   when modbusio stopped is read back at the next start; where the device cannot be read, it stands
   marked *maybe written* and can be put back. Writes over one another that start at different addresses (a u32 at 2–3, then a single register at 3) are best put back
   all together or the newest first.
-- **Watch list** across devices, **recording** every 5 s to 1 min as charts, CSV and Excel.
+- **Watch list** across devices; *Open* (or a click on the row) shows the point in its device, read, where it can be changed; **recording** every 5 s to 1 min as charts, CSV and Excel.
 - **Bus analyser**: a USB RS-485 adapter hung on a trunk in parallel hears the plant's own master
   without ever sending (the adapter's termination and bias off; modbusio sends nothing on that
   port meanwhile). Per unit: requests, answers, problems, answer times, poll cycle; each exchange

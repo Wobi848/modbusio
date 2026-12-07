@@ -128,7 +128,7 @@ export default {
     "role.unit": "Unit", "role.factor": "Factor", "role.offset": "Offset", "role.scale_register": "Scale register", "role.description": "Description",
     "role.access": "Access", "role.states": "States", "role.order": "Word order", "role.min": "Lowest", "role.max": "Highest", "role.decimals": "Decimals",
     "watch.lead": "Points of several devices with their values now, read every two seconds.", "watch.emptyTitle": "Nothing watched",
-    "watch.emptyLead": "Open a device's point and choose Watch.", "watch.remove": "Remove",
+    "watch.emptyLead": "Open a device's point and choose Watch.", "watch.remove": "Remove", "watch.open": "Open",
     "watch.openPoints": "Open the point list",
     "rec.lead": "Chosen points over time, as charts, CSV and Excel.", "rec.leadRunning": "Recording every {n} s.",
     "rec.interval": "Every", "rec.start": "Start recording", "rec.stop": "Stop recording", "rec.clear": "Clear values", "rec.remove": "Remove",

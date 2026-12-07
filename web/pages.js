@@ -33,8 +33,9 @@ function viewWatch(state) {
     const value = answer?.error ? `<span class="chip err">${h(answer.error)}</span>`
       : answer?.reading?.error ? `<span class="chip err">${h(codeText(answer.reading.error))}</span>`
         : `<span class="num">${h(localNumber(readingText(answer?.reading)))}</span>`;
-    return `<div class="row mwatch"><span class="name">${h(item.point)}<span class="sub narrow-only">${h(device ? deviceName(device) : item.key)}</span></span><span class="cut">${h(device ? deviceName(device) : item.key)}</span><span class="value">${value}</span>
-      <button type="button" class="quiet" data-act="unwatch" data-key="${h(item.key)}" data-point="${h(item.point)}">${t("watch.remove")}</button></div>`;
+    const point = `data-key="${h(item.key)}" data-point="${h(item.point)}"`;
+    return `<div class="row mwatch" data-act="open-watched" ${point}><span class="name">${h(item.point)}<span class="sub narrow-only">${h(device ? deviceName(device) : item.key)}</span></span><span class="cut">${h(device ? deviceName(device) : item.key)}</span><span class="value">${value}</span>
+      <span class="row-buttons"><button type="button" class="tonal" data-act="open-watched" ${point}${device ? "" : " disabled"}>${t("watch.open")}</button><button type="button" class="quiet" data-act="unwatch" ${point}>${t("watch.remove")}</button></span></div>`;
   }).join("");
   const body = rows
     ? `<div class="rows" data-keep="watch"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`
