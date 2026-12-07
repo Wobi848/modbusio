@@ -265,7 +265,7 @@ async fn the_explorer_finds_the_word_order_of_the_floats() {
             WAIT,
         )
         .await;
-        let (rows, likely) = interpret(&explored.cells);
+        let (rows, likely) = interpret(&explored.cells, Area::HoldingRegister);
         // ABCD is what is taken without a hint
         let expected = (order != WordOrder::Abcd).then_some(order);
         assert_eq!(likely, expected, "{order:?}");

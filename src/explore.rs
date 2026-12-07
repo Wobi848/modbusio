@@ -228,7 +228,11 @@ pub struct PairReading {
 }
 
 /// The readings of every cell, and the word order that makes floats plausible, where one does.
-pub fn interpret(cells: &[Cell]) -> (Vec<Row>, Option<WordOrder>) {
+/// A coil or discrete input is on or off: it has no hex, text or 32-bit readings.
+pub fn interpret(cells: &[Cell], area: Area) -> (Vec<Row>, Option<WordOrder>) {
+    if area.is_bits() {
+        return (cells.iter().map(bit).collect(), None);
+    }
     let rows: Vec<Row> = cells
         .iter()
         .enumerate()
@@ -247,6 +251,18 @@ pub fn interpret(cells: &[Cell]) -> (Vec<Row>, Option<WordOrder>) {
         .collect();
     let order = values::likely_order(&pairs).map(|(order, _)| order);
     (rows, order)
+}
+
+fn bit(cell: &Cell) -> Row {
+    Row {
+        address: cell.address,
+        value: cell.value,
+        error: cell.error.clone(),
+        hex: None,
+        signed: None,
+        text: None,
+        pairs: Vec::new(),
+    }
 }
 
 fn row(cell: &Cell, next: Option<u16>) -> Row {
@@ -318,7 +334,10 @@ mod tests {
 
     #[test]
     fn a_register_reads_as_number_hex_and_text() {
-        let (rows, _) = interpret(&[cell(0, Some(0x4142)), cell(1, Some(0xFFFF))]);
+        let (rows, _) = interpret(
+            &[cell(0, Some(0x4142)), cell(1, Some(0xFFFF))],
+            Area::HoldingRegister,
+        );
         assert_eq!(rows[0].hex.as_deref(), Some("4142"));
         assert_eq!(rows[0].text.as_deref(), Some("AB"));
         assert_eq!(rows[1].signed, Some(-1));
@@ -328,7 +347,7 @@ mod tests {
 
     #[test]
     fn a_missing_neighbour_gives_no_pair() {
-        let (rows, _) = interpret(&[cell(0, Some(1)), cell(1, None)]);
+        let (rows, _) = interpret(&[cell(0, Some(1)), cell(1, None)], Area::InputRegister);
         assert!(rows[0].pairs.is_empty());
         assert_eq!(rows[1].error.as_deref(), Some("exception_02"));
     }
@@ -342,7 +361,22 @@ mod tests {
             cells.push(cell(address, Some((bits & 0xFFFF) as u16)));
             cells.push(cell(address + 1, Some((bits >> 16) as u16)));
         }
-        let (_, order) = interpret(&cells);
+        let (_, order) = interpret(&cells, Area::HoldingRegister);
         assert_eq!(order, Some(WordOrder::Cdab));
+    }
+
+    #[test]
+    fn a_bit_is_on_or_off_without_word_readings() {
+        let (rows, order) = interpret(
+            &[cell(0, Some(1)), cell(1, Some(0)), cell(2, None)],
+            Area::Coil,
+        );
+        assert_eq!(order, None);
+        assert_eq!(rows[0].value, Some(1));
+        assert_eq!(rows[2].error.as_deref(), Some("exception_02"));
+        assert!(
+            rows.iter()
+                .all(|row| row.hex.is_none() && row.pairs.is_empty())
+        );
     }
 }

@@ -213,7 +213,7 @@ pub async fn explore(
         ANSWER_TIMEOUT,
     )
     .await;
-    let (rows, order) = explore::interpret(&explored.cells);
+    let (rows, order) = explore::interpret(&explored.cells, request.area);
     let mut notes = learnt(&before, &limits);
     if let Some(order) = order {
         notes.push(
@@ -271,7 +271,7 @@ pub async fn explore_again(
     )
     .await;
     let took = started.elapsed();
-    let (rows, _) = explore::interpret(&read.cells);
+    let (rows, _) = explore::interpret(&read.cells, request.area);
     let notes = learnt(&before, &limits);
     state.keep_limits(&request.key, before, limits)?;
     Ok(Json(json!({

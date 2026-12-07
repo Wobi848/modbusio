@@ -652,7 +652,7 @@ async fn explore_device(
         ANSWER_TIMEOUT,
     )
     .await;
-    let (rows, order) = explore::interpret(&explored.cells);
+    let (rows, order) = explore::interpret(&explored.cells, area);
     let lines = rows
         .iter()
         .filter(|row| row.value.is_some())

@@ -70,8 +70,8 @@ pub async fn unit(
                     error: None,
                 })
                 .collect();
-            let (readings, likely) = explore::interpret(&cells);
-            order = order.or(likely.filter(|_| !area.is_bits()));
+            let (readings, likely) = explore::interpret(&cells, area);
+            order = order.or(likely);
             for (reading, ((_, _, _), seen)) in readings.into_iter().zip(seen) {
                 rows.push(json!({
                     "area": area,
