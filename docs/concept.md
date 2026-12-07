@@ -130,6 +130,9 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Write several raw registers or coils at once (16, 15), each address logged, a write left pending read back at the start | *Registers*, several chosen, *Write …* | `write.rs`, `api.rs` (write-many, dropped request, left pending), `web/write-many`, `ui/25-write-many` |
 | AI access: MCP endpoint (`initialize`, `tools/list`, `tools/call`), off by default, Host/Origin guard | `/mcp` | `mcp.rs`, `api.rs` (foreign pages refused) |
 | AI access: reading tools against the simulators | `/mcp` | `mcp.rs` |
+| AI access: a profile saved by the AI (`origin` `ai`, never over the user's), given to a device, the page loading the site anew | `/mcp` | `mcp.rs`, `tests/web/ai-access.test.js` |
+| Explorer: coils and discrete inputs without word readings; for the AI, zeros as ranges | *Registers*, `/mcp` | `explore.rs`, `mcp_tools.rs`, `mcp.rs` |
+| Map: an area answering at every address says a range means nothing there | *Registers*, map | `tests/web/device-map.test.js` |
 | AI access: stdio bridge to the running modbusio | `modbusio mcp` | `mcp_bridge.rs` |
 | Switches *AI access* (kept) and *AI may write* (needs the unlock, asked with the usual question, ends with the lock); not on Android, nor while the server has not said it has AI access | *Settings → AI access* | `mcp.rs`, `web/ai-access`, `ui/26-ai-access` |
 | The list *What the AI did* (latest 20 calls, with result) | *Settings → AI access* | `mcp.rs`, `ui/26-ai-access` |

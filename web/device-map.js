@@ -21,6 +21,12 @@ export const exploreRange = (range) => ({ area: range.area, start: String(range.
  * there), `refused` (the device does not offer its read function) or `open` (not asked to its end:
  * stopped before). `partly` marks ranges of an area not asked to its end.
  */
+/** The last address of an area. */
+const LAST_ADDRESS = 65535;
+
+/** Every address of the area answers: the device does not check addresses. */
+export const answersEverywhere = (ranges) => ranges.length === 1 && ranges[0].start === 0 && ranges[0].end === LAST_ADDRESS;
+
 export function areaRows(report, areas) {
   return areas.map((area) => {
     const ranges = report.ranges.filter((range) => range.area === area);
@@ -70,7 +76,7 @@ function areaHtml(row) {
     open: t("ex.mapOpenArea"),
   };
   const body = row.state === "ranges"
-    ? `<ul class="map-ranges">${row.ranges.map(rangeHtml).join("")}</ul>${row.partly ? `<span class="hint">${t("ex.mapPartly")}</span>` : ""}`
+    ? `<ul class="map-ranges">${row.ranges.map(rangeHtml).join("")}</ul>${row.partly ? `<span class="hint">${t("ex.mapPartly")}</span>` : ""}${answersEverywhere(row.ranges) ? `<span class="hint">${t("ex.mapEverywhere")}</span>` : ""}`
     : `<span class="hint">${known[row.state]}</span>`;
   return `<div class="map-area" data-area="${row.area}"><b>${t(`area.${row.area}`)}</b>${body}</div>`;
 }

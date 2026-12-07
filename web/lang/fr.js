@@ -100,7 +100,7 @@ export default {
     "ex.mapStop": "Arrêter la carte", "ex.mapStopping": "La carte s'arrête après la requête en cours.", "ex.mapClose": "Fermer la carte",
     "ex.mapFailed": "La carte s'est terminée trop tôt : {reason}. Plages trouvées : {count}.", "ex.mapStopped": "Carte arrêtée ; ce qui a été trouvé reste. Plages trouvées : {count}.", "ex.mapDone": "Carte terminée. Plages trouvées : {count}, requêtes de lecture : {requests}.",
     "ex.mapOpen": "Ouvrir dans Registres", "ex.mapNone": "aucune trouvée", "ex.mapRefused": "refusé par l'appareil ({reason})",
-    "ex.mapOpenArea": "non cartographié", "ex.mapPartly": "Pas cartographié jusqu'au bout.", "ex.mapTimeouts": "Requêtes sans réponse : {count}.", "ex.mapLost": "Aucun rapport de modbusio ({reason}) ; nouvelle demande.",
+    "ex.mapOpenArea": "non cartographié", "ex.mapPartly": "Pas cartographié jusqu'au bout.", "ex.mapEverywhere": "L'appareil répond à chaque adresse de cette zone : une plage n'indique rien ici. Sa liste de registres dit ce qui existe.", "ex.mapTimeouts": "Requêtes sans réponse : {count}.", "ex.mapLost": "Aucun rapport de modbusio ({reason}) ; nouvelle demande.",
     "ex.rawTitle": "Nouvelle valeur pour {place}", "ex.rawHint": "Un nombre entier de 0 à 65535, écrit comme un registre.",
     "ex.rawConfirm": "Écrire {value} sur {place} ?", "ex.rawWhy": "Aucun profil ne nomme ce registre : être sûr de ce qu'il fait. L'ancienne valeur est lue d'abord et consignée.",
     "ex.manyTitle": "Nouvelles valeurs pour {n} adresses", "ex.manyHint": "Un nombre entier de 0 à 65535 par adresse ; toutes partent en une requête.",

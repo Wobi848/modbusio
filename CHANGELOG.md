@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- AI access: the AI may save a profile it drafted and give it to a device, with a name. It changes
+  only profiles it saved itself (`origin` `ai`), never one you made or imported. The page shows
+  the change without a reload.
+- *Map the device* says so when an area answers at every address: the device does not check
+  addresses, and only its register list says what exists.
+
+### Changed
+
+- Coils and discrete inputs in *Registers* and the bus analyser no longer show hex, text and 32-bit
+  readings, which mean nothing for a bit; the details of a bit show on or off.
+- For an AI, `explore_registers` gives addresses that read 0 (with the next one 0 too) as ranges in
+  `zeros` instead of one row each, so a large area costs it far less.
+
+### Fixed
+
+- After 20 calls of the AI, the page no longer missed a write of the AI and loads *Changed by you*
+  anew.
+
 ## v0.2.0 (05.12.2026)
 
 ### Changed
