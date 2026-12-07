@@ -4,8 +4,8 @@ Status: **approved** on 7 December 2026 with every recommendation of section 8 (
 "ok nach deinen empfehlungen"), together with the watch list as a third place to choose from
 (section 3a). Proposed on 5 December 2026, branch `guardian/change-many-concept`. Building on
 branch `watch-change`: step 0 first. Built: steps 0 to 3 and 4a (the watch list) on branches
-`watch-change` and `change-many`, step 4 (a device's points) on `change-many-points`; steps 5 and 6
-are open. Built otherwise than proposed: while the form is open, the details of *N chosen* step
+`watch-change` and `change-many`, steps 4 (a device's points) and 5 (one point on several devices)
+on `change-many-points`; step 6 is open. Built otherwise than proposed: while the form is open, the details of *N chosen* step
 aside (below 1200 px they would lie over the form); a set still running when the page opens again
 shows in the watch list, since the page no longer knows where it was started.
 Mockup: [mockup/change-many.html](mockup/change-many.html) (static data, nothing talks to a device).

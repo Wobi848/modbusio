@@ -56,12 +56,19 @@ function gatewaysButton(state) {
   return n ? `<button type="button" class="tonal" data-act="gateway-units" data-which="chosen"${state.scan.finished ? "" : " disabled"}>${t("gw.searchChosen", { n })}</button>` : "";
 }
 
+/** *Change a point on these devices …*, while a chosen device has a profile. */
+function onDevicesButton(state) {
+  const keys = new Set(chosenIds(state, "devices"));
+  const profiled = state.site.devices.some((device) => keys.has(device.key) && device.profile);
+  return profiled ? `<button type="button" class="tonal" data-act="change-on-devices">${t("many.onDevices")}</button>` : "";
+}
+
 /** The details of a list with several rows chosen. */
 export function chosenHtml(state, list) {
   const count = list === "points" ? chosenShownPoints(state).length : chosenIds(state, list).length;
   const { actions, extra = "" } = list === "points" ? { actions: pointsActions(state) }
     : list === "registers" ? registersActions(state, count)
-      : { actions: `${gatewaysButton(state)}${copyButton}` };
+      : { actions: `${onDevicesButton(state)}${gatewaysButton(state)}${copyButton}` };
   return `<aside class="detail ${state.selecting ? "sheet" : "open"} many" data-keep="chosen-detail"><button type="button" class="quiet back" data-act="clear-choice">← ${t("back")}</button>
     <div class="dhead"><b>${t("sel.chosen", { n: count })}</b><span class="sub">${t("sel.lead")}</span></div>
     <div class="actions">${actions}<button type="button" class="quiet" data-act="clear-choice">${t("sel.clear")}</button></div>${extra}

@@ -22,6 +22,8 @@
   New `/api/write-points`. *Remove chosen* takes several rows off the list.
 - Several points of one device are changed at once the same way: *Change chosen …* in the details
   of *N chosen*, in the context menu and on F2. While a set runs, the status bar shows how far it is.
+- Several devices chosen in the device list: *Change a point on these devices …* changes one point
+  of their profile on each; devices of another profile or none are named as left out.
 
 ### Changed
 

@@ -66,8 +66,10 @@ function deviceItems(keys) {
   const open = () => actions["select-device"]({ dataset: { key: keys[0] } });
   const gateways = chosenGateways(state.site, keys).length;
   const behindGateways = gateways ? [{ label: t("gw.searchChosen", { n: gateways }), disabled: () => !state.scan.finished, run: () => actions["gateway-units"]({ dataset: { which: "chosen" } }) }, SEPARATOR] : [];
+  const onDevices = one ? [] : [{ label: t("many.onDevices"), hint: "F2", disabled: () => !canChangeValue(), run: changeValue }, SEPARATOR];
   return [
     ...behindGateways,
+    ...onDevices,
     { label: t("ctx.open"), hint: "Enter", disabled: () => !one || !device(), run: open },
     { label: t("pts.readAgain"), disabled: () => !one || !device()?.profile, run: () => { open(); return readDevice(); } },
     SEPARATOR,

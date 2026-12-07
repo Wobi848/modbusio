@@ -3,7 +3,7 @@
 // change-many.js.
 
 import { api } from "./api.js";
-import { MOST_POINTS, changeRows, sameKind, splitChecked, standingIds, writableRows, writesOf } from "./change-many.js";
+import { MOST_POINTS, changeRows, devicesOfOneProfile, sameKind, splitChecked, standingIds, writableRows, writesOf } from "./change-many.js";
 import { chosenIds } from "./choice.js";
 import { chosenShownPoints } from "./chosen-detail.js";
 import { counted, t } from "./i18n.js";
@@ -19,7 +19,7 @@ async function reloadJournal() {
 /** The device a set was started from, read anew so that its list shows what was written; the
  * watch list reads by itself. */
 async function readPlace(place) {
-  if (place === "watch") return;
+  if (place === "watch" || place === "devices") return;
   const answer = await attempt(() => api.read(place));
   if (answer) state.readings[place] = { ...answer, readAt: new Date() };
 }
@@ -47,11 +47,45 @@ export async function openChangeMany() {
   render();
 }
 
+/** The rows of one point on each device taking part, with what each holds now. */
+async function rowsOfPoint(keys, point) {
+  const answers = await attempt(() => api.values(keys.map((key) => ({ key, point }))));
+  return changeRows(keys.map((key) => ({ key, point, answer: answers?.find((answer) => answer.key === key && !answer.error) })));
+}
+
+/** *Change a point on these devices …*: the writable points of the profile to choose from, the
+ * first of them chosen. */
+async function openOnDevices() {
+  const { profile, keys, leftOut } = devicesOfOneProfile(state.site.devices, chosenIds(state, "devices"));
+  if (!profile) { toast(t("many.noProfileChosen"), true); return; }
+  if (keys.length > MOST_POINTS) { toast(t("many.tooMany", { n: MOST_POINTS }), true); return; }
+  const whole = (await attempt(() => api.profile(profile)))?.profile;
+  if (!whole) return;
+  const points = whole.points.filter((point) => point.writable).map((point) => point.name);
+  if (!points.length) { toast(t("many.noneWritableInProfile", { name: whole.name }), true); return; }
+  await refreshSession();
+  const rows = await rowsOfPoint(keys, points[0]);
+  state.changeMany = { place: "devices", profileName: whole.name, keys, leftOut, points, point: points[0], rows, all: sameKind(rows), allValue: "", checked: null, readAt: null, run: null, puttingBack: false };
+  render();
+}
+
+/** Another point of the profile chosen: its rows anew; what was typed for all stays. */
+async function choosePoint(point) {
+  const change = state.changeMany;
+  change.point = point;
+  const rows = await rowsOfPoint(change.keys, point);
+  if (state.changeMany !== change || change.point !== point) return;
+  change.rows = rows;
+  change.all = sameKind(rows);
+  render();
+}
+
 /** The status bar's chip of a running set: back to where it shows. */
 function showChangeMany() {
   const { place } = state.changeMany;
-  if (place !== "watch") selectDevice(place);
-  go(place === "watch" ? "watch" : "workspace");
+  if (place === "watch") { go("watch"); return; }
+  selectDevice(place === "devices" ? null : place);
+  go("workspace");
 }
 
 /** The fields of the form, kept as typed (actions.js passes each input here): whether to draw
@@ -64,6 +98,7 @@ export function onManyField(element) {
   // the rows show the value for all as it is typed; the field keeps focus and caret when drawn anew
   if (dataset.manyAll !== undefined) { change.allValue = element.value; return true; }
   if (dataset.manyMode !== undefined) { change.all = dataset.manyMode === "all"; return true; }
+  if (dataset.manyPoint !== undefined) { choosePoint(element.value); return false; }
   return null;
 }
 
@@ -81,16 +116,15 @@ async function check() {
 
 async function write() {
   const change = state.changeMany;
-  if (!change?.checked) return;
+  // the button is off while sending: a second click cannot start the set twice
+  if (!change?.checked || change.sending) return;
   const { go } = splitChecked(change.checked);
-  // taken off before sending: a second click cannot start the set twice
-  const checked = change.checked;
-  change.checked = null;
+  change.sending = true;
   render();
   const run = await attempt(() => api.writePoints({ writes: go.map((row) => ({ key: row.key, point: row.point, value: row.value, before: row.before })) }));
+  change.sending = false;
   if (state.changeMany !== change) return;
-  if (!run) { change.checked = checked; render(); return; }
-  change.run = run;
+  if (run) change.run = run;
   render();
 }
 
@@ -129,6 +163,7 @@ async function putBack() {
 
 export const changeManyActions = {
   "change-chosen": () => openChangeMany(),
+  "change-on-devices": () => openOnDevices(),
   "many-check": () => check(),
   "many-back": () => { state.changeMany.checked = null; render(); },
   "many-write": () => write(),

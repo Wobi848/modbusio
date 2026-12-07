@@ -3,6 +3,7 @@
 
 import { chosenIds, isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
 import { chosenHtml } from "./chosen-detail.js";
+import { changeManyHtml } from "./change-many.js";
 import { h, toggleButton } from "./html.js";
 import { detailBorder } from "./panels.js";
 import { MORE_SEPARATOR, moreHtml } from "./more-menu.js";
@@ -100,6 +101,7 @@ function lineAdapterHtml(state) {
 }
 
 function devicesHtml(state) {
+  if (state.changeMany?.place === "devices") return `<section class="listwrap">${detailBorder()}${changeManyHtml(state)}</section>`;
   const line = state.selectedLine;
   const devices = listedDevices(state);
   const shown = `${mixedStrips(devices)}${noteStripsHtml(state, state.scan.notes)}`;
@@ -188,6 +190,7 @@ function profileSelect(state, device) {
 }
 
 function deviceDetailHtml(state) {
+  if (state.changeMany?.place === "devices" && !selectedDevice()) return "";
   if (chosenIds(state, "devices").length > 1) return chosenHtml(state, "devices");
   // a device chosen with Ctrl or a tick box, in the list, shows its data as the one open does
   const device = selectedDevice() ?? state.site.devices.find((one) => one.key === chosenIds(state, "devices")[0]);
