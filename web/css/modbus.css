@@ -81,6 +81,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 /* a group's name over the whole row, its count at the end */
 .rows .row.group { grid-template-columns: minmax(0, 1fr) auto; }
 .rows .row.group .name { font-weight: 500; }
+.rows .row.log-set .name { white-space: normal; }
 /* fields in the details, one under the other, with room between them */
 .detail > .form-field, .detail > label.check { margin-top: 10px; }
 .detail > .form-field + .actions { margin-top: 12px; }

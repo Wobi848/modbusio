@@ -140,7 +140,10 @@ closed (seen before sending) is opened anew before the next request, so a write 
   while the page is closed. A point whose value changed since the check is not sent; the other
   points of a device that does not answer are not tried. *Stop* ends the set after the point being
   written; the status bar shows how far it is, and a click on it leads back. Meanwhile other writes
-  wait. At the end *Put back the set …* writes the old values back. At most 100 points.
+  wait. At the end *Put back the set …* writes the old values back. At most 100 points. In *Changed
+  by you* the lines of a set stand together under *Set of N points* with *Put back the set …*;
+  each line keeps its own *Put back*. Leaving the site while a set runs asks first: *Stop and
+  leave* or *Stay*.
 - **Recording** every 5 s to 1 min as charts, CSV and Excel.
 - **Bus analyser**: a USB RS-485 adapter hung on a trunk in parallel hears the plant's own master
   without ever sending (the adapter's termination and bias off; modbusio sends nothing on that

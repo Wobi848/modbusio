@@ -15,6 +15,7 @@ import { changeManyHtml } from "./change-many.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { trafficCard } from "./traffic.js";
 import { aiCardHtml } from "./ai-access.js";
+import { setsOf, standingOfSet } from "./journal-sets.js";
 
 const deviceOf = (state, key) => state.site.devices.find((device) => device.key === key);
 const timeText = (seconds) => new Date(seconds * 1000).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "medium" });
@@ -104,6 +105,18 @@ function entryRow(state, entry) {
     <span class="cut">${h(localNumber(entry.before_text ?? "–"))} → <b>${h(localNumber(entry.text))}</b></span><span class="chips">${byAi}${outcome}${restore}</span></div>`;
 }
 
+/** The head over the lines of a change of several points, with *Put back the set* while any stands. */
+function setHead(state, part) {
+  const standing = standingOfSet(part.entries, part.group).length;
+  const back = standing ? `<button type="button" class="quiet" data-act="ask-restore-set" data-group="${part.group}">${t("log.restoreSet")}</button>` : "";
+  return `<div class="row group log-set" role="presentation"><span class="name">${counted("log.set", part.entries.length, { time: timeText(part.entries.at(-1).time) })}</span>${back}</div>`;
+}
+
+/** The log's lines, newest first, a set's lines under their head. */
+function entriesHtml(state, entries) {
+  return setsOf(entries).map((part) => `${part.group ? setHead(state, part) : ""}${part.entries.map((entry) => entryRow(state, entry)).join("")}`).join("");
+}
+
 /** What putting `entry` back writes and where, in words: the confirmation names it. */
 function restoreText(state, entry) {
   const device = deviceOf(state, entry.device);
@@ -115,9 +128,13 @@ function restoreText(state, entry) {
 function viewChanged(state) {
   const journal = state.journal;
   const standing = journal.entries.filter((entry) => entry.standing);
-  const asked = state.asking?.kind === "restore" ? standing.filter((entry) => state.asking.all || entry.id === state.asking.id) : [];
-  const asking = state.asking?.kind === "restore"
-    ? askHtml(state.asking.all ? (standing.length === 1 ? t("log.restoreOneAsk") : t("log.restoreAllAsk", { n: standing.length })) : t("log.restoreAsk", { n: state.asking.id }),
+  const restoring = state.asking?.kind === "restore" ? state.asking : null;
+  const asked = restoring ? standing.filter((entry) => restoring.all || entry.id === restoring.id || (restoring.group && entry.group === restoring.group)) : [];
+  const title = !restoring ? ""
+    : restoring.all ? (standing.length === 1 ? t("log.restoreOneAsk") : t("log.restoreAllAsk", { n: standing.length }))
+      : restoring.group ? counted("log.restoreSetAsk", asked.length) : t("log.restoreAsk", { n: restoring.id });
+  const asking = restoring
+    ? askHtml(title,
       [...asked.map((entry) => restoreText(state, entry)), t("log.restoreWhy")].join("<br>"), [["restore", t("log.restore")]])
     : "";
   const unlock = state.asking?.kind === "restore" && !state.unlocked ? askHtml(t("unlock.title"), t("unlock.why"), [["unlock", t("unlock.allow")]]) : "";
@@ -125,7 +142,7 @@ function viewChanged(state) {
     <a class="button quiet" href="/api/journal.csv?offset=${-new Date().getTimezoneOffset()}" download>CSV</a><a class="button quiet" href="${excelHref(state, "/api/journal.xlsx", [t("tab.changed")])}" download>Excel</a></div></div>`;
   const entries = [...journal.entries].reverse();
   const body = entries.length
-    ? `<div class="rows" data-keep="log"><div class="row mlog head"><span class="num">${t("log.number")}</span><span>${t("log.time")}</span><span>${t("log.where")}</span><span>${t("log.change")}</span><span></span></div>${entries.map((entry) => entryRow(state, entry)).join("")}</div>`
+    ? `<div class="rows" data-keep="log"><div class="row mlog head"><span class="num">${t("log.number")}</span><span>${t("log.time")}</span><span>${t("log.where")}</span><span>${t("log.change")}</span><span></span></div>${entriesHtml(state, entries)}</div>`
     : `<div class="empty"><h2>${t("log.emptyTitle")}</h2><p>${t("log.lead")} ${t("log.emptyLead")}</p></div>`;
   return {
     title: t("tab.changed"),

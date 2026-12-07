@@ -142,3 +142,17 @@ test("the form of one point on several devices offers the profile's writable poi
   assert.match(html, /another profile: left out/);
   assert.match(html, /id="many-all"/);
 });
+
+const { setsOf, standingOfSet } = await import("../../web/journal-sets.js");
+
+test("Changed by you: a set's lines stand together, a line of no set alone", () => {
+  const entries = [
+    { id: 1 },
+    { id: 2, group: 7, standing: true },
+    { id: 3, group: 7, standing: false },
+    { id: 4, group: 9, standing: true },
+    { id: 5 },
+  ];
+  assert.deepEqual(setsOf(entries).map((part) => [part.group, part.entries.map((entry) => entry.id)]), [[null, [1]], [7, [2, 3]], [9, [4]], [null, [5]]]);
+  assert.deepEqual(standingOfSet(entries, 7).map((entry) => entry.id), [2]);
+});

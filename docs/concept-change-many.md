@@ -1,13 +1,17 @@
 # Concept: change several points at once
 
-Status: **approved** on 7 December 2026 with every recommendation of section 8 (the maintainer:
-"ok nach deinen empfehlungen"), together with the watch list as a third place to choose from
-(section 3a). Proposed on 5 December 2026, branch `guardian/change-many-concept`. Building on
-branch `watch-change`: step 0 first. Built: steps 0 to 3 and 4a (the watch list) on branches
-`watch-change` and `change-many`, steps 4 (a device's points) and 5 (one point on several devices)
-on `change-many-points`; step 6 is open. Built otherwise than proposed: while the form is open, the details of *N chosen* step
-aside (below 1200 px they would lie over the form); a set still running when the page opens again
-shows in the watch list, since the page no longer knows where it was started.
+Status: **built** on 7 December 2026, steps 0 to 7: 0 to 3 and 4a (the watch list) on branches
+`watch-change` and `change-many`, 4 to 7 on `change-many-points`. **Approved** on 7 December 2026
+with every recommendation of section 8 (the maintainer: "ok nach deinen empfehlungen"), together
+with the watch list as a third place to choose from (section 3a). Proposed on 5 December 2026,
+branch `guardian/change-many-concept`.
+
+Built otherwise than proposed: while the form is open, the details of *N chosen* step aside (below
+1200 px they would lie over the form); a set still running when the page opens again shows in the
+watch list, since the page no longer knows where it was started; the AI's writes are refused
+before the user is asked, not only when sent. The README's pictures stay as they are; they are
+taken anew before a release (`tests/ui/screenshots.mjs`).
+
 Mockup: [mockup/change-many.html](mockup/change-many.html) (static data, nothing talks to a device).
 
 Follows decision 2 of [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (*change many* gets a
