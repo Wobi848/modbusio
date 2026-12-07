@@ -469,6 +469,13 @@ export const actions = {
     remember();
     render();
   },
+  // a watched point opens in the workspace, its device chosen and read: there it is written and recorded
+  "open-watched": async (element) => {
+    const { key, point } = element.dataset;
+    if (!state.site.devices.some((device) => device.key === key)) return;
+    chooseInWorkspace(() => { selectDevice(key); state.selectedPoint = point; });
+    if (!state.readings[key]) await readDevice();
+  },
   "select-point": (element) => { state.selectedPoint = element.dataset.point; state.deviceDetailOpen = false; state.asking = null; render(); },
   "close-device-data": () => {
     state.deviceDetailOpen = false;

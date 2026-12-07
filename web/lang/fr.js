@@ -131,7 +131,7 @@ export default {
     "role.unit": "Unité", "role.factor": "Facteur", "role.offset": "Décalage", "role.scale_register": "Registre d'échelle", "role.description": "Description",
     "role.access": "Accès", "role.states": "États", "role.order": "Ordre des mots", "role.min": "Minimum", "role.max": "Maximum", "role.decimals": "Décimales",
     "watch.lead": "Points de plusieurs appareils avec leur valeur actuelle, lus toutes les deux secondes.", "watch.emptyTitle": "Rien de surveillé",
-    "watch.emptyLead": "Ouvrir un point d'un appareil et choisir « Surveiller ».", "watch.remove": "Retirer",
+    "watch.emptyLead": "Ouvrir un point d'un appareil et choisir « Surveiller ».", "watch.remove": "Retirer", "watch.open": "Ouvrir",
     "watch.openPoints": "Ouvrir la liste des points",
     "rec.lead": "Points choisis au fil du temps, en graphiques, CSV et Excel.", "rec.leadRunning": "Enregistre toutes les {n} s.",
     "rec.interval": "Toutes les", "rec.start": "Démarrer l'enregistrement", "rec.stop": "Arrêter l'enregistrement", "rec.clear": "Effacer les valeurs", "rec.remove": "Retirer",

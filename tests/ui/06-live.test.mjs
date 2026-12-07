@@ -19,6 +19,17 @@ export default {
     await page.keyboard.press("4");
     await page.waitForSelector(".row.mwatch:has-text('24.98 Hz')");
     await headsOverValues(page, "mwatch");
+    // a watched point opens in the workspace, where it can be changed, read even after a reload
+    await page.reload();
+    await page.waitForSelector(".row.mwatch:has-text('24.98 Hz')");
+    await page.click(".row.mwatch [data-act=open-watched]");
+    await page.waitForSelector(".row.mpoints.active:has-text('Output frequency')");
+    await page.waitForSelector("[data-act=toggle-watch][aria-pressed=true]");
+    await page.keyboard.press("4");
+    await page.click(".row.mwatch .name");
+    await page.waitForSelector(".row.mpoints.active:has-text('Output frequency')");
+    await page.keyboard.press("4");
+    await page.waitForSelector(".row.mwatch:has-text('24.98 Hz')");
     await page.keyboard.press("5");
     await page.selectOption("#record-interval", "5");
     await page.click("#next");

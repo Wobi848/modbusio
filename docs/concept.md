@@ -146,7 +146,7 @@ row. Rust tests in `tests/` and next to the code, interface logic in `tests/web/
 | Put back one or all old values, also after a restart, the confirmation naming value and place; all stops at the first that fails; locking stops those not sent yet; leaving asks first | *Changed by you* | `write.rs`, `api.rs`, `audit_write.rs`, `ui/03-write` |
 | A write without confirmation read back: taken or not | *Changed by you* | `tests/write.rs` |
 | Log as CSV and Excel | *Changed by you* | `export.rs` |
-| Watch list across devices | *Watch list* | `ui/06-live` |
+| Watch list across devices; *Open* (or a click on the row) shows the point in the workspace, read, to change it there | *Watch list* | `ui/06-live` |
 | Recording with charts, CSV and Excel, backed up | *Recording* | `record.rs`, `export.rs` (one row per time), `api.rs` (stopped and started again), `api.rs` (only the new samples for a page that holds the rest), `ui/06-live`, `tests/web/ui.test.js` (charts, new samples taken up) |
 | Charts: the values of every line at the time under the pointer, a span drawn with the pointer looked at closer and *Show everything* back, lowest, highest and mean of each line, fewer samples drawn where there are more than can show (`docs/concept-bacnetio-sync.md`) | *Recording*, the bus analyser's charts | `tests/web/ui.test.js`, `ui/06-live` |
 | Capture for Wireshark (TCP as IPv4, RTU as user link type 147) | *Settings* | `pcap.rs` |

@@ -20,8 +20,10 @@
 .row.mimport { grid-template-columns: minmax(140px, 2fr) 70px 80px 60px 50px minmax(90px, 1fr); min-height: 28px; }
 /* Columns never sized by their content: the head row is a grid of its own, and an empty head cell
    over a column of buttons would make its columns narrower than the rows'. */
-.row.mwatch { grid-template-columns: minmax(140px, 1.5fr) minmax(120px, 1.2fr) minmax(120px, 1fr) 8rem; }
-.row.mwatch > button, .row.mrecord > button { justify-self: end; }
+.row.mwatch { grid-template-columns: minmax(140px, 1.5fr) minmax(120px, 1.2fr) minmax(120px, 1fr) 13rem; }
+.row.mwatch[data-act] { cursor: pointer; }
+.row.mwatch > .row-buttons { display: flex; gap: 6px; justify-self: end; }
+.row.mrecord > button { justify-self: end; }
 .row.mwatch .value { font-weight: 650; text-align: right; }
 .row.mproblems { grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.3fr) minmax(140px, 1.5fr) max-content; cursor: pointer; }
 .row.mproblems .chip { white-space: nowrap; }
@@ -168,6 +170,9 @@ ul.plain { margin: 6px 0; padding-left: 18px; }
   /* the device under the point's name, as its own column is hidden */
   .row.mwatch > .name .sub { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
   .row.mwatch { grid-template-columns: minmax(0, 1fr) auto auto; padding-top: 4px; padding-bottom: 4px; }
+  .row.mwatch > .name { white-space: normal; overflow-wrap: break-word; }
+  /* two buttons beside name and value leave the name a few letters: they get a line of their own */
+  .row.mwatch:not(.head) > .row-buttons { grid-column: 1 / -1; padding-bottom: 4px; }
   .row.mwatch > :nth-child(2) { display: none; }
 }
 /* the import's preview lives in a dialog, not a list: by the window */

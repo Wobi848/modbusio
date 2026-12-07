@@ -9,6 +9,8 @@
   the change without a reload.
 - *Map the device* says so when an area answers at every address: the device does not check
   addresses, and only its register list says what exists.
+- *Watch list*: *Open* (or a click on the row) shows the point in its device, read, where it can be
+  changed. On a phone the buttons have a line of their own below name and value.
 
 ### Changed
 
