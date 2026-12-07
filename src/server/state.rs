@@ -54,6 +54,8 @@ pub struct AppState {
     /// Whether an AI program may work through `/mcp` and ask to write, and what it did
     /// (docs/concept-ai.md).
     pub ai: super::ai_access::AiAccess,
+    /// The running or last set of several points changed at once (write_points.rs).
+    pub change: Mutex<Option<Arc<super::write_points::Run>>>,
     /// Problems with files at the start, shown once in the interface.
     pub load_problems: Mutex<Vec<String>>,
 }

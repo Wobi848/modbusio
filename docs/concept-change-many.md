@@ -3,7 +3,8 @@
 Status: **approved** on 7 December 2026 with every recommendation of section 8 (the maintainer:
 "ok nach deinen empfehlungen"), together with the watch list as a third place to choose from
 (section 3a). Proposed on 5 December 2026, branch `guardian/change-many-concept`. Building on
-branch `watch-change`: step 0 first.
+branch `watch-change`: step 0 first. Built: steps 0 to 3 and 4a (the watch list) on branches
+`watch-change` and `change-many`; steps 4, 5 and 6 are open.
 Mockup: [mockup/change-many.html](mockup/change-many.html) (static data, nothing talks to a device).
 
 Follows decision 2 of [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (*change many* gets a

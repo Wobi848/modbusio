@@ -158,6 +158,7 @@ mod tests {
             uncertain: false,
             by: None,
             reason: None,
+            group: None,
         };
         append_entry(&path, &entry).expect("written");
         OpenOptions::new()
@@ -194,6 +195,7 @@ mod tests {
             uncertain: false,
             by: None,
             reason: None,
+            group: None,
         };
         for entry in [line(1, true), line(2, true), line(1, false)] {
             append_entry(&path, &entry).expect("written");
@@ -226,6 +228,7 @@ mod tests {
             uncertain: false,
             by: None,
             reason: None,
+            group: None,
         };
         let lines = [line(1, true), line(5, true), line(5, false), line(1, false)];
         for entry in &lines {

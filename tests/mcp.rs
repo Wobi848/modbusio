@@ -543,7 +543,10 @@ async fn a_refused_request_sends_nothing_and_an_allowed_one_is_written_and_marke
     let (_, csv) = call(&app, "GET", "/api/journal.csv", None).await;
     let csv = csv.as_str().expect("csv");
     assert!(
-        csv.lines().next().expect("head").ends_with(";By;Reason"),
+        csv.lines()
+            .next()
+            .expect("head")
+            .ends_with(";By;Reason;Set"),
         "{csv}"
     );
     assert!(csv.contains(";ai;Raise the setpoint"), "{csv}");

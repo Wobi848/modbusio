@@ -126,6 +126,7 @@ async fn the_old_values_are_logged_before_sending_and_a_part_taken_stands() {
             text: (20 + index).to_string(),
             restores: None,
             ai_reason: None,
+            group: None,
         })
         .collect();
     let journal = std::sync::Mutex::new(Journal::default());

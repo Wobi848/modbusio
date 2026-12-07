@@ -25,6 +25,7 @@ import { answerAiRequest, switchAiAccess, switchAiMayWrite } from "./ai-access-a
 import { mapActions } from "./map-actions.js";
 import { pointActions } from "./point-actions.js";
 import { writeManyActions, writeManyField } from "./write-many-actions.js";
+import { changeManyActions, onManyField } from "./change-many-actions.js";
 import { chooseRow, clearChoice, selectionActions } from "./selection-actions.js";
 import { chosenGateways } from "./gateway-units.js";
 import { chosenIds } from "./choice.js";
@@ -247,6 +248,7 @@ export const actions = {
   ...trafficActions,
   ...pointActions,
   ...writeManyActions,
+  ...changeManyActions,
   ...selectionActions,
   ...leaveActions,
   go: (element) => go(element.dataset.area),
@@ -657,6 +659,8 @@ export function onField(element) {
   if (element.id === "write-value" && state.asking) { state.asking.value = element.value; return false; }
   const writingMany = writeManyField(element);
   if (writingMany !== null) return writingMany;
+  const changingMany = onManyField(element);
+  if (changingMany !== null) return changingMany;
   if (element.id === "add-key") { state.addKey = element.value; return false; }
   if (element.id === "add-name") { state.addName = element.value; return false; }
   // kept as typed, so a redraw (the page starting, a live value) does not lose them

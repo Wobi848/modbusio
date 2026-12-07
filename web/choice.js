@@ -1,5 +1,6 @@
 // The rows chosen in a list, as the views draw them. A list is named: points (a device's points),
-// devices (the device list), profile-points (the editor of a profile) and registers (the explorer).
+// devices (the device list), profile-points (the editor of a profile), registers (the explorer) and
+// watch (the watch list, a row's id `key|point`).
 // A row of such a list carries `data-id`, its list's `.rows` carries `data-list`; the choosing
 // itself is in selection-actions.js.
 
@@ -12,13 +13,17 @@ const SINGLE = {
   "profile-points": (state) => state.pointIndex,
   registers: (state) => state.explorer.row,
   devices: () => null,
+  watch: () => null,
 };
+
+/** The lists where a plain click on a row opens it instead of choosing it. */
+export const LEADING_AWAY = ["devices", "watch"];
 
 /** The ids of the chosen rows of a list, as text. */
 export function chosenIds(state, list) {
   const several = state.choice[list]?.chosen ?? [];
-  // the devices lead away when one is clicked, so only several are ever chosen there
-  if (several.length > 1 || list === "devices") return several;
+  // the devices and the watch list lead away when a row is clicked, so only several are chosen there
+  if (several.length > 1 || LEADING_AWAY.includes(list)) return several;
   const one = SINGLE[list](state);
   return one === null || one === undefined ? [] : [String(one)];
 }

@@ -1546,6 +1546,7 @@ async fn turning_rts_on_for_a_port_keeps_every_device_key_profile_and_log_entry(
         uncertain: false,
         by: None,
         reason: None,
+        group: None,
     });
     let (_, before) = call(&app, "GET", "/api/site", None).await;
     assert_eq!(before["rts"], json!({}));
