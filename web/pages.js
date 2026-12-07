@@ -2,7 +2,7 @@
 // and the settings.
 
 import { h } from "./html.js";
-import { askHtml } from "./asking.js";
+import { askHtml, writeHtml } from "./asking.js";
 import { LANGUAGES, codeText, counted, currentLocale, languageChoice, localNumber, t } from "./i18n.js";
 import { excelHref } from "./excel.js";
 import { lookHtml } from "./look.js";
@@ -16,6 +16,9 @@ import { aiCardHtml } from "./ai-access.js";
 
 const deviceOf = (state, key) => state.site.devices.find((device) => device.key === key);
 const timeText = (seconds) => new Date(seconds * 1000).toLocaleString(currentLocale(), { dateStyle: "short", timeStyle: "medium" });
+
+/** A watched point as the write question takes it, from what `/api/values` answered. */
+const watchedPoint = (item, answer) => ({ name: item.point, unit: answer.unit, area: answer.area, type: answer.type, states: answer.states, min: answer.min ?? undefined, max: answer.max ?? undefined });
 
 function viewWatch(state) {
   const sort = state.sorts.watch;
@@ -34,8 +37,10 @@ function viewWatch(state) {
       : answer?.reading?.error ? `<span class="chip err">${h(codeText(answer.reading.error))}</span>`
         : `<span class="num">${h(localNumber(readingText(answer?.reading)))}</span>`;
     const point = `data-key="${h(item.key)}" data-point="${h(item.point)}"`;
+    const change = answer?.writable ? `<button type="button" class="tonal" data-act="ask-watch-write" ${point}>${t("watch.change")}</button>` : "";
+    const asking = answer?.writable ? writeHtml(state, watchedPoint(item, answer), item.key) : "";
     return `<div class="row mwatch" data-act="open-watched" ${point}><span class="name">${h(item.point)}<span class="sub narrow-only">${h(device ? deviceName(device) : item.key)}</span></span><span class="cut">${h(device ? deviceName(device) : item.key)}</span><span class="value">${value}</span>
-      <span class="row-buttons"><button type="button" class="tonal" data-act="open-watched" ${point}${device ? "" : " disabled"}>${t("watch.open")}</button><button type="button" class="quiet" data-act="unwatch" ${point}>${t("watch.remove")}</button></span></div>`;
+      <span class="row-buttons">${change}<button type="button" class="quiet" data-act="open-watched" ${point}${device ? "" : " disabled"}>${t("watch.open")}</button><button type="button" class="quiet" data-act="unwatch" ${point}>${t("watch.remove")}</button></span></div>${asking ? `<div class="watch-ask">${asking}</div>` : ""}`;
   }).join("");
   const body = rows
     ? `<div class="rows" data-keep="watch"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`

@@ -182,7 +182,7 @@ reading], failed, notes}`. `409` when the device has no profile. What the device
 and kept (`notes`).
 
 `POST /api/values` `{items: [{key, point}]}` reads points across devices, each device once →
-`[{key, point, unit, reading}]` or `[{key, point, error}]`.
+`[{key, point, unit, reading, writable, area, type, states, min, max}]` or `[{key, point, error}]`.
 
 `POST /api/explore` `{key, area, start, count}` reads up to 2000 addresses, halving blocks the
 device refuses → `{rows: [{address, value, error, hex, signed, text, pairs: [{order, u32, s32,

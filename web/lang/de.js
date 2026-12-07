@@ -129,7 +129,7 @@ export default {
     "role.unit": "Einheit", "role.factor": "Faktor", "role.offset": "Offset", "role.scale_register": "Skalierungsregister", "role.description": "Beschreibung",
     "role.access": "Zugriff", "role.states": "Zustände", "role.order": "Wortreihenfolge", "role.min": "Kleinster", "role.max": "Grösster", "role.decimals": "Nachkommastellen",
     "watch.lead": "Datenpunkte mehrerer Geräte mit ihren aktuellen Werten, alle zwei Sekunden gelesen.", "watch.emptyTitle": "Nichts beobachtet",
-    "watch.emptyLead": "Einen Datenpunkt eines Geräts öffnen und «Beobachten» wählen.", "watch.remove": "Entfernen", "watch.open": "Öffnen",
+    "watch.emptyLead": "Einen Datenpunkt eines Geräts öffnen und «Beobachten» wählen.", "watch.remove": "Entfernen", "watch.open": "Öffnen", "watch.change": "Ändern …",
     "watch.openPoints": "Datenpunktliste öffnen",
     "rec.lead": "Gewählte Datenpunkte über die Zeit, als Diagramme, CSV und Excel.", "rec.leadRunning": "Zeichnet alle {n} s auf.",
     "rec.interval": "Alle", "rec.start": "Aufzeichnung starten", "rec.stop": "Aufzeichnung stoppen", "rec.clear": "Werte löschen", "rec.remove": "Entfernen",

@@ -1,6 +1,9 @@
 # Concept: change several points at once
 
-Status: **proposal** (5 December 2026), branch `guardian/change-many-concept`. Nothing is built.
+Status: **approved** on 7 December 2026 with every recommendation of section 8 (the maintainer:
+"ok nach deinen empfehlungen"), together with the watch list as a third place to choose from
+(section 3a). Proposed on 5 December 2026, branch `guardian/change-many-concept`. Building on
+branch `watch-change`: step 0 first.
 Mockup: [mockup/change-many.html](mockup/change-many.html) (static data, nothing talks to a device).
 
 Follows decision 2 of [concept-bacnetio-sync.md](concept-bacnetio-sync.md) (*change many* gets a
@@ -37,6 +40,8 @@ concept of its own before anything is built: it writes) and A.3 of
 
 **1. Choose.** In a device's points: Click, Ctrl+click, Shift+click, Ctrl+A, as today. Or in the
 device list: several devices chosen.
+
+Or in the *Watch list* (section 3a).
 
 **2. Open.** *Change selected …* in the details of *N chosen* (next to *Watch*, *Record*, *Copy
 rows*), in the context menu (it replaces *Change value …* while several rows are chosen, as in
@@ -95,6 +100,25 @@ why). Below: *7 written, 1 refused, 0 not sent* and **Put back the set (7)** and
 **7. Changed by you.** The lines of one set stand together under a head *Set of 7 points, 14:32*
 with *Put back the set*; each line keeps its own *Put back*. Putting back the set asks once,
 listing each device and point with the value it gets back.
+
+## 3a. The watch list
+
+The maintainer, trying a real IO module: "am besten direkt von der watchlist editierbar machen??
+evtl noch multiselect multi change??". The watch list shows points of several devices; until now
+each row could only be opened (*Open*) or removed.
+
+- **One point, in its row.** A writable point has *Change …* in its row (beside *Open* and
+  *Remove*). It opens the same question as in the point's details, below the row: unlock if
+  locked, the value with what the point takes, *Next*, the confirmation, *Write*. The server's
+  `POST /api/write` checks, reads the old value, logs and reads back as for every single write.
+  A point the profile does not mark writable has no *Change …*. So that the row knows, `POST
+  /api/values` gives each point's `writable`, `area`, `type`, `states`, `min` and `max` besides its
+  `unit` and `reading` (added fields; the old ones stay).
+- **Several points.** The rows are chosen as in every list (click on the tick box, Ctrl+click,
+  Shift+click, Ctrl+A); *Change selected …* opens the form of section 3 with the chosen points.
+  They are usually of different devices, units and types, so the form opens with *a value per
+  point*; *a value for all* is offered when all share unit and type. From there everything is as
+  in sections 3 and 4.
 
 ## 4. Writing to plants
 
@@ -219,15 +243,19 @@ New functions; nothing moves. Rows for `docs/concept.md` section 3.2 when built.
 
 | Step | What | Files | Leaves working |
 | --- | --- | --- | --- |
+| 0 | One point changed in its watch list row; `/api/values` gives what the row needs | `web/pages.js`, `web/asking.js`, `web/actions.js`, `src/server/devices.rs` | everything; single writes only |
 | 1 | `Entry.group`, the log's column *Set* | `src/write.rs`, journal export | everything; nothing sets it yet |
 | 2 | `POST /api/write-points` with `check` only: the checks and the old values read | `src/server/write_points.rs`, `docs/api.md` | nothing writes yet |
 | 3 | The run, progress, *Stop*, lock midway, no answer, the refusals while running | same, `src/server/writing.rs`, `src/server/mcp_writes.rs`, tests | usable by the API |
 | 4 | The form, confirmation, run and result in the points of one device; F2, context menu, details | `web/change-many*.js`, `web/chosen-detail.js`, `web/change-value.js`, texts | the feature for one device |
+| 4a | The same from the watch list: rows chosen, *Change selected …*, a value per point | `web/pages.js`, `web/change-many.js` | the feature across the watch list |
 | 5 | One point on several devices from the device list | `web/chosen-detail.js`, `web/change-many.js` | the feature across devices |
 | 6 | *Changed by you* grouped, *Put back the set*; leaving check | journal view, `web/leave.js` | complete |
 | 7 | Manual, README Usage, screenshots | `docs/manual.md`, `README.md` | |
 
-## 8. Open for the decision
+## 8. Decided
+
+Every recommendation below was taken on 7 December 2026.
 
 1. **After a refused point, go on or stop?** *Recommendation:* go on with the next point (the
    points are independent, each result is shown and each line can be put back), but skip the

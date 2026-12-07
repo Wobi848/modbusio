@@ -11,6 +11,9 @@
   addresses, and only its register list says what exists.
 - *Watch list*: *Open* (or a click on the row) shows the point in its device, read, where it can be
   changed. On a phone the buttons have a line of their own below name and value.
+- *Watch list*: *Change …* writes a writable point right in its row, behind the same unlock and
+  confirmation as in its details. `POST /api/values` also gives each point's `writable`, `area`,
+  `type`, `states`, `min` and `max`.
 
 ### Changed
 
