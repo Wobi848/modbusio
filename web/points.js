@@ -5,6 +5,7 @@
 import { h } from "./html.js";
 import { isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
 import { detailBorder } from "./panels.js";
+import { changeManyHtml } from "./change-many.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { codeText, counted, localNumber, t } from "./i18n.js";
 import { noteStripsHtml, readingNotes } from "./notes.js";
@@ -69,6 +70,7 @@ function emptyHtml(title, lead, buttons) {
 
 export function pointsHtml(state, device) {
   const reading = state.readings[device.key];
+  if (state.changeMany?.place === device.key) return `<section class="listwrap">${detailBorder()}${changeManyHtml(state)}</section>`;
   if (!device.profile) {
     return emptyHtml(t("pts.noProfileTitle"), t("pts.noProfileLead"),
       `<button type="button" data-act="explore-device">${t("dev.explore")}</button><button type="button" class="tonal" data-act="import-for-device">${t("dev.importList")}</button>`);

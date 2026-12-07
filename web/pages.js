@@ -53,7 +53,7 @@ function viewWatch(state) {
     title: t("tab.watch"),
     lead: state.watch.length ? counted("pts.total", state.watch.length) : "",
     next: null,
-    html: `<div class="split single"><section class="listwrap">${state.changeMany ? changeManyHtml(state) : body}</section></div>`,
+    html: `<div class="split single"><section class="listwrap">${state.changeMany?.place === "watch" ? changeManyHtml(state) : body}</section></div>`,
   };
 }
 

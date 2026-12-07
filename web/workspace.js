@@ -315,6 +315,8 @@ function technicalHtml(state, device, point) {
 }
 
 function pointDetailHtml(state, device) {
+  // the change of several points has the list's place; details beside or over it would only repeat it
+  if (state.changeMany?.place === device.key) return "";
   if (chosenIds(state, "points").length > 1) return chosenHtml(state, "points");
   const point = state.readings[device.key]?.points.find((item) => item.name === state.selectedPoint);
   // no point chosen: no column, unless the device's own data were asked for (Device data)

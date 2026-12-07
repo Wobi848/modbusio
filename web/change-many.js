@@ -66,6 +66,9 @@ export function tally(run) {
   return { done: run.rows.filter((row) => !["waiting", "writing"].includes(row.state)).length, written: count("written", "kept"), refused: count("refused"), notSent: count("not_sent", "not_tried") };
 }
 
+/** How far a running set is, for its head and the status bar. */
+export const setProgressText = (run) => t("many.progress", { done: tally(run).done, n: run.rows.length });
+
 /** The ids of the set's writes that stand, to put back as one. */
 export const standingIds = (run) => run.rows.filter((row) => ["written", "kept"].includes(row.state) && row.entry).map((row) => row.entry.id);
 
@@ -133,7 +136,7 @@ function runHtml(state, change) {
   const table = `<div class="rows"><div class="row mmany head"><span>${t("col.device")}</span><span>${t("col.name")}</span><span class="num">${t("many.colNew")}</span><span>${t("many.colResult")}</span><span></span></div>${rows}</div>`;
   if (run.running) {
     const stop = run.stopping ? `<span class="hint">${t("many.stopping")}</span>` : `<button type="button" class="tonal" data-act="many-stop">${t("many.stop")}</button>`;
-    return `<div class="many-head"><h2>${t("many.progress", { done: counts.done, n: run.rows.length })}</h2>${stop}</div>${table}`;
+    return `<div class="many-head"><h2>${setProgressText(run)}</h2>${stop}</div>${table}`;
   }
   const standing = standingIds(run).length;
   const back = change.puttingBack
@@ -147,5 +150,6 @@ function runHtml(state, change) {
 export function changeManyHtml(state) {
   const change = state.changeMany;
   const body = change.run ? runHtml(state, change) : change.checked ? confirmHtml(state, change) : formHtml(state, change);
-  return `<section class="change-many" data-keep="change-many">${body}</section>`;
+  // started from a device's points: its name in every row would only repeat the title
+  return `<section class="change-many${change.place === "watch" ? "" : " one-device"}" data-keep="change-many">${body}</section>`;
 }

@@ -12,8 +12,9 @@ import { writeManyHtml } from "./write-many.js";
 
 const copyButton = `<button type="button" class="quiet" data-act="copy-rows">${t("ctx.copyRows")}</button>`;
 
-/** The chosen points the list shows: what *Watch*, *Record* and *Copy rows* act on, so what the details count. */
-function chosenShownPoints(state) {
+/** The chosen points the list shows: what *Watch*, *Record*, *Copy rows* and *Change chosen …* act
+ * on, so what the details count. */
+export function chosenShownPoints(state) {
   const names = new Set(chosenIds(state, "points"));
   return shownPoints(state, state.selected, state.readings[state.selected]?.points ?? []).filter((point) => names.has(point.name));
 }
@@ -21,7 +22,9 @@ function chosenShownPoints(state) {
 function pointsActions(state) {
   const points = chosenShownPoints(state);
   const all = (isOn) => points.length > 0 && points.every((point) => isOn(state.selected, point.name));
-  return `${toggleButton("watch-chosen", all(isWatched), t("pt.watch"))}${toggleButton("record-chosen", all(isRecorded), t("pt.record"))}${copyButton}`;
+  const writable = points.some((point) => point.writable);
+  const change = `<button type="button" class="tonal" data-act="change-chosen"${writable ? "" : ` disabled title="${h(t("many.noneWritable"))}"`}>${t("many.changeChosen")}</button>`;
+  return `${change}${toggleButton("watch-chosen", all(isWatched), t("pt.watch"))}${toggleButton("record-chosen", all(isRecorded), t("pt.record"))}${copyButton}`;
 }
 
 /** The form of *Add selected to profile …*: the registers become points, nothing is written to the device. */

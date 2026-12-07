@@ -127,14 +127,16 @@ closed (seen before sending) is opened anew before the next request, so a write 
   marked *maybe written* and can be put back. Writes over one another that start at different addresses (a u32 at 2–3, then a single register at 3) are best put back
   all together or the newest first.
 - **Watch list** across devices; *Change …* writes a writable point right in its row, with the same unlock and confirmation as in its details; *Open* (or a click on the row) shows the point in its device.
-  Several watched points chosen (Ctrl+click, Shift+click or *Choose several*) are changed at once
-  with *Change chosen …* or F2: one value for all where they share unit and type, else one each;
+  Several watched points chosen (Ctrl+click, Shift+click or *Choose several*), or several points of
+  one device (in the details of *N chosen* or the context menu), are changed at once with *Change
+  chosen …* or F2: one value for all where they share unit and type, else one each;
   points their profile does not mark writable are named and left out. *Check and read old values*
   reads each point now; the confirmation shows old and new value and leaves out what holds the new
   value already or could not be read. modbusio then writes one point after the other, each with
   its old value read and logged first and read back after, and goes on while the page is closed.
   A point whose value changed since the check is not sent; the other points of a device that does
-  not answer are not tried. *Stop* ends the set after the point being written. Meanwhile other
+  not answer are not tried. *Stop* ends the set after the point being written; the status bar shows how far it is, a click
+  on it leads back. Meanwhile other
   writes wait. At the end *Put back the set …* writes the old values back. At most 100 points.
 - **Recording** every 5 s to 1 min as charts, CSV and Excel.
 - **Bus analyser**: a USB RS-485 adapter hung on a trunk in parallel hears the plant's own master

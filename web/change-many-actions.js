@@ -5,13 +5,23 @@
 import { api } from "./api.js";
 import { MOST_POINTS, changeRows, sameKind, splitChecked, standingIds, writableRows, writesOf } from "./change-many.js";
 import { chosenIds } from "./choice.js";
+import { chosenShownPoints } from "./chosen-detail.js";
 import { counted, t } from "./i18n.js";
 import { refreshSession } from "./session.js";
-import { attempt, render, state, toast } from "./store.js";
+import { currentList } from "./selection-actions.js";
+import { attempt, go, render, selectDevice, state, toast } from "./store.js";
 
 /** The log anew, for the set's writes in *Changed by you*. */
 async function reloadJournal() {
   state.journal = (await attempt(api.journal)) ?? state.journal;
+}
+
+/** The device a set was started from, read anew so that its list shows what was written; the
+ * watch list reads by itself. */
+async function readPlace(place) {
+  if (place === "watch") return;
+  const answer = await attempt(() => api.read(place));
+  if (answer) state.readings[place] = { ...answer, readAt: new Date() };
 }
 
 /** The watched points chosen, with what the list last read of each. */
@@ -22,14 +32,26 @@ function chosenWatched() {
     .map((item) => ({ ...item, answer: state.watchValues[`${item.key}|${item.point}`] }));
 }
 
-/** Opens the form for the chosen watched points; refused with a note when none can be written. */
+/** The chosen points of the open device, with what it last read of each. */
+const chosenOfDevice = () => chosenShownPoints(state).map((point) => ({ key: state.selected, point: point.name, answer: point }));
+
+/** Opens the form for the chosen points of the list on screen, in its place (`watch` or the
+ * device's key); refused with a note when none can be written. */
 export async function openChangeMany() {
-  const rows = changeRows(chosenWatched());
+  const place = currentList() === "points" ? state.selected : "watch";
+  const rows = changeRows(place === "watch" ? chosenWatched() : chosenOfDevice());
   if (!writableRows(rows).length) { toast(t("many.noneWritable"), true); return; }
   if (writableRows(rows).length > MOST_POINTS) { toast(t("many.tooMany", { n: MOST_POINTS }), true); return; }
   await refreshSession();
-  state.changeMany = { rows, all: sameKind(rows), allValue: "", checked: null, readAt: null, run: null, puttingBack: false };
+  state.changeMany = { place, rows, all: sameKind(rows), allValue: "", checked: null, readAt: null, run: null, puttingBack: false };
   render();
+}
+
+/** The status bar's chip of a running set: back to where it shows. */
+function showChangeMany() {
+  const { place } = state.changeMany;
+  if (place !== "watch") selectDevice(place);
+  go(place === "watch" ? "watch" : "workspace");
 }
 
 /** The fields of the form, kept as typed (actions.js passes each input here): whether to draw
@@ -80,14 +102,15 @@ export async function pollChangeMany() {
   const run = await api.writePointsRun();
   if (state.changeMany !== change || run.group !== change.run.group) return false;
   change.run = run;
-  if (!run.running) await reloadJournal();
+  if (!run.running) await Promise.all([reloadJournal(), readPlace(change.place)]);
   return true;
 }
 
-/** At the page's start: a set still running at the server is shown again, with Stop. */
+/** At the page's start: a set still running at the server is shown again, with Stop; in the watch
+ * list, since the page no longer knows where it was started. */
 export async function resumeChangeMany() {
   const run = await attempt(api.writePointsRun);
-  if (run?.running) state.changeMany = { rows: [], all: false, allValue: "", checked: null, readAt: null, run, puttingBack: false };
+  if (run?.running) state.changeMany = { place: "watch", rows: [], all: false, allValue: "", checked: null, readAt: null, run, puttingBack: false };
 }
 
 async function putBack() {
@@ -96,7 +119,7 @@ async function putBack() {
   change.puttingBack = false;
   render();
   const answer = await attempt(() => api.restore({ ids }));
-  await reloadJournal();
+  await Promise.all([reloadJournal(), readPlace(change.place)]);
   if (!answer) return;
   const failed = answer.results.filter((result) => result.error || result.entry?.error).length;
   toast(failed ? t("many.putBackFailed", { n: failed }) : counted("many.putBackDone", ids.length), failed > 0);
@@ -117,4 +140,5 @@ export const changeManyActions = {
   "many-put-back-go": () => putBack(),
   "many-put-back-cancel": () => { state.changeMany.puttingBack = false; render(); },
   "many-close": () => { state.changeMany = null; render(); },
+  "many-show": () => showChangeMany(),
 };

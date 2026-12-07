@@ -20,6 +20,8 @@
   (on even with the page closed), with *Stop*, a result per point and *Put back the set*. Every
   write is logged as before and names its set in the new column *Set* of the log's CSV and Excel.
   New `/api/write-points`. *Remove chosen* takes several rows off the list.
+- Several points of one device are changed at once the same way: *Change chosen …* in the details
+  of *N chosen*, in the context menu and on F2. While a set runs, the status bar shows how far it is.
 
 ### Changed
 
