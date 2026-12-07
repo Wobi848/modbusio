@@ -18,5 +18,8 @@ export function registerRowsText(area, rows) {
   return lines(rows.map((row) => [`${areaShort(area)} ${row.address}`, ...(bits ? [row.value ? 1 : 0] : [row.value, row.signed, row.hex, row.text ?? ""])]));
 }
 
+/** The watch list: point, device, value. */
+export const watchRowsText = (rows) => lines(rows.map((row) => [row.point, row.device, row.answer?.reading?.text ?? row.answer?.error ?? ""]));
+
 /** The points of a profile's editor: name, group, address, type, factor, unit. */
 export const profilePointRowsText = (points) => lines(points.map((point) => [point.name, point.group, `${areaShort(point.area)} ${point.address}`, point.type, point.factor, point.unit]));

@@ -4,15 +4,16 @@
 import { h } from "./html.js";
 import { localNumber, t } from "./i18n.js";
 
-/** A question with its reason and buttons, and what it is about below the reason; Cancel is always there. */
-export function askHtml(title, why, buttons, body = "") {
+/** A question with its reason and buttons, and what it is about below the reason; Cancel is always
+ * there (`cancel`: its action, where the question is not `state.asking`). */
+export function askHtml(title, why, buttons, body = "", cancel = "cancel-ask") {
   const acts = buttons.map(([act, label, data = ""]) => `<button type="button" data-act="${act}"${data}>${h(label)}</button>`).join("");
   return `<div class="ask" role="group"><b>${h(title)}</b><span>${why}</span>${body}
-    <div class="actions">${acts}<button type="button" class="quiet" data-act="cancel-ask">${t("cancel")}</button></div></div>`;
+    <div class="actions">${acts}<button type="button" class="quiet" data-act="${cancel}">${t("cancel")}</button></div></div>`;
 }
 
 /** The unlock question, shared by every write. */
-export const unlockHtml = () => askHtml(t("unlock.title"), t("unlock.why"), [["unlock", t("unlock.allow")]]);
+export const unlockHtml = (cancel = "cancel-ask") => askHtml(t("unlock.title"), t("unlock.why"), [["unlock", t("unlock.allow")]], "", cancel);
 
 /** What the point accepts, in words: its states, its limits, on or off. */
 function acceptsText(point) {

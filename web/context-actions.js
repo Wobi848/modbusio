@@ -99,6 +99,19 @@ function profilePointItems() {
   ];
 }
 
+/** The chosen points of the watch list: open one, change them, copy, take them off the list. */
+function watchItems() {
+  const rows = () => chosenRows("watch");
+  const one = () => rows().length !== 1;
+  return [
+    { label: t("ctx.open"), disabled: one, run: () => actions["open-watched"]({ dataset: { key: rows()[0].key, point: rows()[0].point } }) },
+    { label: t("many.changeChosen"), hint: "F2", disabled: () => !rows().some((row) => row.answer?.writable), run: () => actions["change-chosen"]() },
+    SEPARATOR,
+    copyRowsItem,
+    { label: t("many.removeChosen"), run: () => actions["unwatch-chosen"]() },
+  ];
+}
+
 /** A wire of the navigation pane: open it, or take it off the site (which asks first). */
 function wireItems(line) {
   const open = () => actions["select-line"]({ dataset: { line } });
@@ -108,7 +121,7 @@ function wireItems(line) {
   ];
 }
 
-const ITEMS = { points: pointItems, registers: registerItems, "profile-points": profilePointItems };
+const ITEMS = { points: pointItems, registers: registerItems, "profile-points": profilePointItems, watch: watchItems };
 
 /** The menu of the list's chosen rows. */
 const itemsOf = (list) => (list === "devices" ? deviceItems(chosenIds(state, "devices")) : ITEMS[list]());

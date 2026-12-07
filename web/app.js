@@ -2,6 +2,7 @@
 // progress, live values, the watch list, the recording, the capture.
 
 import { api } from "./api.js";
+import { pollChangeMany, resumeChangeMany } from "./change-many-actions.js";
 import { actions, loadJournal, loadSite, loadWatchValues, onChange, onField, pollScan, readDevice } from "./actions.js";
 import { loadPorts, pollAnalyser } from "./analyser-actions.js";
 import { resumeMap } from "./map-actions.js";
@@ -139,6 +140,7 @@ async function tick() {
     }
     if (state.area === "analyser" || state.analyser.heard?.running) await pollAnalyser();
     if (state.area === "settings") await pollTraffic();
+    if (await pollChangeMany()) drawWhenReleased(render);
     const byAi = await pollAiAccess();
     if (byAi.written) await loadJournal();
     if (byAi.site) await loadSite();
@@ -184,6 +186,7 @@ async function start() {
   await attempt(loadSite);
   await attempt(loadJournal);
   await loadAiAccess();
+  await resumeChangeMany();
   const [session, recording, capture, scan] = await Promise.all([attempt(api.session), attempt(api.recording), attempt(api.capture), attempt(api.scan)]);
   state.unlocked = session?.unlocked ?? false;
   if (recording) state.recording = recording;

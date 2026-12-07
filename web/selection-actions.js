@@ -1,15 +1,16 @@
-// Choosing rows as in a file manager, in the points, the devices, the profile's points and the
-// registers of the explorer, and what acts on the choice: copy, watch, record. How a click or an
-// arrow changes a choice is in selection.js; the views read the choice through choice.js.
+// Choosing rows as in a file manager, in the points, the devices, the profile's points, the
+// registers of the explorer and the watch list, and what acts on the choice: copy, watch, record.
+// How a click or an arrow changes a choice is in selection.js; the views read the choice through
+// choice.js.
 // After bacnetio's selection-actions.js.
 
 import { copyText } from "./clipboard.js";
-import { chosenIds } from "./choice.js";
+import { LEADING_AWAY, chosenIds } from "./choice.js";
 import { cursorRow, setCursor } from "./cursor.js";
 import { t } from "./i18n.js";
-import { deviceRowsText, pointRowsText, profilePointRowsText, registerRowsText } from "./rows-text.js";
+import { deviceRowsText, pointRowsText, profilePointRowsText, registerRowsText, watchRowsText } from "./rows-text.js";
 import { choose, modifiersOf, moveFrom } from "./selection.js";
-import { render, state, toast } from "./store.js";
+import { deviceName, remember, render, state, toast } from "./store.js";
 import { isRecorded, isWatched, setRecorded, setWatched } from "./watch-record.js";
 
 const rowsOf = (list) => document.querySelectorAll(`#work .rows[data-list="${list}"] .row[data-id]`);
@@ -26,6 +27,11 @@ const ROW_OF = {
   devices: (id) => state.site.devices.find((device) => device.key === id),
   "profile-points": (id) => state.profileDraft?.points[Number(id)],
   registers: (id) => state.explorer.result?.rows.find((row) => row.address === Number(id)),
+  watch: (id) => {
+    const item = state.watch.find((one) => `${one.key}|${one.point}` === id);
+    const device = state.site.devices.find((one) => one.key === item?.key);
+    return item && { ...item, device: device ? deviceName(device) : item.key, answer: state.watchValues[id] };
+  },
 };
 
 const ROWS_TEXT = {
@@ -33,6 +39,7 @@ const ROWS_TEXT = {
   devices: deviceRowsText,
   "profile-points": profilePointRowsText,
   registers: (rows) => registerRowsText(state.explorer.area, rows),
+  watch: watchRowsText,
 };
 
 /** The rows chosen in a list, in the order they are shown. */
@@ -89,7 +96,7 @@ export function clickRow(row, event) {
   if (!list) return false;
   const keys = modifiersOf(event);
   if (state.selecting && !keys.range) keys.toggle = true;
-  if (list === "devices" && !keys.toggle && !keys.range) return false;
+  if (LEADING_AWAY.includes(list) && !keys.toggle && !keys.range) return false;
   const id = row.dataset.id;
   const next = choose({ shown: shownIds(list), chosen: chosenIds(state, list), anchor: anchorOf(list) }, id, keys);
   if (list === "devices") setCursor(row);
@@ -169,6 +176,17 @@ export function watchChosen() {
   render();
 }
 
+/** *Remove chosen* in the watch list. */
+export function unwatchChosen() {
+  const chosen = new Set(chosenIds(state, "watch"));
+  if (!chosen.size) return;
+  state.watch = state.watch.filter((item) => !chosen.has(`${item.key}|${item.point}`));
+  remember();
+  setChoice("watch", [], null, null);
+  toast(t("sel.unwatched", { n: chosen.size }));
+  render();
+}
+
 /** *Record* on all chosen points, the same way; the server takes one request after the other, each answer is the whole recording. */
 export async function recordChosen() {
   const device = state.selected;
@@ -196,6 +214,7 @@ function toggleSelecting() {
 export const selectionActions = {
   "clear-choice": () => { clearChoice(); render(); },
   "watch-chosen": () => watchChosen(),
+  "unwatch-chosen": () => unwatchChosen(),
   "record-chosen": () => recordChosen(),
   "copy-rows": () => copyRows(),
   "choose-several": () => toggleSelecting(),

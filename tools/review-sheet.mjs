@@ -40,6 +40,7 @@ const PREFIXES = {
   unlock: "Session unlock for writing",
   sel: "Selection of several points",
   watch: "Watching values",
+  many: "Watch list: changing several points at once",
   rec: "Recording",
   log: "Journal of written values (Changed by you)",
   col: "Column names of lists",

@@ -47,7 +47,8 @@ Press `?` in the program for guides to the usual tasks.
 - **Devices** show their points as named values with units; profiles say what the registers mean
   and import a vendor's register list.
 - **Registers** explore which addresses exist and what they could mean.
-- **Writing** only behind the session unlock, with the old value logged and *Put back*.
+- **Writing** only behind the session unlock, with the old value logged and *Put back*; several
+  watched points at once, on several devices.
 - **Watch list**, **recording**, **bus analyser**, **capture for Wireshark**, **sites** and
   **exports** (CSV, Excel).
 - **AI access** (off by default): an AI program on this computer works through modbusio over MCP;

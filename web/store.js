@@ -82,6 +82,8 @@ export const state = {
   importing: null,
   watch: [],
   watchValues: {},
+  /** A change of several points: its form, check, run or result (change-many.js). */
+  changeMany: null,
   recording: { series: [], interval: 10, running: false },
   journal: { entries: [], standing: 0 },
   unlocked: false,

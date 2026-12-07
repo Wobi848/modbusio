@@ -14,9 +14,17 @@
 - *Watch list*: *Change …* writes a writable point right in its row, behind the same unlock and
   confirmation as in its details. `POST /api/values` also gives each point's `writable`, `area`,
   `type`, `states`, `min` and `max`.
+- *Watch list*: rows are chosen as in the other lists. *Change chosen …* (or F2) changes several
+  points at once, on several devices: one value for all or one each, checked and the old values
+  read first, a confirmation with old and new value, then written one after the other by modbusio
+  (on even with the page closed), with *Stop*, a result per point and *Put back the set*. Every
+  write is logged as before and names its set in the new column *Set* of the log's CSV and Excel.
+  New `/api/write-points`. *Remove chosen* takes several rows off the list.
 
 ### Changed
 
+- While a change of several points runs, other writes (also the AI's and *Put back*) are refused
+  with the reason.
 - Coils and discrete inputs in *Registers* and the bus analyser no longer show hex, text and 32-bit
   readings, which mean nothing for a bit; the details of a bit show on or off.
 - For an AI, `explore_registers` gives addresses that read 0 (with the next one 0 too) as ranges in

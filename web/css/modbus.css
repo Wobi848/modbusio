@@ -27,6 +27,18 @@
 .watch-ask { padding: 4px 20px 12px; border-bottom: 1px solid var(--line); }
 .watch-ask .ask { max-width: 32rem; margin-left: auto; }
 .row.mrecord > button { justify-self: end; }
+/* several watched points changed at once (change-many.js): in the place of the list */
+.chosen-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.row.mmany { grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1.2fr) minmax(90px, 0.8fr) minmax(120px, 1fr) minmax(90px, 1fr); }
+.row.mmany > .name { white-space: normal; overflow-wrap: break-word; }
+.row.mmany .many-new { display: flex; align-items: center; gap: 6px; }
+.row.mmany input { flex: 1 1 auto; width: 100%; min-width: 0; }
+.row.mmany .chip { justify-self: start; white-space: normal; }
+.many-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 20px 6px; }
+.many-head h2 { margin: 0; font-size: 16px; }
+.many-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 4px 20px 10px; }
+.many-modes input:not([type=radio]) { width: 10rem; }
+.change-many > .ask, .change-many > .actions { margin: 12px 20px; }
 .row.mwatch .value { font-weight: 650; text-align: right; }
 .row.mproblems { grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.3fr) minmax(140px, 1.5fr) max-content; cursor: pointer; }
 .row.mproblems .chip { white-space: nowrap; }
@@ -177,6 +189,13 @@ ul.plain { margin: 6px 0; padding-left: 18px; }
   /* two buttons beside name and value leave the name a few letters: they get a line of their own */
   .row.mwatch:not(.head) > .row-buttons { grid-column: 1 / -1; padding-bottom: 4px; }
   .row.mwatch > :nth-child(2) { display: none; }
+  /* the device on a line of its own above point, old and new value; the note below */
+  .row.mmany { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, auto) minmax(6rem, 1fr); padding-top: 4px; padding-bottom: 4px; }
+  .row.mmany > :nth-child(1), .row.mmany > :nth-child(5) { grid-column: 1 / -1; font-size: 12.5px; }
+  .row.mmany.head > :nth-child(1), .row.mmany.head > :nth-child(5) { display: none; }
+  .row.mmany > :nth-child(5):empty { display: none; }
+  /* no column heads at this width: old → new */
+  .row.mmany .many-new::before { content: "→"; color: var(--muted); }
 }
 /* the import's preview lives in a dialog, not a list: by the window */
 @media (max-width: 999px) {

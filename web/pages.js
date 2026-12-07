@@ -9,7 +9,9 @@ import { lookHtml } from "./look.js";
 import { chartHtml } from "./chart.js";
 import { updateCheckOn } from "./update.js";
 import { deviceName, readingText, registerView } from "./store.js";
-import { areaShort } from "./workspace.js";
+import { areaShort, chooseSeveralButton } from "./workspace.js";
+import { chosenIds, isChosen, listAttributes, pickBox, pickingClass } from "./choice.js";
+import { changeManyHtml } from "./change-many.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { trafficCard } from "./traffic.js";
 import { aiCardHtml } from "./ai-access.js";
@@ -36,21 +38,32 @@ function viewWatch(state) {
     const value = answer?.error ? `<span class="chip err">${h(answer.error)}</span>`
       : answer?.reading?.error ? `<span class="chip err">${h(codeText(answer.reading.error))}</span>`
         : `<span class="num">${h(localNumber(readingText(answer?.reading)))}</span>`;
+    const id = `${item.key}|${item.point}`;
+    const active = isChosen(state, "watch", id) ? " active" : "";
     const point = `data-key="${h(item.key)}" data-point="${h(item.point)}"`;
     const change = answer?.writable ? `<button type="button" class="tonal" data-act="ask-watch-write" ${point}>${t("watch.change")}</button>` : "";
     const asking = answer?.writable ? writeHtml(state, watchedPoint(item, answer), item.key) : "";
-    return `<div class="row mwatch" data-act="open-watched" ${point}><span class="name">${h(item.point)}<span class="sub narrow-only">${h(device ? deviceName(device) : item.key)}</span></span><span class="cut">${h(device ? deviceName(device) : item.key)}</span><span class="value">${value}</span>
+    return `<div class="row mwatch${active}" data-act="open-watched" ${point} data-id="${h(id)}" role="option" aria-selected="${Boolean(active)}"><span class="name">${pickBox(state, "watch", id, item.point)}${h(item.point)}<span class="sub narrow-only">${h(device ? deviceName(device) : item.key)}</span></span><span class="cut">${h(device ? deviceName(device) : item.key)}</span><span class="value">${value}</span>
       <span class="row-buttons">${change}<button type="button" class="quiet" data-act="open-watched" ${point}${device ? "" : " disabled"}>${t("watch.open")}</button><button type="button" class="quiet" data-act="unwatch" ${point}>${t("watch.remove")}</button></span></div>${asking ? `<div class="watch-ask">${asking}</div>` : ""}`;
   }).join("");
   const body = rows
-    ? `<div class="rows" data-keep="watch"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`
+    ? `${watchToolsHtml(state)}<div class="rows${pickingClass(state)}" data-keep="watch" ${listAttributes("watch")} role="listbox"><div class="row mwatch head">${sortHead(t("col.name"), "watch", "name", sort)}${sortHead(t("col.device"), "watch", "device", sort)}${sortHead(t("col.value"), "watch", "value", sort, "num")}<span></span></div>${rows}</div>`
     : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.lead")} ${t("watch.emptyLead")}</p><div class="actions"><button type="button" data-act="go" data-area="workspace">${t("watch.openPoints")}</button></div></div>`;
   return {
     title: t("tab.watch"),
     lead: state.watch.length ? counted("pts.total", state.watch.length) : "",
     next: null,
-    html: `<div class="split single"><section class="listwrap">${body}</section></div>`,
+    html: `<div class="split single"><section class="listwrap">${state.changeMany ? changeManyHtml(state) : body}</section></div>`,
   };
+}
+
+/** Above the watch list: *Choose several*, and what acts on the rows chosen. */
+function watchToolsHtml(state) {
+  const chosen = chosenIds(state, "watch").length;
+  const tools = `<div class="toolbar"><div class="end">${chooseSeveralButton(state)}</div></div>`;
+  if (!chosen) return tools;
+  return `${tools}<div class="strips"><div class="strip info chosen-strip"><b>${t("sel.chosen", { n: chosen })}</b>
+    <button type="button" class="tonal" data-act="change-chosen">${t("many.changeChosen")}</button><button type="button" class="quiet" data-act="unwatch-chosen">${t("many.removeChosen")}</button><button type="button" class="quiet" data-act="clear-choice">${t("sel.clear")}</button></div></div>`;
 }
 
 function viewRecording(state) {
